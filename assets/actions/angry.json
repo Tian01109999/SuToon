@@ -1,0 +1,68 @@
+{
+ "loop": true,
+ "duration": 1.6,
+ "slots": {
+  "hand_l": "fist",
+  "hand_r": "fist"
+ },
+ "default_expression": "angry",
+ "tracks": {
+  "arm_l_up": [
+   [
+    0,
+    10
+   ]
+  ],
+  "arm_r_up": [
+   [
+    0,
+    -10
+   ]
+  ],
+  "arm_l_low": [
+   [
+    0,
+    -24
+   ]
+  ],
+  "arm_r_low": [
+   [
+    0,
+    24
+   ]
+  ],
+  "torso": [
+   [
+    0,
+    4
+   ],
+   [
+    0.8,
+    6
+   ],
+   [
+    1.6,
+    4
+   ]
+  ],
+  "head": [
+   [
+    0,
+    -2
+   ],
+   [
+    0.4,
+    2
+   ],
+   [
+    0.8,
+    -2
+   ],
+   [
+    1.6,
+    -2
+   ]
+  ]
+ },
+ "name": "angry"
+}

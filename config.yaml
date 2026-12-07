@@ -1,0 +1,18 @@
+# Cấu hình SửToon
+render:
+  width: 1280
+  height: 720
+  fps: 24
+  encoder: auto          # auto = NVENC nếu có, không thì libx264
+  watermark: ""
+  workers: 1
+tts:
+  enabled: false         # true = đọc lời bằng Edge TTS (cần mạng)
+  narrator_voice: vi-VN-NamMinhNeural
+  default_male: vi-VN-NamMinhNeural
+  default_female: vi-VN-HoaiMyNeural
+  rate: "+0%"
+# Thư mục chứa ffmpeg.exe nếu không có trong runtime/ffmpeg hoặc PATH
+ffmpeg_dir: ""
+server:
+  port: 8765

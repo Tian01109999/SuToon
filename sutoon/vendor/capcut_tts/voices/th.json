@@ -1,0 +1,138 @@
+[
+  {
+    "id": "BV568_streaming",
+    "maCu": "BV_TH_2",
+    "resourceId": "7483736089434264065",
+    "lang": "th",
+    "tenCapcut": "นภา (Napa)",
+    "ten": "นภา (Napa)",
+    "moTa": "Giọng nữ tiếng Thái tự nhiên, rõ chữ",
+    "gioi": "nu",
+    "mau": "/audio/giong-capcut/BV568_streaming.mp3?v=2",
+    "ghiChu": "rõ chữ"
+  },
+  {
+    "id": "BV567_streaming",
+    "maCu": "BV_TH_1",
+    "resourceId": "7483736024871342608",
+    "lang": "th",
+    "tenCapcut": "สุนิสา (Sunisa)",
+    "ten": "สุนิสา (Sunisa)",
+    "moTa": "Giọng nữ tiếng Thái truyền cảm, kể chuyện",
+    "gioi": "nu",
+    "mau": "/audio/giong-capcut/BV567_streaming.mp3",
+    "ghiChu": "kể chuyện"
+  },
+  {
+    "id": "BV421_thth_streaming",
+    "maCu": "BV_TH_3",
+    "resourceId": "7268502477702435330",
+    "lang": "th",
+    "tenCapcut": "Sweet Little Girl",
+    "ten": "Sweet Little Girl",
+    "moTa": "Giọng bé gái tiếng Thái dễ thương",
+    "gioi": "nu",
+    "mau": "/audio/giong-capcut/BV421_thth_streaming.mp3",
+    "ghiChu": "bé gái"
+  },
+  {
+    "id": "ICL_uranus_th_male_taiyu2",
+    "resourceId": "7677841109493517589",
+    "lang": "th",
+    "tenCapcut": "Cultured Man",
+    "ten": "Cultured Man",
+    "moTa": "Giọng nam tiếng Thái chững chạc, lịch lãm",
+    "gioi": "nam",
+    "ghiChu": "nam chững chạc"
+  },
+  {
+    "id": "ICL_uranus_th_male_yansu",
+    "resourceId": "7706053479759891730",
+    "lang": "th",
+    "tenCapcut": "Stoic Guy",
+    "ten": "Stoic Guy",
+    "moTa": "Giọng nam tiếng Thái trầm tĩnh, điềm đạm",
+    "gioi": "nam",
+    "ghiChu": "nam trầm"
+  },
+  {
+    "id": "ICL_uranus_th_male_qinhe",
+    "resourceId": "7705938257103670549",
+    "lang": "th",
+    "tenCapcut": "Sweet Boy",
+    "ten": "Sweet Boy",
+    "moTa": "Giọng nam trẻ tiếng Thái ấm áp, thân thiện",
+    "gioi": "nam",
+    "ghiChu": "nam trẻ"
+  },
+  {
+    "id": "ICL_uranus_th_female_guang",
+    "resourceId": "7705997548779080981",
+    "lang": "th",
+    "tenCapcut": "Sunshine Girl",
+    "ten": "Sunshine Girl",
+    "moTa": "Giọng nữ tiếng Thái tươi sáng, trong trẻo",
+    "gioi": "nu",
+    "ghiChu": "trong trẻo"
+  },
+  {
+    "id": "ICL_uranus_th_female_guangbo",
+    "resourceId": "7705892955847937288",
+    "lang": "th",
+    "tenCapcut": "Noble Queen",
+    "ten": "Noble Queen",
+    "moTa": "Giọng nữ tiếng Thái sang trọng, phát thanh chuẩn",
+    "gioi": "nu",
+    "ghiChu": "phát thanh"
+  },
+  {
+    "id": "ICL_uranus_th_female_yuanqibozhu",
+    "resourceId": "7705945339936787719",
+    "lang": "th",
+    "tenCapcut": "Sunny Blogger",
+    "ten": "Sunny Blogger",
+    "moTa": "Giọng nữ tiếng Thái năng lượng, hợp vlog/review",
+    "gioi": "nu",
+    "ghiChu": "năng lượng"
+  },
+  {
+    "id": "ICL_uranus_th_female_zhongcao",
+    "resourceId": "7705989742722125063",
+    "lang": "th",
+    "tenCapcut": "Friendly Girl",
+    "ten": "Friendly Girl",
+    "moTa": "Giọng nữ tiếng Thái tự nhiên, gần gũi",
+    "gioi": "nu",
+    "ghiChu": "gần gũi"
+  },
+  {
+    "id": "ICL_uranus_th_female_huoli",
+    "resourceId": "7705993738501278997",
+    "lang": "th",
+    "tenCapcut": "Chirpy Girl",
+    "ten": "Chirpy Girl",
+    "moTa": "Giọng nữ tiếng Thái hoạt bát, nhanh nhẹn",
+    "gioi": "nu",
+    "ghiChu": "hoạt bát"
+  },
+  {
+    "id": "ICL_uranus_th_female_sajiaonv",
+    "resourceId": "7705942128282619137",
+    "lang": "th",
+    "tenCapcut": "Little Sister",
+    "ten": "Little Sister",
+    "moTa": "Giọng em gái tiếng Thái ngọt ngào, trẻ trung",
+    "gioi": "nu",
+    "ghiChu": "em gái"
+  },
+  {
+    "id": "ICL_uranus_th_female_xuanchuan",
+    "resourceId": "7705988946886413569",
+    "lang": "th",
+    "tenCapcut": "Goofy Girl",
+    "ten": "Goofy Girl",
+    "moTa": "Giọng nữ tiếng Thái sôi nổi, vui nhộn",
+    "gioi": "nu",
+    "ghiChu": "vui nhộn"
+  }
+]

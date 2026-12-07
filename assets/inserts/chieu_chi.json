@@ -1,0 +1,22 @@
+{
+ "id": "chieu_chi",
+ "label": "Chiếu chỉ (cuộn lụa vàng, dấu son)",
+ "tags": [
+  "chiếu",
+  "chiếu chỉ",
+  "chiếu thư",
+  "sắc phong",
+  "thánh chỉ",
+  "chiếu dời đô",
+  "hịch",
+  "biểu",
+  "edict"
+ ],
+ "image": "chieu_chi.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "id": "binh_ruou",
+ "label": "Bình rượu & chén (gốm men lam)",
+ "tags": [
+  "rượu",
+  "chén rượu",
+  "bình rượu",
+  "yến tiệc",
+  "tiệc",
+  "uống rượu",
+  "khao quân",
+  "wine"
+ ],
+ "image": "binh_ruou.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

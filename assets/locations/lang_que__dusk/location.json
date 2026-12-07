@@ -1,0 +1,90 @@
+{
+ "id": "lang_que__dusk",
+ "name": "Làng quê (cổng làng, đình, cây đa)",
+ "size": [
+  3840,
+  2160
+ ],
+ "time_of_day": "dusk",
+ "bg": "bg.png",
+ "floor_y": 1987,
+ "slots": {
+  "left": {
+   "x": 1152,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "center": {
+   "x": 1920,
+   "y": 1987,
+   "scale": 1.0
+  },
+  "right": {
+   "x": 2688,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "far_left": {
+   "x": 538,
+   "y": 1901,
+   "scale": 0.9
+  },
+  "far_right": {
+   "x": 3302,
+   "y": 1901,
+   "scale": 0.9
+  },
+  "gate": {
+   "x": 2000,
+   "y": 1480,
+   "scale": 0.5
+  },
+  "banyan": {
+   "x": 3050,
+   "y": 1600,
+   "scale": 0.6
+  }
+ },
+ "signs": [],
+ "profile": {
+  "label": "Làng quê (cổng làng, đình, cây đa) — hoàng hôn",
+  "base": "lang_que",
+  "variant": "dusk",
+  "era": "viet",
+  "tags": [
+   "làng",
+   "làng quê",
+   "thôn",
+   "xóm",
+   "cổng làng",
+   "đình làng",
+   "cây đa",
+   "ruộng",
+   "đồng lúa",
+   "lũy tre",
+   "quê nhà",
+   "village",
+   "hoàng hôn"
+  ],
+  "time_variants": [
+   "lang_que",
+   "lang_que__dusk",
+   "lang_que__night"
+  ],
+  "style": "cutout"
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_locs"
+ },
+ "layers": {
+  "far": {
+   "image": "bg_far.png",
+   "parallax": 0.85
+  },
+  "mid": {
+   "image": "bg_mid.png",
+   "parallax": 1.0
+  }
+ }
+}

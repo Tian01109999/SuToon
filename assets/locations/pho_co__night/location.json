@@ -1,0 +1,77 @@
+{
+ "id": "pho_co__night",
+ "name": "Phố cổ (nhà mái cong, đèn lồng)",
+ "size": [
+  3840,
+  2160
+ ],
+ "time_of_day": "night",
+ "bg": "bg.png",
+ "floor_y": 1987,
+ "slots": {
+  "left": {
+   "x": 1075,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "center": {
+   "x": 1920,
+   "y": 1987,
+   "scale": 1.0
+  },
+  "right": {
+   "x": 2765,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "far_left": {
+   "x": 461,
+   "y": 1879,
+   "scale": 0.88
+  },
+  "far_right": {
+   "x": 3379,
+   "y": 1879,
+   "scale": 0.88
+  }
+ },
+ "signs": [],
+ "profile": {
+  "label": "Phố cổ (nhà mái cong, đèn lồng) — đêm",
+  "base": "pho_co",
+  "variant": "night",
+  "era": "trung",
+  "tags": [
+   "phố",
+   "phố cổ",
+   "phố chợ",
+   "chợ",
+   "kinh thành",
+   "đường phố",
+   "quán",
+   "tửu lầu",
+   "street",
+   "market",
+   "đêm"
+  ],
+  "time_variants": [
+   "pho_co",
+   "pho_co__night"
+  ],
+  "style": "cutout"
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_locs"
+ },
+ "layers": {
+  "far": {
+   "image": "bg_far.png",
+   "parallax": 0.85
+  },
+  "mid": {
+   "image": "bg_mid.png",
+   "parallax": 1.0
+  }
+ }
+}

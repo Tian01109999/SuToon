@@ -1,0 +1,80 @@
+{
+ "id": "song_bach_dang__fog",
+ "name": "Sông lớn — bãi cọc & chiến thuyền",
+ "size": [
+  3840,
+  2160
+ ],
+ "time_of_day": "day",
+ "bg": "bg.png",
+ "floor_y": 1940,
+ "slots": {
+  "left": {
+   "x": 960,
+   "y": 1880,
+   "scale": 0.95
+  },
+  "center": {
+   "x": 1920,
+   "y": 1960,
+   "scale": 1.0
+  },
+  "right": {
+   "x": 2880,
+   "y": 1940,
+   "scale": 0.95
+  },
+  "far_left": {
+   "x": 384,
+   "y": 1830,
+   "scale": 0.88
+  },
+  "far_right": {
+   "x": 3456,
+   "y": 1900,
+   "scale": 0.9
+  }
+ },
+ "signs": [],
+ "profile": {
+  "label": "Sông lớn — bãi cọc & chiến thuyền — sương mù",
+  "base": "song_bach_dang",
+  "variant": "fog",
+  "era": "viet",
+  "tags": [
+   "sông",
+   "bạch đằng",
+   "cửa sông",
+   "bãi cọc",
+   "cọc",
+   "thủy chiến",
+   "thuyền",
+   "chiến thuyền",
+   "thủy quân",
+   "bến sông",
+   "river",
+   "naval",
+   "sương mù"
+  ],
+  "time_variants": [
+   "song_bach_dang",
+   "song_bach_dang__dusk",
+   "song_bach_dang__fog"
+  ],
+  "style": "cutout"
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_locs"
+ },
+ "layers": {
+  "far": {
+   "image": "bg_far.png",
+   "parallax": 0.85
+  },
+  "mid": {
+   "image": "bg_mid.png",
+   "parallax": 1.0
+  }
+ }
+}

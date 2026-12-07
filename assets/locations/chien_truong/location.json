@@ -1,0 +1,77 @@
+{
+ "id": "chien_truong",
+ "name": "Chiến trường (đồng trống, hai đạo quân)",
+ "size": [
+  3840,
+  2160
+ ],
+ "time_of_day": "dusk",
+ "bg": "bg.png",
+ "floor_y": 1987,
+ "slots": {
+  "left": {
+   "x": 1152,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "center": {
+   "x": 1920,
+   "y": 1987,
+   "scale": 1.0
+  },
+  "right": {
+   "x": 2688,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "far_left": {
+   "x": 461,
+   "y": 1901,
+   "scale": 0.9
+  },
+  "far_right": {
+   "x": 3379,
+   "y": 1901,
+   "scale": 0.9
+  }
+ },
+ "signs": [],
+ "profile": {
+  "label": "Chiến trường (đồng trống, hai đạo quân) — hoàng hôn",
+  "base": "chien_truong",
+  "variant": "dusk",
+  "era": "chung",
+  "tags": [
+   "chiến trường",
+   "trận",
+   "trận đánh",
+   "giao chiến",
+   "xung trận",
+   "đánh giặc",
+   "sa trường",
+   "cánh đồng",
+   "battlefield",
+   "battle",
+   "hoàng hôn"
+  ],
+  "time_variants": [
+   "chien_truong",
+   "chien_truong__day"
+  ],
+  "style": "cutout"
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_locs"
+ },
+ "layers": {
+  "far": {
+   "image": "bg_far.png",
+   "parallax": 0.85
+  },
+  "mid": {
+   "image": "bg_mid.png",
+   "parallax": 1.0
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "id": "ngoc_ty",
+ "label": "Ấn ngọc (ngọc tỷ) trên gối lụa",
+ "tags": [
+  "ấn",
+  "ngọc tỷ",
+  "ấn ngọc",
+  "ấn vàng",
+  "quốc ấn",
+  "ấn tín",
+  "truyền ngôi",
+  "seal"
+ ],
+ "image": "ngoc_ty.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

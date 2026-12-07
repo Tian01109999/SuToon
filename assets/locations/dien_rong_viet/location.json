@@ -1,0 +1,91 @@
+{
+ "id": "dien_rong_viet",
+ "name": "Điện rồng (triều đình Việt)",
+ "size": [
+  3840,
+  2160
+ ],
+ "time_of_day": "indoor",
+ "bg": "bg.png",
+ "floor_y": 1800,
+ "slots": {
+  "center": {
+   "x": 1920,
+   "y": 1800,
+   "scale": 0.887
+  },
+  "left": {
+   "x": 1329,
+   "y": 1696,
+   "scale": 0.771
+  },
+  "right": {
+   "x": 2511,
+   "y": 1696,
+   "scale": 0.771
+  },
+  "far_left": {
+   "x": 1371,
+   "y": 1457,
+   "scale": 0.507
+  },
+  "far_right": {
+   "x": 2469,
+   "y": 1457,
+   "scale": 0.507
+  },
+  "throne_seat": {
+   "x": 1920,
+   "y": 1123,
+   "scale": 0.273,
+   "pose": "sit"
+  },
+  "throne": {
+   "x": 1920,
+   "y": 1129,
+   "scale": 0.286
+  },
+  "court_left": {
+   "x": 1636,
+   "y": 1356,
+   "scale": 0.394
+  },
+  "court_right": {
+   "x": 2204,
+   "y": 1356,
+   "scale": 0.394
+  }
+ },
+ "signs": [],
+ "profile": {
+  "label": "Điện rồng (triều đình Việt) — trong nhà",
+  "base": "dien_rong_viet",
+  "variant": "indoor",
+  "era": "viet",
+  "tags": [
+   "điện",
+   "cung điện",
+   "triều đình",
+   "điện kính thiên",
+   "điện thái hoà",
+   "ngai vàng",
+   "thiết triều",
+   "buổi chầu",
+   "hoàng cung",
+   "kinh thành",
+   "throne hall",
+   "palace",
+   "việt",
+   "trong nhà"
+  ],
+  "time_variants": [
+   "dien_rong_viet",
+   "dien_rong_viet__night"
+  ],
+  "style": "cutout"
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_locs"
+ }
+}

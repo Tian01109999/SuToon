@@ -1,0 +1,20 @@
+{
+ "id": "trong_dong",
+ "label": "Mặt trống đồng (mặt trời, chim bay)",
+ "tags": [
+  "trống đồng",
+  "trống",
+  "đông sơn",
+  "văn lang",
+  "hùng vương",
+  "lạc việt",
+  "bronze drum"
+ ],
+ "image": "trong_dong.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

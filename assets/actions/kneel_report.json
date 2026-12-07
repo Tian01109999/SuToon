@@ -1,0 +1,96 @@
+{
+ "loop": false,
+ "duration": 1.2,
+ "ground": true,
+ "slots": {
+  "hand_l": "fist",
+  "hand_r": "fist"
+ },
+ "ik": {
+  "arm_r": {
+   "to": "chin",
+   "dx": 0.1,
+   "dy": 0.5,
+   "bend": "down",
+   "reach": 0.6,
+   "w": [
+    [
+     0,
+     0
+    ],
+    [
+     0.4,
+     1
+    ]
+   ]
+  },
+  "arm_l": {
+   "to": "chin",
+   "dx": 0.1,
+   "dy": 0.5,
+   "bend": "down",
+   "reach": 0.6,
+   "w": [
+    [
+     0,
+     0
+    ],
+    [
+     0.4,
+     1
+    ]
+   ]
+  }
+ },
+ "tracks": {
+  "leg_l_up": [
+   [
+    0,
+    3
+   ]
+  ],
+  "leg_r_up": [
+   [
+    0,
+    -3
+   ]
+  ],
+  "leg_l_low.sy": [
+   [
+    0,
+    0.2
+   ]
+  ],
+  "leg_r_low.sy": [
+   [
+    0,
+    0.2
+   ]
+  ],
+  "torso": [
+   [
+    0,
+    0
+   ],
+   [
+    0.4,
+    14
+   ],
+   [
+    1.2,
+    12
+   ]
+  ],
+  "head": [
+   [
+    0,
+    0
+   ],
+   [
+    0.4,
+    8
+   ]
+  ]
+ },
+ "name": "kneel_report"
+}

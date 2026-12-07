@@ -1,0 +1,88 @@
+{
+ "id": "cong_thanh",
+ "name": "Cổng thành (vọng lâu, tường đá)",
+ "size": [
+  3840,
+  2160
+ ],
+ "time_of_day": "day",
+ "bg": "bg.png",
+ "floor_y": 1987,
+ "slots": {
+  "left": {
+   "x": 1075,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "center": {
+   "x": 1920,
+   "y": 1987,
+   "scale": 1.0
+  },
+  "right": {
+   "x": 2765,
+   "y": 1944,
+   "scale": 0.95
+  },
+  "far_left": {
+   "x": 461,
+   "y": 1858,
+   "scale": 0.85
+  },
+  "far_right": {
+   "x": 3379,
+   "y": 1858,
+   "scale": 0.85
+  },
+  "gate": {
+   "x": 1920,
+   "y": 1510,
+   "scale": 0.55
+  },
+  "wall_top": {
+   "x": 820,
+   "y": 790,
+   "scale": 0.35
+  }
+ },
+ "signs": [],
+ "profile": {
+  "label": "Cổng thành (vọng lâu, tường đá) — ngày",
+  "base": "cong_thanh",
+  "variant": "day",
+  "era": "chung",
+  "tags": [
+   "cổng thành",
+   "thành",
+   "thành trì",
+   "kinh thành",
+   "ngọ môn",
+   "thành lũy",
+   "cửa thành",
+   "tường thành",
+   "citadel",
+   "gate",
+   "ngày"
+  ],
+  "time_variants": [
+   "cong_thanh",
+   "cong_thanh__dusk",
+   "cong_thanh__night"
+  ],
+  "style": "cutout"
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_locs"
+ },
+ "layers": {
+  "far": {
+   "image": "bg_far.png",
+   "parallax": 0.85
+  },
+  "mid": {
+   "image": "bg_mid.png",
+   "parallax": 1.0
+  }
+ }
+}

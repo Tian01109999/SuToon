@@ -1,0 +1,72 @@
+{
+ "loop": true,
+ "duration": 1.6,
+ "default_expression": "crying",
+ "slots": {
+  "hand_l": "open",
+  "hand_r": "open"
+ },
+ "ik": {
+  "arm_r": {
+   "to": "eyes",
+   "dx": 0.05,
+   "dy": 0.2,
+   "bend": "down",
+   "reach": 0.5,
+   "w": [
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  "arm_l": {
+   "to": "eyes",
+   "dx": 0.05,
+   "dy": 0.2,
+   "bend": "down",
+   "reach": 0.5,
+   "w": [
+    [
+     0,
+     1
+    ]
+   ]
+  }
+ },
+ "tracks": {
+  "head": [
+   [
+    0,
+    8
+   ],
+   [
+    0.4,
+    10
+   ],
+   [
+    0.8,
+    8
+   ],
+   [
+    1.6,
+    8
+   ]
+  ],
+  "torso": [
+   [
+    0,
+    6
+   ],
+   [
+    0.8,
+    8
+   ],
+   [
+    1.6,
+    6
+   ]
+  ]
+ },
+ "name": "cry"
+}

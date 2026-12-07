@@ -1,0 +1,88 @@
+{
+ "id": "vuon_phu",
+ "name": "Vườn phủ (thủy tạ, hồ sen, cổng trăng)",
+ "size": [
+  3840,
+  2160
+ ],
+ "time_of_day": "day",
+ "bg": "bg.png",
+ "floor_y": 1990,
+ "slots": {
+  "left": {
+   "x": 845,
+   "y": 1960,
+   "scale": 1.0
+  },
+  "center": {
+   "x": 1920,
+   "y": 1990,
+   "scale": 1.0
+  },
+  "right": {
+   "x": 2995,
+   "y": 1960,
+   "scale": 1.0
+  },
+  "far_left": {
+   "x": 384,
+   "y": 1930,
+   "scale": 0.95
+  },
+  "far_right": {
+   "x": 3456,
+   "y": 1930,
+   "scale": 0.95
+  },
+  "pavilion": {
+   "x": 2650,
+   "y": 1395,
+   "scale": 0.55
+  },
+  "moon_gate": {
+   "x": 900,
+   "y": 1380,
+   "scale": 0.55
+  }
+ },
+ "signs": [],
+ "profile": {
+  "label": "Vườn phủ (thủy tạ, hồ sen, cổng trăng) — ngày",
+  "base": "vuon_phu",
+  "variant": "day",
+  "era": "chung",
+  "tags": [
+   "vườn",
+   "phủ",
+   "dinh thự",
+   "hoa viên",
+   "ngự uyển",
+   "hậu cung",
+   "hồ sen",
+   "thủy tạ",
+   "đình nghỉ",
+   "garden",
+   "mansion",
+   "ngày"
+  ],
+  "time_variants": [
+   "vuon_phu",
+   "vuon_phu__night"
+  ],
+  "style": "cutout"
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_locs"
+ },
+ "layers": {
+  "far": {
+   "image": "bg_far.png",
+   "parallax": 0.85
+  },
+  "mid": {
+   "image": "bg_mid.png",
+   "parallax": 1.0
+  }
+ }
+}

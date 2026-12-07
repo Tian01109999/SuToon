@@ -1,0 +1,24 @@
+# Máy người dùng: runtime, dữ liệu, tài khoản, kết quả dựng
+/runtime/
+/dist/
+/cache/
+/logs/
+/projects/
+/settings.json
+/.vscode/
+/.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+auth.json
+credentials.json
+*.log
+*.updating
+*.old
+*.new.exe
+
+# Tệp nhị phân phát hành qua GitHub Releases (gói cập nhật), không đưa vào mã nguồn
+*.exe
+*.dll
+*.zip

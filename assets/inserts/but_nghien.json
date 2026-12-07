@@ -1,0 +1,25 @@
+{
+ "id": "but_nghien",
+ "label": "Bút lông, nghiên mực, giấy dó",
+ "tags": [
+  "bút",
+  "bút lông",
+  "nghiên",
+  "mực",
+  "viết",
+  "thư",
+  "bức thư",
+  "sách",
+  "thơ",
+  "văn",
+  "thi cử",
+  "brush"
+ ],
+ "image": "but_nghien.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

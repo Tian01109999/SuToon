@@ -1,0 +1,874 @@
+{
+ "id": "tuong_viet",
+ "height_px": 1000,
+ "image_scale": 3,
+ "canvas": [
+  600,
+  1012
+ ],
+ "head_box": [
+  190.1,
+  -209.9,
+  409.9,
+  269.9
+ ],
+ "bones": {
+  "root": {
+   "parent": null,
+   "pivot": [
+    300.0,
+    1000
+   ]
+  },
+  "hip": {
+   "parent": "root",
+   "pivot": [
+    300.0,
+    562.9
+   ]
+  },
+  "torso": {
+   "parent": "hip",
+   "pivot": [
+    300.0,
+    530.35
+   ]
+  },
+  "neck": {
+   "parent": "torso",
+   "pivot": [
+    300.0,
+    316.45
+   ]
+  },
+  "head": {
+   "parent": "neck",
+   "pivot": [
+    300.0,
+    257.95
+   ]
+  },
+  "arm_l_up": {
+   "parent": "torso",
+   "pivot": [
+    197.33,
+    343.23
+   ]
+  },
+  "arm_l_low": {
+   "parent": "arm_l_up",
+   "pivot": [
+    188.03,
+    482.73
+   ]
+  },
+  "hand_l": {
+   "parent": "arm_l_low",
+   "pivot": [
+    182.45,
+    608.28
+   ]
+  },
+  "leg_l_up": {
+   "parent": "hip",
+   "pivot": [
+    249.78,
+    562.9
+   ]
+  },
+  "leg_l_low": {
+   "parent": "leg_l_up",
+   "pivot": [
+    248.78,
+    762.85
+   ]
+  },
+  "arm_r_up": {
+   "parent": "torso",
+   "pivot": [
+    402.67,
+    343.23
+   ]
+  },
+  "arm_r_low": {
+   "parent": "arm_r_up",
+   "pivot": [
+    411.97,
+    482.73
+   ]
+  },
+  "hand_r": {
+   "parent": "arm_r_low",
+   "pivot": [
+    417.55,
+    608.28
+   ]
+  },
+  "leg_r_up": {
+   "parent": "hip",
+   "pivot": [
+    350.22,
+    562.9
+   ]
+  },
+  "leg_r_low": {
+   "parent": "leg_r_up",
+   "pivot": [
+    351.22,
+    762.85
+   ]
+  }
+ },
+ "parts": [
+  {
+   "name": "leg_r_up",
+   "bone": "leg_r_up",
+   "image": "parts/leg_r_up.png",
+   "offset": [
+    309.667,
+    502.667
+   ]
+  },
+  {
+   "name": "leg_r_low",
+   "bone": "leg_r_low",
+   "image": "parts/leg_r_low.png",
+   "offset": [
+    306.333,
+    732.333
+   ]
+  },
+  {
+   "name": "leg_l_up",
+   "bone": "leg_l_up",
+   "image": "parts/leg_l_up.png",
+   "offset": [
+    209.0,
+    502.667
+   ]
+  },
+  {
+   "name": "leg_l_low",
+   "bone": "leg_l_low",
+   "image": "parts/leg_l_low.png",
+   "offset": [
+    172.333,
+    732.333
+   ]
+  },
+  {
+   "name": "pelvis",
+   "bone": "hip",
+   "image": "parts/pelvis.png",
+   "offset": [
+    164.333,
+    514.333
+   ],
+   "view": "front"
+  },
+  {
+   "name": "pelvis_back",
+   "bone": "hip",
+   "image": "parts/pelvis_back.png",
+   "offset": [
+    164.333,
+    514.333
+   ],
+   "view": "back"
+  },
+  {
+   "name": "neck",
+   "bone": "neck",
+   "image": "parts/neck.png",
+   "offset": [
+    274.333,
+    209.333
+   ]
+  },
+  {
+   "name": "torso",
+   "bone": "torso",
+   "image": "parts/torso.png",
+   "offset": [
+    173.667,
+    300.0
+   ],
+   "view": "front"
+  },
+  {
+   "name": "torso_back",
+   "bone": "torso",
+   "image": "parts/torso_back.png",
+   "offset": [
+    173.667,
+    303.667
+   ],
+   "view": "back"
+  },
+  {
+   "name": "head",
+   "bone": "head",
+   "image": "parts/head.png",
+   "offset": [
+    184.667,
+    69.333
+   ],
+   "view": "front"
+  },
+  {
+   "name": "face",
+   "bone": "head",
+   "image": "parts/face.png",
+   "offset": [
+    225.667,
+    192.667
+   ],
+   "view": "front"
+  },
+  {
+   "name": "eyes",
+   "bone": "head",
+   "slot": "eyes",
+   "images": {
+    "open": "parts/eyes_open.png",
+    "half": "parts/eyes_half.png",
+    "closed": "parts/eyes_closed.png",
+    "wide": "parts/eyes_wide.png",
+    "shock": "parts/eyes_shock.png",
+    "teary": "parts/eyes_teary.png",
+    "happy": "parts/eyes_happy.png",
+    "droop": "parts/eyes_droop.png",
+    "big": "parts/eyes_big.png",
+    "wince": "parts/eyes_wince.png"
+   },
+   "offset": [
+    250.333,
+    162.333
+   ],
+   "view": "front"
+  },
+  {
+   "name": "mouth",
+   "bone": "head",
+   "slot": "mouth",
+   "images": {
+    "A": "parts/mouth_A.png",
+    "B": "parts/mouth_B.png",
+    "C": "parts/mouth_C.png",
+    "D": "parts/mouth_D.png",
+    "E": "parts/mouth_E.png",
+    "F": "parts/mouth_F.png",
+    "G": "parts/mouth_G.png",
+    "H": "parts/mouth_H.png",
+    "X": "parts/mouth_X.png",
+    "flat": "parts/mouth_flat.png",
+    "smile": "parts/mouth_smile.png",
+    "frown": "parts/mouth_frown.png",
+    "wavy": "parts/mouth_wavy.png",
+    "wavy_small": "parts/mouth_wavy_small.png",
+    "o_small": "parts/mouth_o_small.png",
+    "sob": "parts/mouth_sob.png",
+    "smirk": "parts/mouth_smirk.png",
+    "grin": "parts/mouth_grin.png",
+    "shout": "parts/mouth_shout.png",
+    "clench": "parts/mouth_clench.png",
+    "laugh": "parts/mouth_laugh.png"
+   },
+   "offset": [
+    279.333,
+    215.0
+   ],
+   "view": "front"
+  },
+  {
+   "name": "hair_front",
+   "bone": "head",
+   "image": "parts/hair_front.png",
+   "offset": [
+    193.667,
+    56.333
+   ],
+   "view": "front"
+  },
+  {
+   "name": "head_props",
+   "bone": "head",
+   "image": "parts/head_props.png",
+   "offset": [
+    181.667,
+    -80.0
+   ],
+   "view": "front"
+  },
+  {
+   "name": "brows",
+   "bone": "head",
+   "slot": "brows",
+   "images": {
+    "neutral": "parts/brows_neutral.png",
+    "angry": "parts/brows_angry.png",
+    "sad": "parts/brows_sad.png",
+    "evil": "parts/brows_evil.png",
+    "surprised": "parts/brows_surprised.png",
+    "worried_asym": "parts/brows_worried_asym.png",
+    "smirk": "parts/brows_smirk.png",
+    "low": "parts/brows_low.png"
+   },
+   "offset": [
+    251.0,
+    123.333
+   ],
+   "view": "front"
+  },
+  {
+   "name": "fx_sweat",
+   "bone": "head",
+   "slot": "fx_sweat",
+   "images": {
+    "on": "parts/fx_sweat_on.png"
+   },
+   "offset": [
+    385.333,
+    118.0
+   ],
+   "view": "front",
+   "default": "off"
+  },
+  {
+   "name": "fx_dashes",
+   "bone": "head",
+   "slot": "fx_dashes",
+   "images": {
+    "on": "parts/fx_dashes_on.png"
+   },
+   "offset": [
+    340.0,
+    27.0
+   ],
+   "view": "front",
+   "default": "off"
+  },
+  {
+   "name": "fx_tears",
+   "bone": "head",
+   "slot": "fx_tears",
+   "images": {
+    "on": "parts/fx_tears_on.png"
+   },
+   "offset": [
+    256.667,
+    191.333
+   ],
+   "view": "front",
+   "default": "off"
+  },
+  {
+   "name": "fx_vein",
+   "bone": "head",
+   "slot": "fx_vein",
+   "images": {
+    "on": "parts/fx_vein_on.png"
+   },
+   "offset": [
+    346.333,
+    109.0
+   ],
+   "view": "front",
+   "default": "off"
+  },
+  {
+   "name": "fx_flush",
+   "bone": "head",
+   "slot": "fx_flush",
+   "images": {
+    "on": "parts/fx_flush_on.png"
+   },
+   "offset": [
+    224.667,
+    193.0
+   ],
+   "view": "front",
+   "default": "off"
+  },
+  {
+   "name": "fx_eyebags_heavy",
+   "bone": "head",
+   "slot": "fx_eyebags_heavy",
+   "images": {
+    "on": "parts/fx_eyebags_heavy_on.png"
+   },
+   "offset": [
+    247.667,
+    193.667
+   ],
+   "view": "front",
+   "default": "off"
+  },
+  {
+   "name": "fx_shade",
+   "bone": "head",
+   "slot": "fx_shade",
+   "images": {
+    "on": "parts/fx_shade_on.png"
+   },
+   "offset": [
+    203.0,
+    69.333
+   ],
+   "view": "front",
+   "default": "off"
+  },
+  {
+   "name": "head_back",
+   "bone": "head",
+   "image": "parts/head_back.png",
+   "offset": [
+    184.667,
+    69.333
+   ],
+   "view": "back"
+  },
+  {
+   "name": "hair_back_view",
+   "bone": "head",
+   "image": "parts/hair_back_view.png",
+   "offset": [
+    196.333,
+    54.333
+   ],
+   "view": "back"
+  },
+  {
+   "name": "head_props_back",
+   "bone": "head",
+   "image": "parts/head_props_back.png",
+   "offset": [
+    181.667,
+    -80.0
+   ],
+   "view": "back"
+  },
+  {
+   "name": "arm_r_up",
+   "bone": "arm_r_up",
+   "image": "parts/arm_r_up.png",
+   "offset": [
+    364.333,
+    298.333
+   ]
+  },
+  {
+   "name": "arm_r_low",
+   "bone": "arm_r_low",
+   "image": "parts/arm_r_low.png",
+   "offset": [
+    382.333,
+    454.667
+   ]
+  },
+  {
+   "name": "hand_r",
+   "bone": "hand_r",
+   "slot": "hand_r",
+   "images": {
+    "open": "parts/hand_r_open.png",
+    "point": "parts/hand_r_point.png",
+    "fist": "parts/hand_r_fist.png"
+   },
+   "offset": [
+    376.0,
+    601.333
+   ]
+  },
+  {
+   "name": "arm_l_up",
+   "bone": "arm_l_up",
+   "image": "parts/arm_l_up.png",
+   "offset": [
+    155.0,
+    298.333
+   ]
+  },
+  {
+   "name": "arm_l_low",
+   "bone": "arm_l_low",
+   "image": "parts/arm_l_low.png",
+   "offset": [
+    147.333,
+    454.667
+   ]
+  },
+  {
+   "name": "hand_l",
+   "bone": "hand_l",
+   "slot": "hand_l",
+   "images": {
+    "open": "parts/hand_l_open.png",
+    "point": "parts/hand_l_point.png",
+    "fist": "parts/hand_l_fist.png"
+   },
+   "offset": [
+    149.667,
+    601.333
+   ]
+  }
+ ],
+ "expressions": {
+  "neutral": {
+   "eyes": "open",
+   "brows": "neutral",
+   "mouth": "flat",
+   "fx": []
+  },
+  "happy": {
+   "eyes": "happy",
+   "brows": "neutral",
+   "mouth": "smile",
+   "fx": [
+    "flush"
+   ]
+  },
+  "sad": {
+   "eyes": "droop",
+   "brows": "sad",
+   "mouth": "frown",
+   "fx": []
+  },
+  "angry": {
+   "eyes": "half",
+   "brows": "angry",
+   "mouth": "frown",
+   "fx": [
+    "vein"
+   ]
+  },
+  "scared": {
+   "eyes": "wide",
+   "brows": "sad",
+   "mouth": "wavy_small",
+   "fx": [
+    "sweat"
+   ]
+  },
+  "evil": {
+   "eyes": "half",
+   "brows": "evil",
+   "mouth": "grin",
+   "fx": [
+    "shade"
+   ]
+  },
+  "surprised": {
+   "eyes": "big",
+   "brows": "surprised",
+   "mouth": "o_small",
+   "fx": []
+  },
+  "nervous": {
+   "eyes": "open",
+   "brows": "worried_asym",
+   "mouth": "wavy",
+   "fx": [
+    "dashes",
+    "sweat"
+   ]
+  },
+  "shocked": {
+   "eyes": "shock",
+   "brows": "surprised",
+   "mouth": "wavy",
+   "fx": [
+    "sweat"
+   ]
+  },
+  "crying": {
+   "eyes": "teary",
+   "brows": "sad",
+   "mouth": "sob",
+   "fx": [
+    "tears",
+    "eyebags_heavy"
+   ]
+  },
+  "tired": {
+   "eyes": "half",
+   "brows": "low",
+   "mouth": "flat",
+   "fx": [
+    "eyebags_heavy"
+   ]
+  },
+  "smirk": {
+   "eyes": "half",
+   "brows": "smirk",
+   "mouth": "smirk",
+   "fx": []
+  },
+  "laughing": {
+   "eyes": "happy",
+   "brows": "surprised",
+   "mouth": "laugh",
+   "fx": [
+    "flush"
+   ]
+  },
+  "pained": {
+   "eyes": "wince",
+   "brows": "sad",
+   "mouth": "clench",
+   "fx": [
+    "sweat"
+   ]
+  },
+  "shout_angry": {
+   "eyes": "open",
+   "brows": "angry",
+   "mouth": "shout",
+   "fx": [
+    "vein",
+    "flush"
+   ]
+  },
+  "wailing": {
+   "eyes": "wince",
+   "brows": "sad",
+   "mouth": "shout",
+   "fx": [
+    "tears"
+   ]
+  }
+ },
+ "views": [
+  "front",
+  "back"
+ ],
+ "hand_prop_anchor": {
+  "bone": "hand_r",
+  "point": [
+   417.6,
+   639.9
+  ]
+ },
+ "badge_anchor": {
+  "bone": "torso",
+  "rect": [
+   323.5,
+   362.0,
+   402.6,
+   386.2
+  ]
+ },
+ "generator": {
+  "kind": "puppetgen",
+  "version": 2,
+  "params": {
+   "gender": "male",
+   "age": "adult",
+   "build": "heavy",
+   "height_scale": 1.0,
+   "skin": "#c9926a",
+   "hair_style": "short_side_part",
+   "hair_color": "#1c1a1f",
+   "hair_highlight": null,
+   "hair_tie": null,
+   "pigtails": false,
+   "cap_color": null,
+   "brow_color": null,
+   "outfit_type": "giap",
+   "colors": {
+    "plate": "#b9a26a",
+    "armor": "#8a2a24",
+    "helm": "#c9b27a",
+    "plume": "#c8282e",
+    "pants": "#4a1a18",
+    "boots": "#2a1e1a"
+   },
+   "neck_style": null,
+   "sleeves": null,
+   "accessories": [
+    "mu_tru"
+   ],
+   "eye_bags": false,
+   "blush": 0.45,
+   "wrinkles": null,
+   "facial_hair": "long_mustache",
+   "lip_color": null,
+   "ghost": null,
+   "wet": false,
+   "face": "normal",
+   "vest_number": "07",
+   "eye_color": "#141016",
+   "shirt_style": null,
+   "shirt_color": null,
+   "pants_color": null,
+   "shorts": false,
+   "shoe_color": null,
+   "sandals": false,
+   "apron_color": null,
+   "dress_color": null,
+   "gold_chain": false,
+   "scar": false,
+   "glasses": false,
+   "outline": null
+  }
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_chars",
+  "note": "Nhân vật lịch sử gốc, vẽ bằng code."
+ },
+ "profile": {
+  "label": "Tướng Việt (giáp trụ, mũ trụ)",
+  "gender": "male",
+  "age": "adult",
+  "description": "tướng, tướng quân, đại tướng, nguyên soái, chủ tướng, anh hùng, đô đốc, tiết chế, male, adult, short_side_part, giap, heavy, mu_tru",
+  "tags": [
+   "tướng",
+   "tướng quân",
+   "đại tướng",
+   "nguyên soái",
+   "chủ tướng",
+   "anh hùng",
+   "đô đốc",
+   "tiết chế",
+   "male",
+   "adult",
+   "short_side_part",
+   "giap",
+   "heavy",
+   "mu_tru"
+  ],
+  "style": "cutout",
+  "coverage": "full_body",
+  "actions": [
+   "idle",
+   "talk",
+   "walk",
+   "sit",
+   "point",
+   "nod",
+   "shake_head",
+   "scared"
+  ],
+  "lipsync": true,
+  "views": [
+   "front",
+   "back"
+  ],
+  "expressions": [
+   "neutral",
+   "happy",
+   "sad",
+   "angry",
+   "scared",
+   "evil",
+   "surprised",
+   "nervous",
+   "shocked",
+   "crying",
+   "tired",
+   "smirk"
+  ],
+  "hair_style": "short_side_part",
+  "outfit": "giap",
+  "has_back_view": true,
+  "extra_expressions": [
+   "laughing",
+   "pained",
+   "shout_angry",
+   "wailing"
+  ],
+  "poses": [
+   "hand_over_mouth",
+   "hands_over_mouth",
+   "hand_to_ear",
+   "hands_raised"
+  ],
+  "provenance": "procedural_library",
+  "era": "viet",
+  "roles": [
+   "tướng",
+   "tướng quân",
+   "đại tướng",
+   "nguyên soái",
+   "chủ tướng",
+   "anh hùng",
+   "đô đốc",
+   "tiết chế"
+  ]
+ },
+ "poses": {
+  "hand_over_mouth": {
+   "bones": {
+    "arm_r_up": {
+     "r": 60.36
+    },
+    "arm_r_low": {
+     "r": 128.43,
+     "sy": 1.12
+    }
+   },
+   "slots": {
+    "hand_r": "open"
+   }
+  },
+  "hands_over_mouth": {
+   "bones": {
+    "arm_r_up": {
+     "r": 61.93
+    },
+    "arm_r_low": {
+     "r": 133.36,
+     "sy": 1.12
+    },
+    "arm_l_up": {
+     "r": -58.47
+    },
+    "arm_l_low": {
+     "r": -133.29,
+     "sy": 1.12
+    }
+   },
+   "slots": {
+    "hand_r": "open",
+    "hand_l": "open"
+   }
+  },
+  "hand_to_ear": {
+   "bones": {
+    "arm_r_up": {
+     "r": -109.11
+    },
+    "arm_r_low": {
+     "r": -123.35,
+     "sy": 1.05
+    }
+   },
+   "slots": {
+    "hand_r": "open"
+   }
+  },
+  "hands_raised": {
+   "bones": {
+    "arm_r_up": {
+     "r": -105.79
+    },
+    "arm_r_low": {
+     "r": -93.17,
+     "sy": 1.0
+    },
+    "arm_l_up": {
+     "r": 105.79
+    },
+    "arm_l_low": {
+     "r": 93.17,
+     "sy": 1.0
+    }
+   },
+   "slots": {
+    "hand_r": "open",
+    "hand_l": "open"
+   }
+  }
+ }
+}

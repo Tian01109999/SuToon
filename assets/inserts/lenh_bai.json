@@ -1,0 +1,20 @@
+{
+ "id": "lenh_bai",
+ "label": "Lệnh bài (thẻ lệnh vàng đỏ)",
+ "tags": [
+  "lệnh bài",
+  "thẻ lệnh",
+  "binh phù",
+  "hổ phù",
+  "quân lệnh",
+  "ra lệnh",
+  "token"
+ ],
+ "image": "lenh_bai.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

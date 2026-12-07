@@ -1,0 +1,21 @@
+{
+ "id": "ban_do",
+ "label": "Bản đồ hành quân (sông, núi, mũi tên)",
+ "tags": [
+  "bản đồ",
+  "sa bàn",
+  "kế sách",
+  "bày binh",
+  "bố trận",
+  "hành quân",
+  "chiến lược",
+  "map"
+ ],
+ "image": "ban_do.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

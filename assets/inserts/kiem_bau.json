@@ -1,0 +1,20 @@
+{
+ "id": "kiem_bau",
+ "label": "Bảo kiếm trên giá",
+ "tags": [
+  "kiếm",
+  "gươm",
+  "bảo kiếm",
+  "thanh gươm",
+  "thanh kiếm",
+  "gươm thần",
+  "sword"
+ ],
+ "image": "kiem_bau.png",
+ "style": "cutout",
+ "camera_default": "push_in_slow",
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.hist_inserts"
+ }
+}

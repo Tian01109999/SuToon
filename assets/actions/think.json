@@ -1,0 +1,51 @@
+{
+ "loop": false,
+ "duration": 1.0,
+ "slots": {
+  "hand_r": "fist"
+ },
+ "ik": {
+  "arm_r": {
+   "to": "chin",
+   "dx": 0.05,
+   "dy": 0.3,
+   "bend": "down",
+   "reach": 0.5,
+   "w": [
+    [
+     0,
+     0
+    ],
+    [
+     0.4,
+     1
+    ]
+   ]
+  }
+ },
+ "tracks": {
+  "head": [
+   [
+    0,
+    0
+   ],
+   [
+    0.4,
+    -5
+   ]
+  ],
+  "arm_l_up": [
+   [
+    0,
+    4
+   ]
+  ],
+  "arm_l_low": [
+   [
+    0,
+    -40
+   ]
+  ]
+ },
+ "name": "think"
+}

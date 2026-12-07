@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SửToon</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header>
+  <div class="brand">Sử<b>Toon</b></div>
+  <select id="projSel" title="Chọn dự án"></select>
+  <button id="btnNew" class="ghost">+ Dự án mới</button>
+  <nav>
+    <button data-tab="script" class="tab on">Kịch bản</button>
+    <button data-tab="shots" class="tab">Shot</button>
+    <button data-tab="voice" class="tab">Lồng tiếng</button>
+    <button data-tab="library" class="tab">Kho tài nguyên</button>
+    <button data-tab="settings" class="tab">Tài khoản & Cài đặt</button>
+  </nav>
+  <div class="job" id="job"><div class="bar"><i id="jobBar"></i></div><span id="jobMsg"></span></div>
+</header>
+
+<main>
+  <!-- KỊCH BẢN -->
+  <section id="tab-script" class="pane on">
+    <div class="script-wrap">
+      <div class="editor">
+        <div class="toolbar">
+          <button id="btnOpenFile" class="ghost" title="Nạp kịch bản từ tệp .txt, .md, .srt hoặc Word .docx">📂 Mở tệp kịch bản…</button>
+          <input type="file" id="fileInput" accept=".txt,.md,.srt,.docx,.text" hidden>
+          <button id="btnSample" class="ghost">Nạp kịch bản mẫu</button>
+          <span class="spacer"></span>
+          <span id="gptBadge" class="gpt-badge"></span>
+          <select id="gptStyle" class="style-sel" title="Cách ChatGPT chuyển thể kịch bản thành phim">
+            <option value="film">🎬 Chuyển thể phim — ít lời dẫn</option>
+            <option value="balanced">⚖ Cân bằng lời dẫn và lời thoại</option>
+            <option value="faithful">📜 Giữ nguyên văn kịch bản</option>
+          </select>
+          <button id="btnGpt" class="primary" title="ChatGPT đọc kịch bản, chuyển thể thành phim và chia shot bằng tài nguyên trong kho">✨ Chuyển thể bằng ChatGPT</button>
+          <button id="btnParse" class="ghost" title="Không cần mạng: tách theo cú pháp ở khung bên phải">Tách theo cú pháp</button>
+        </div>
+        <textarea id="script" spellcheck="false" placeholder="Dán hoặc mở tệp kịch bản của bạn ở đây — truyện kể, văn xuôi hay kịch bản có thoại đều được.&#10;&#10;Bấm “Phân tích bằng ChatGPT” để GPT tự chia shot, chọn nhân vật / bối cảnh / động tác từ kho."></textarea>
+        <div id="analyzeBox" class="analyze" hidden><span class="spin"></span><span id="analyzeMsg"></span></div>
+        <div class="foot"><span id="parseMsg" class="muted"></span><span class="muted" id="charCount"></span></div>
+        <ul id="warnings" class="warnings"></ul>
+      </div>
+      <aside class="help">
+        <h3>Hai cách chia shot</h3>
+        <p><b>✨ ChatGPT</b> — đăng nhập tài khoản ChatGPT ở tab <i>Tài khoản & Cài đặt</i>. Đưa vào kịch bản tự do
+          (truyện, văn xuôi, bài sử, kịch bản phim). GPT <b>chuyển thể thành phim</b>: phần kể được biến thành hành động
+          và lời thoại của nhân vật, lời dẫn chỉ giữ ở chỗ cần (mở phim, nhảy thời gian, kết phim), rồi chọn nhân vật,
+          bối cảnh, động tác, biểu cảm từ kho.</p>
+        <p class="muted">Muốn giữ đúng từng câu của kịch bản? Chọn <i>📜 Giữ nguyên văn kịch bản</i>.</p>
+        <p><b>Tách theo cú pháp</b> — không cần mạng, viết theo mẫu:</p>
+        <pre># Tên phim
+## Hồi 1: Giặc phương Bắc
+
+NHÂN VẬT: Ngô Quyền = tướng Việt @tuong_viet
+[CẢNH: sông Bạch Đằng | sương]
+[CHÈN: chiếu chỉ]
+(Ngô Quyền chỉ tay ra sông)
+Ngô Quyền (giận dữ): Cắm cọc!
+Người kể: Năm 938…</pre>
+        <p>Sau khi chia shot, vào tab <b>Shot</b> để dựng, xem và đổi tài nguyên; tab <b>Lồng tiếng</b> để chọn giọng
+          từng nhân vật.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SHOT -->
+  <section id="tab-shots" class="pane">
+    <div class="toolbar">
+      <button id="btnRender" class="primary">Dựng các shot chưa dựng</button>
+      <button id="btnRenderAll" class="ghost">Dựng lại tất cả</button>
+      <button id="btnExport" class="primary">Xuất phim</button>
+      <button id="btnCancel" class="ghost danger">Huỷ</button>
+      <a id="finalLink" class="final" target="_blank" hidden>▶ Xem phim hoàn chỉnh</a>
+      <button id="btnPlay" class="final-btn" hidden>▶ Xem phim</button>
+      <button id="btnSave" class="ghost" hidden>Lưu phim ra…</button>
+      <button id="btnFolder" class="ghost" hidden>Mở thư mục dự án</button>
+      <span class="muted" id="shotCount"></span>
+    </div>
+    <div class="shots-wrap">
+      <div id="grid" class="shot-list"></div>
+      <section id="detail" class="detail empty">Chọn một shot để xem và đổi tài nguyên.</section>
+    </div>
+  </section>
+
+  <!-- LỒNG TIẾNG -->
+  <section id="tab-voice" class="pane">
+    <div class="toolbar">
+      <label class="switch"><input type="checkbox" id="vEnabled"> Lồng tiếng khi dựng</label>
+      <span class="muted">Đổi giọng xong, các shot liên quan chuyển sang “cần dựng lại”.</span>
+      <span class="spacer"></span>
+      <button id="vRender" class="primary">Dựng lại các shot bị đổi</button>
+    </div>
+    <div class="voice-wrap">
+      <div class="card-box">
+        <h3>Người kể (lời dẫn)</h3>
+        <div class="vrow"><select id="vNarrator" class="voice-sel"></select><button class="play" data-for="vNarrator">▶ Nghe thử</button></div>
+        <h3 style="margin-top:18px">Nhân vật trong phim</h3>
+        <div id="castList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KHO -->
+  <section id="tab-library" class="pane">
+    <div class="toolbar">
+      <input id="libSearch" placeholder="Tìm…">
+      <select id="libKind">
+        <option value="characters">Nhân vật</option>
+        <option value="locations">Bối cảnh</option>
+        <option value="inserts">Ảnh chèn</option>
+      </select>
+      <select id="libEra">
+        <option value="">Mọi triều đại</option>
+        <option value="viet">Việt Nam</option>
+        <option value="trung">Trung Quốc</option>
+      </select>
+    </div>
+    <div id="libGrid" class="lib-grid"></div>
+  </section>
+
+  <!-- TÀI KHOẢN & CÀI ĐẶT -->
+  <section id="tab-settings" class="pane">
+    <div class="settings">
+      <div class="card-box">
+        <h3>Tài khoản ChatGPT</h3>
+        <p class="muted">Đăng nhập bằng tài khoản ChatGPT trên trang chính thức của OpenAI (trình duyệt sẽ mở ra).
+          Phiên đăng nhập do bộ kết nối Codex của OpenAI lưu trên máy này; SửToon không đọc mật khẩu hay token.</p>
+        <div id="gptState" class="gpt-state">Đang kiểm tra…</div>
+        <div class="row">
+          <button id="gptLogin" class="primary">Đăng nhập ChatGPT</button>
+          <button id="gptLogout" class="ghost danger">Đăng xuất</button>
+          <button id="gptRefresh" class="ghost">Kiểm tra lại</button>
+        </div>
+        <div class="grid2 gpt-opts">
+          <span>Mô hình</span>
+          <div class="vrow"><select id="gptModel" class="voice-sel"><option value="">Mặc định của tài khoản</option></select>
+            <button id="gptModelsRefresh" class="ghost" title="Tải lại danh sách mô hình của tài khoản">⟳</button></div>
+          <span>Mức suy luận</span>
+          <div class="vrow"><select id="gptEffort" class="voice-sel"></select></div>
+          <span>Cách chuyển thể</span>
+          <div class="vrow"><select id="gptStyle2" class="voice-sel">
+            <option value="film">🎬 Chuyển thể phim — ít lời dẫn</option>
+            <option value="balanced">⚖ Cân bằng lời dẫn và lời thoại</option>
+            <option value="faithful">📜 Giữ nguyên văn kịch bản</option>
+          </select></div>
+        </div>
+        <p id="gptModelDesc" class="muted small"></p>
+      </div>
+      <div class="card-box">
+        <h3>Giọng đọc mặc định</h3>
+        <p class="muted">CapCut TTS (32 giọng tiếng Việt) và Microsoft Edge TTS — cần mạng khi dựng. Nhân vật mới
+          được tự chia giọng khác nhau theo giới tính / tuổi.</p>
+        <div class="grid2">
+          <span>Người kể</span><div class="vrow"><select id="sNarrator" class="voice-sel"></select><button class="play" data-for="sNarrator">▶</button></div>
+          <span>Nam (mặc định)</span><div class="vrow"><select id="sMale" class="voice-sel"></select><button class="play" data-for="sMale">▶</button></div>
+          <span>Nữ (mặc định)</span><div class="vrow"><select id="sFemale" class="voice-sel"></select><button class="play" data-for="sFemale">▶</button></div>
+          <span>Tốc độ đọc</span><div class="vrow"><input id="sRate" type="range" min="-30" max="50" step="5"><b id="sRateVal"></b></div>
+        </div>
+        <label class="switch"><input type="checkbox" id="sEnabled"> Lồng tiếng khi dựng</label>
+        <label class="switch"><input type="checkbox" id="sLipsync"> Nhép miệng theo tiếng (Rhubarb)</label>
+        <label class="switch"><input type="checkbox" id="sAutoCast"> Tự chia giọng khác nhau cho từng nhân vật</label>
+        <div class="row"><button id="sSave" class="primary">Lưu cài đặt</button><span id="sMsg" class="muted"></span></div>
+      </div>
+      <div class="card-box" id="updCard">
+        <h3>Cập nhật SửToon</h3>
+        <p class="muted">Phiên bản đang dùng: <b id="updCurrent">…</b>. App tự kiểm tra bản mới khi mở và mỗi 4 giờ.
+          Khi cập nhật, app tự tải, kiểm tra, cài đặt rồi khởi động lại. Dự án, cài đặt và tài khoản ChatGPT được giữ nguyên.</p>
+        <div id="updState" class="gpt-state">Chưa kiểm tra.</div>
+        <div id="updNotesWrap" hidden><h4 class="upd-h">Nội dung thay đổi</h4><div id="updNotes" class="upd-notes"></div></div>
+        <div id="updProgress" hidden><div class="upd-bar"><div id="updFill"></div></div><p id="updLabel" class="muted small"></p></div>
+        <div class="row">
+          <button id="updInstall" class="primary" hidden>Cập nhật ngay</button>
+          <button id="updCheck" class="ghost">Kiểm tra cập nhật</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- hộp chọn tài nguyên -->
+<div id="picker" class="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="pickTitle">Chọn tài nguyên</h3>
+      <input id="pickSearch" placeholder="Tìm…">
+      <select id="pickEra">
+        <option value="">Mọi triều đại</option>
+        <option value="viet">Việt Nam</option>
+        <option value="trung">Trung Quốc</option>
+      </select>
+      <button id="pickClose" class="ghost">✕</button>
+    </div>
+    <div id="pickGrid" class="lib-grid small"></div>
+    <div class="modal-foot">
+      <label><input type="radio" name="scope" value="shot" checked> Chỉ shot này</label>
+      <label><input type="radio" name="scope" value="all"> Mọi shot dùng tài nguyên này</label>
+      <span class="spacer"></span>
+      <button id="pickOk" class="primary" disabled>Thay & dựng lại</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
