@@ -8,6 +8,10 @@ settings.json, config.yaml hay dữ liệu tài khoản.
     runtime\python\python.exe -X utf8 tools\prepare_update.py --notes ... --publish   (tạo GitHub Release vX.Y.Z)
 
 Phiên bản lấy từ sutoon/__init__.py (__version__). App kiểm tra bản mới qua GitHub Releases của REPOSITORY.
+
+Mỗi lần build chỉ giữ bản mới nhất: gói cũ trong dist\ bị xoá; khi --publish, các GitHub Release cũ hơn cũng bị xoá
+(giữ lại tag git). App chỉ cần bản mới nhất để cập nhật; danh sách tệp cần xoá lấy từ lịch sử git nên không phụ thuộc
+gói cũ.
 """
 import argparse
 import hashlib
@@ -59,6 +63,28 @@ def collect(exe: Path) -> list[tuple[Path, str]]:
     return files
 
 
+def remove_old_local(keep: str) -> None:
+    """Xoá các gói build cũ trong thư mục dist (chỉ giữ gói `keep` và .sha256 của nó)."""
+    dist = ROOT / "dist"
+    if not dist.is_dir():
+        return
+    for f in dist.iterdir():
+        if f.is_file() and f.name.startswith("SuToon-Update-") and f.name not in (keep, keep + ".sha256"):
+            f.unlink()
+            print(f"Đã xoá bản build cũ: {f.name}")
+
+
+def remove_old_releases(gh: str) -> None:
+    """Xoá các GitHub Release cũ hơn bản vừa phát hành (giữ tag git)."""
+    out = subprocess.run([gh, "release", "list", "--repo", REPOSITORY, "--limit", "200", "--json", "tagName"],
+                         capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    current = f"v{__version__}"
+    for tag in (r["tagName"] for r in json.loads(out or "[]")):
+        if tag != current:
+            subprocess.run([gh, "release", "delete", tag, "--repo", REPOSITORY, "--yes"], check=True)
+            print(f"Đã xoá GitHub Release cũ: {tag}")
+
+
 def build(notes: str, exe: Path) -> Path:
     version = __version__
     files = collect(exe)
@@ -67,6 +93,7 @@ def build(notes: str, exe: Path) -> Path:
     manifest = {"version": version, "notes": notes, "delete": deleted}
     output = ROOT / "dist" / package_name(version)
     output.parent.mkdir(exist_ok=True)
+    remove_old_local(output.name)
     partial = output.with_suffix(".partial")
     with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for path, rel in files:
@@ -93,6 +120,7 @@ def publish(package: Path, notes: str) -> None:
     subprocess.run([gh, "release", "create", tag, str(package), str(package.with_name(package.name + ".sha256")),
                     "--repo", REPOSITORY, "--title", f"SửToon {__version__}", "--notes", notes], check=True)
     print(f"Đã phát hành {tag} trên {REPOSITORY}")
+    remove_old_releases(gh)
 
 
 def main() -> None:
