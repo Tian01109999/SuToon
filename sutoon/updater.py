@@ -73,6 +73,8 @@ def check_release() -> dict:
         result.update(version=version, notes=notes.strip()[:6000],
                       available=version_tuple(version) > version_tuple(__version__))
     except HTTPError as exc:
+        if exc.code == 404:          # kho phát hành chưa có / chưa công khai: coi như chưa có bản mới
+            return result
         result["error"] = ("Máy chủ cập nhật đang giới hạn lượt kiểm tra. Vui lòng thử lại sau."
                            if exc.code == 403 else "Không kiểm tra được bản cập nhật.")
     except (OSError, URLError, ValueError, TypeError, AttributeError):
