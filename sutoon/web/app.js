@@ -186,30 +186,25 @@ $("#fileInput").onchange = async e => {
     countChars();
   } catch (err) { uiError(err.message); }
 };
-async function analyze(mode) {
+async function analyze() {
   if (!S.proj) { uiAlert("Chưa có dự án", "Bấm “+ Dự án mới” ở thanh trên cùng để tạo dự án trước khi chia shot."); return; }
   const script = $("#script").value;
   if (!script.trim()) { uiAlert("Kịch bản đang trống", "Dán kịch bản vào ô soạn thảo hoặc bấm “Mở tệp kịch bản…”."); return; }
-  if (mode === "gpt" && S.gpt && !S.gpt.connected) {
+  if (S.gpt && !S.gpt.connected) {
     if (await uiConfirm({title: "Chưa đăng nhập ChatGPT", icon: "info", ok: "Đến trang đăng nhập", cancel: "Để sau",
-      message: "Cần đăng nhập tài khoản ChatGPT để phân tích kịch bản.\nKhông muốn dùng ChatGPT? Bấm “Tách theo cú pháp”."})) showTab("settings");
+      message: "Cần đăng nhập tài khoản ChatGPT để chuyển thể kịch bản thành phim."})) showTab("settings");
     return;
   }
   if (S.data?.shots.length && !(await uiConfirm({title: "Chia shot lại từ đầu?", icon: "warn", ok: "Chia shot lại",
     message: `Danh sách ${S.data.shots.length} shot hiện tại sẽ được thay bằng kết quả mới.\nNhân vật bạn đã đổi tài nguyên cho mọi shot và giọng đã chọn vẫn được giữ, theo tên nhân vật.`}))) return;
   try {
-    const d = await api(P("/analyze"), {script, mode});
-    $("#warnings").innerHTML = (d.warnings || []).map(w => `<li>${esc(w)}</li>`).join("");
+    const d = await api(P("/analyze"), {script});
+    $("#warnings").innerHTML = "";
     apply(d);
-    if (mode === "gpt") startPoll();
-    else {
-      $("#parseMsg").textContent = `${d.shots.length} shot · ${d.characters.length} nhân vật`;
-      if (!(d.warnings || []).length) showTab("shots");
-    }
+    startPoll();
   } catch (e) { uiError(e.message); }
 }
-$("#btnGpt").onclick = () => analyze("gpt");
-$("#btnParse").onclick = () => analyze("offline");
+$("#btnGpt").onclick = () => analyze();
 function renderAnalyze() {
   const a = S.data?.analyze || {};
   const box = $("#analyzeBox");
@@ -217,7 +212,7 @@ function renderAnalyze() {
   box.className = "analyze " + (a.state || "");
   $("#analyzeMsg").textContent = a.state === "running" ? `${a.message} (có thể mất 1–3 phút)`
     : a.state === "error" ? "ChatGPT lỗi: " + a.message : a.message || "";
-  $("#btnGpt").disabled = $("#btnParse").disabled = a.state === "running";
+  $("#btnGpt").disabled = a.state === "running";
 }
 
 // ------------------------------------------------------------------ dựng

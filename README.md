@@ -37,9 +37,7 @@ Lệnh này tạo `dist\SuToon-Update-<phiên bản>.zip` kèm `.sha256` và đ�
 
 1. Bấm **+ Dự án mới**, đặt tên.
 2. Ở tab **Kịch bản**, dán kịch bản hoặc bấm **📂 Mở tệp kịch bản…** (.txt, .md, .srt, Word .docx). Truyện kể, văn xuôi hay kịch bản có thoại đều dùng được.
-3. Chia shot theo một trong hai cách:
-   - **✨ Phân tích bằng ChatGPT**: GPT đọc kịch bản, chia shot, giữ nguyên lời thoại và lời dẫn, rồi chọn nhân vật, bối cảnh, ảnh chèn, động tác, biểu cảm và đồ cầm tay **chỉ trong kho**. Mất khoảng 1–3 phút. Cần đăng nhập ChatGPT trước.
-   - **Tách theo cú pháp**: không cần mạng; viết theo cú pháp ở phần dưới.
+3. Bấm **✨ Chuyển thể bằng ChatGPT**. GPT chuyển thể kịch bản thành phim: chia shot, viết lời thoại, giảm lời dẫn, rồi chọn nhân vật, bối cảnh, ảnh chèn, động tác, biểu cảm và đồ cầm tay **chỉ trong kho**. Mất khoảng 1–3 phút. Cần đăng nhập ChatGPT trước.
 4. Ở tab **Lồng tiếng**, xem từng nhân vật đã được chia giọng nào, đổi giọng và bấm **▶ Nghe thử**. Đổi giọng xong, các shot liên quan chuyển sang *cần dựng lại*.
 5. Ở tab **Shot**, bấm **Dựng các shot chưa dựng**. Danh sách bên trái hiện mỗi shot một dòng. Bấm một shot để mở khung bên phải: video (có tiếng) và các tài nguyên trong shot. Mỗi tài nguyên có nút **Đổi** để chọn tài nguyên khác trong kho, áp dụng cho *Chỉ shot này* hoặc *Mọi shot*. Tool tự dựng lại shot đó.
    - Bối cảnh có thể đổi sang **ảnh chèn** toàn khung, và ngược lại.
@@ -67,24 +65,6 @@ Vào tab **Tài khoản & Cài đặt** và bấm **Đăng nhập ChatGPT**. Tr�
 - Nhân vật nhép miệng theo tiếng bằng **Rhubarb Lip Sync** (`runtime
 hubarb`). Độ dài mỗi shot tự khớp với độ dài câu đọc.
 - Giọng đã tạo được lưu đệm ở `cache\tts`, nên dựng lại cùng câu sẽ không gọi mạng lại.
-
-## Cú pháp kịch bản
-
-```
-# Trận Bạch Đằng năm 938          ← tên phim
-## Hồi 1: Giặc phương Bắc          ← chương (hiện thẻ tiêu đề)
-
-NHÂN VẬT: Ngô Quyền = tướng Việt @tuong_viet     ← @mã: chỉ định asset trong kho
-NHÂN VẬT: Lưu Hoằng Tháo = thái tử Nam Hán, cầm quân
-
-[CẢNH: Điện rồng Nam Hán | đêm]     ← tool tự chọn bối cảnh theo từ khoá; thời điểm: ngày/hoàng hôn/đêm/sương
-[CẢNH: @cong_thanh__dusk]           ← chỉ định bối cảnh bằng mã
-[CHÈN: bản đồ hành quân]            ← shot ảnh chèn toàn khung
-
-(Ngô Quyền rút kiếm chỉ ra sông)    ← chỉ dẫn sân khấu: suy ra động tác / đồ cầm
-Ngô Quyền (giận dữ): Cắm cọc xuống lòng sông!
-Người kể: Năm 938, quân Nam Hán kéo sang…
-```
 
 Mã của từng tài nguyên: xem tab **Kho tài nguyên**, rê chuột lên một ô để thấy mã.
 

@@ -38,30 +38,21 @@
             <option value="faithful">📜 Giữ nguyên văn kịch bản</option>
           </select>
           <button id="btnGpt" class="primary" title="ChatGPT đọc kịch bản, chuyển thể thành phim và chia shot bằng tài nguyên trong kho">✨ Chuyển thể bằng ChatGPT</button>
-          <button id="btnParse" class="ghost" title="Không cần mạng: tách theo cú pháp ở khung bên phải">Tách theo cú pháp</button>
         </div>
-        <textarea id="script" spellcheck="false" placeholder="Dán hoặc mở tệp kịch bản của bạn ở đây — truyện kể, văn xuôi hay kịch bản có thoại đều được.&#10;&#10;Bấm “Phân tích bằng ChatGPT” để GPT tự chia shot, chọn nhân vật / bối cảnh / động tác từ kho."></textarea>
+        <textarea id="script" spellcheck="false" placeholder="Dán hoặc mở tệp kịch bản của bạn ở đây — truyện kể, văn xuôi hay kịch bản có thoại đều được.&#10;&#10;Bấm “Chuyển thể bằng ChatGPT” để GPT chuyển thể thành phim, tự chia shot, chọn nhân vật / bối cảnh / động tác từ kho."></textarea>
         <div id="analyzeBox" class="analyze" hidden><span class="spin"></span><span id="analyzeMsg"></span></div>
         <div class="foot"><span id="parseMsg" class="muted"></span><span class="muted" id="charCount"></span></div>
         <ul id="warnings" class="warnings"></ul>
       </div>
       <aside class="help">
-        <h3>Hai cách chia shot</h3>
-        <p><b>✨ ChatGPT</b> — đăng nhập tài khoản ChatGPT ở tab <i>Tài khoản & Cài đặt</i>. Đưa vào kịch bản tự do
+        <h3>Chuyển thể bằng ChatGPT</h3>
+        <p>Đăng nhập tài khoản ChatGPT ở tab <i>Tài khoản & Cài đặt</i>. Đưa vào kịch bản tự do
           (truyện, văn xuôi, bài sử, kịch bản phim). GPT <b>chuyển thể thành phim</b>: phần kể được biến thành hành động
           và lời thoại của nhân vật, lời dẫn chỉ giữ ở chỗ cần (mở phim, nhảy thời gian, kết phim), rồi chọn nhân vật,
           bối cảnh, động tác, biểu cảm từ kho.</p>
         <p class="muted">Muốn giữ đúng từng câu của kịch bản? Chọn <i>📜 Giữ nguyên văn kịch bản</i>.</p>
-        <p><b>Tách theo cú pháp</b> — không cần mạng, viết theo mẫu:</p>
-        <pre># Tên phim
-## Hồi 1: Giặc phương Bắc
-
-NHÂN VẬT: Ngô Quyền = tướng Việt @tuong_viet
-[CẢNH: sông Bạch Đằng | sương]
-[CHÈN: chiếu chỉ]
-(Ngô Quyền chỉ tay ra sông)
-Ngô Quyền (giận dữ): Cắm cọc!
-Người kể: Năm 938…</pre>
+        <p class="muted">Quân lính, dân chúng chỉ cần nhắc trong truyện: GPT khai báo thành một vai đám đông và máy tự dựng
+          đội hình đông người, không rõ mặt, phía sau nhân vật chính.</p>
         <p>Sau khi chia shot, vào tab <b>Shot</b> để dựng, xem và đổi tài nguyên; tab <b>Lồng tiếng</b> để chọn giọng
           từng nhân vật.</p>
       </aside>

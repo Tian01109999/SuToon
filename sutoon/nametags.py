@@ -2,7 +2,7 @@
 
 Chỉ nhân vật CHÍNH và QUAN TRỌNG có thẻ tên:
 - GPT đánh dấu mức độ (CharacterDef.tags: main / supporting / minor / crowd): chỉ main + supporting;
-- kịch bản tách offline (không có đánh dấu): nhân vật xuất hiện >= 2 shot, hoặc có thoại và là vai xuất hiện
+- dự án cũ chưa có đánh dấu: nhân vật xuất hiện >= 2 shot, hoặc có thoại và là vai xuất hiện
   nhiều nhất; vai đám đông ("Quân Nam Hán", "Dân làng"...) và người hầu, lính vô danh không gắn thẻ;
 - vị trí = shot đầu tiên nhân vật có mặt mà không phải toàn cảnh (wide) và không trùng thẻ chương; không có thì
   shot đầu tiên nhân vật có mặt;

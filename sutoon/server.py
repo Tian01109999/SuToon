@@ -123,7 +123,7 @@ def library():
 
 @app.get("/api/sample")
 def sample():
-    from .script import SAMPLE
+    from .gpt_script import SAMPLE
     return {"script": SAMPLE}
 
 
@@ -168,33 +168,18 @@ def _summary(name: str) -> dict:
     return {**P.summary(name), "analyze": gpt_script.job(name)}
 
 
-@app.post("/api/projects/{name}/script")
-def put_script(name: str, body: dict = Body(...)):
-    try:
-        _, warns = P.save_script(name, body.get("script", ""))
-    except Exception as e:  # noqa: BLE001
-        raise _err(e)
-    return {**_summary(name), "warnings": warns}
-
-
 @app.post("/api/projects/{name}/analyze")
 def analyze(name: str, body: dict = Body(...)):
-    """Tách kịch bản: mode=gpt (ChatGPT, chạy nền) hoặc offline (theo cú pháp, tức thì)."""
+    """Chuyển thể kịch bản thành danh sách shot bằng ChatGPT (chạy nền; UI hỏi tiến độ qua dự án)."""
     from . import gpt_script
     text = body.get("script", "")
     if not text.strip():
         raise HTTPException(400, "Kịch bản đang trống")
-    if body.get("mode") == "gpt":
-        try:
-            gpt_script.start(name, text)
-        except Exception as e:  # noqa: BLE001
-            raise _err(e)
-        return _summary(name)
     try:
-        _, warns = P.save_script(name, text)
+        gpt_script.start(name, text)
     except Exception as e:  # noqa: BLE001
         raise _err(e)
-    return {**_summary(name), "warnings": warns}
+    return _summary(name)
 
 
 @app.post("/api/projects/{name}/characters/{cid}")

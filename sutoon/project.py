@@ -74,8 +74,6 @@ def create(name: str, script: str = "") -> Path:
     (d / "shots").mkdir(parents=True)
     _write_json(d / "project.json", {"title": name, "created": time.strftime("%Y-%m-%d %H:%M"), "language": "vi"})
     (d / "script.txt").write_text(script, encoding="utf-8")
-    if script.strip():
-        save_script(name, script)
     return d
 
 
@@ -101,7 +99,7 @@ def _keep_from(old: Storyboard | None) -> tuple[dict, dict]:
 
 
 def finish_storyboard(name: str, sb: Storyboard, old: Storyboard | None) -> Storyboard:
-    """Sau khi tách (offline hoặc GPT): phân giọng, lưu, cập nhật tiêu đề dự án."""
+    """Sau khi ChatGPT chia shot: phân giọng, gắn thẻ tên, lưu, cập nhật tiêu đề dự án."""
     from . import settings
     from .audio.cast import auto_cast
     from . import nametags
@@ -115,14 +113,6 @@ def finish_storyboard(name: str, sb: Storyboard, old: Storyboard | None) -> Stor
     return sb
 
 
-def save_script(name: str, text: str) -> tuple[Storyboard, list[str]]:
-    from .script import parse
-    d = pdir(name)
-    (d / "script.txt").write_text(text, encoding="utf-8")
-    old = load_sb(name)
-    sb, warns = parse(text, _keep_from(old)[0])
-    finish_storyboard(name, sb, old)
-    return sb, warns
 
 
 def set_character(name: str, cid: str, changes: dict) -> Storyboard:

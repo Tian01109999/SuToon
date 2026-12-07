@@ -1,7 +1,7 @@
 """Tách kịch bản bằng ChatGPT: văn xuôi / kịch bản tự do -> storyboard dùng đúng tài nguyên trong kho lịch sử.
 
 GPT nhận danh mục kho (mã + mô tả) và trả JSON theo schema chặt (enum = mã có thật). Kết quả được kiểm tra lại:
-mã sai / thiếu -> chọn bằng bộ gán asset offline (script.pick_*), vị trí trùng -> xếp lại.
+mã sai / thiếu -> chọn bằng bộ gán asset theo mô tả (asset_match.pick_*), vị trí trùng -> xếp lại.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from . import asset_library as lib
 from . import chatgpt, settings
 from .gen import hist_actions
 from .schema import CharacterDef, CharacterInShot, Line, LocationDef, Overlay, Shot, Storyboard
-from .script import guess_era, guess_gender, low, pick_character, pick_insert, pick_location, slug
+from .asset_match import guess_era, guess_gender, low, pick_character, pick_insert, pick_location, slug
 
 log = logging.getLogger("sutoon.gpt")
 PROPS = ["sword", "spear", "scroll", "fan", "flag", "torch_fire", "hot", "oil_lamp", "cane", "knife"]
@@ -335,3 +335,21 @@ def start(name: str, script: str) -> None:
                 _jobs[name] = {"state": "error", "message": str(e), "ended": time.time()}
 
     threading.Thread(target=run, daemon=True).start()
+
+
+# ------------------------------------------------------------------ kịch bản mẫu (văn xuôi — ChatGPT chuyển thể)
+SAMPLE = """Trận Bạch Đằng năm 938
+
+Năm 938, vua Nam Hán sai con trai là Lưu Hoằng Tháo đem thủy quân vượt biển sang xâm lược nước ta. Trên điện rồng, \
+vua Nam Hán đắc ý giao binh quyền cho con, chỉ có viên quân sư trầm ngâm can rằng sông nước phương Nam hiểm trở.
+
+Ở phương Nam, Ngô Quyền họp các tướng trong doanh trại bên sông lúc đêm khuya. Ông trải bản đồ, chỉ vào cửa sông \
+Bạch Đằng và bàn kế cho quân lên rừng đẵn gỗ, vót nhọn, bịt sắt rồi đóng cọc xuống lòng sông. Phu nhân Dương thị \
+lo lắng vì quân giặc rất đông. Ngô Quyền cười, nói rằng nước triều lên thì cọc ẩn dưới nước, nước triều rút thì \
+thuyền giặc sẽ mắc cạn.
+
+Sáng hôm ấy, sương mù phủ kín mặt sông. Thủy quân Nam Hán ồ ạt tiến vào cửa sông. Lưu Hoằng Tháo vung kiếm thúc \
+quân đuổi theo những chiếc thuyền nhẹ của quân ta đang giả thua bỏ chạy. Khi nước triều rút, thuyền giặc va vào bãi \
+cọc, vỡ tan. Quân Việt từ hai bên bờ hô vang xông ra. Lưu Hoằng Tháo tử trận, quân Nam Hán đại bại.
+
+Năm sau, Ngô Quyền xưng vương, đóng đô ở Cổ Loa, mở ra thời kỳ độc lập lâu dài cho dân tộc."""
