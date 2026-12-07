@@ -172,3 +172,10 @@ button.danger-solid:hover{background:#c94c38;border-color:#c94c38}
 .upd-notes{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:8px;padding:10px 14px;white-space:pre-wrap;max-height:260px;overflow:auto;line-height:1.55}
 .upd-bar{height:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:10px}
 .upd-bar>div{height:100%;width:0;background:var(--gold);transition:width .4s}
+/* khung cài đặt: ô chọn co theo bề rộng thẻ, không tràn ra ngoài */
+.grid2{grid-template-columns:130px minmax(0,1fr)}
+.gpt-opts{grid-template-columns:120px minmax(0,1fr)}
+.grid2 .vrow{min-width:0}
+.grid2 .voice-sel{flex:1 1 auto;min-width:0;max-width:100%;width:100%;text-overflow:ellipsis}
+.card-box{min-width:0;overflow:hidden}
+.settings{grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))}
