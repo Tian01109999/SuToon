@@ -128,6 +128,10 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 
 **Tạo lại cho từng shot.** Chưa ưng bối cảnh, đạo cụ hay nhân vật trong một shot? Mở shot đó và bấm **✨ Tạo lại** ngay cạnh tài nguyên, hoặc **✨ Tạo lại bằng Claude…** rồi chọn phần cần tạo lại: bối cảnh, một nhân vật, một **đạo cụ nhân vật đang cầm** (kiếm, giáo, cờ, hốt…), hoặc đổi cả shot thành ảnh chèn cận cảnh. Tạo xong, app tự thay vào **riêng shot đó** và dựng lại. Các shot khác không đổi.
 
+**Tư thế nằm.** Ô **Động tác** của nhân vật có thêm **Nằm (mở mắt)**, **Ngủ (nằm nhắm mắt, trên giường)** và **Bị thương nằm (rên)**, bên cạnh **Tử trận (nằm)**. Người nằm vẫn thở, chớp mắt (trừ ngủ và tử trận). **Ngủ** tự vẽ giường có chăn nếu bối cảnh không có chỗ nằm; các tư thế khác nằm trên đất, trừ khi lời kể nói giường, chiếu, ốm, bệnh.
+
+**Xoay đạo cụ.** Mỗi đạo cụ có thanh **Xoay** (-180° – 180°). Đồ cầm tay xoay quanh bàn tay (dương = nghiêng về phía nhân vật nhìn): kiếm chĩa ngang, giáo nghiêng, cờ ngả... Đồ trong bối cảnh xoay quanh tâm rồi tự hạ cho chạm đất: bàn lật nghiêng, chum đổ, bình nằm. Tự lưu khi thả chuột.
+
 **Cỡ đạo cụ.** Mỗi đạo cụ trong mục **Đạo cụ** của shot có ô **Cỡ** (50% – 250%, 100% là cỡ chuẩn): cả đồ nhân vật cầm tay (kiếm, cờ, quạt…) lẫn đồ đặt trong bối cảnh (bàn, chum, bát hương…). Đồ cầm tay phóng quanh bàn tay; gậy, giáo, cờ vẫn chống xuống đất. Đồ trong bối cảnh còn chỉnh được bằng lăn chuột trong khung **📍 Đặt vị trí**. Tự lưu, dựng lại cùng các shot đã sửa.
 
 **Đặt vị trí bằng chuột.** Ô **Vị trí** của nhân vật và của đồ vật trong bối cảnh là nút **📍**. Bấm vào thì hiện khung giống video của shot, mỗi nhân vật và đồ vật có một khung viền.
@@ -162,7 +166,7 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 | Nhân vật (16) | **Việt:** vua (xung thiên, hoàng bào), hoàng hậu, quan văn (mũ cánh chuồn, bổ tử), tướng, lính (nón dấu), nông dân (nón lá), thôn nữ (yếm, khăn mỏ quạ), nho sĩ, bà lão. **Trung:** hoàng đế (mũ miện), hoàng hậu (phượng quan), quan (ô sa), tướng, lính, quân sư (quạt lông), tiểu thư |
 | Bối cảnh (9 cảnh, kèm biến thể ngày/hoàng hôn/đêm/sương) | điện rồng Việt, điện rồng Trung, cổng thành, làng quê, sông Bạch Đằng (bãi cọc, chiến thuyền), doanh trại, phố cổ, vườn phủ, chiến trường |
 | Ảnh chèn (8) | ngọc tỷ, chiếu chỉ, bản đồ hành quân, kiếm báu, trống đồng, lệnh bài, bình rượu, bút nghiên |
-| Động tác (21) | đứng, nói, đi, chạy, chỉ tay, gật, lắc đầu, vái, ôm quyền, quỳ, quỳ tâu, khấu đầu, giơ tay, chém kiếm, cầm vũ khí, suy nghĩ, giận, sợ, ngồi, khóc, ngã xuống |
+| Động tác (24) | đứng, nói, đi, chạy, chỉ tay, gật, lắc đầu, vái, ôm quyền, quỳ, quỳ tâu, khấu đầu, giơ tay, chém kiếm, cầm vũ khí, suy nghĩ, giận, sợ, ngồi, khóc, nằm (mở mắt), ngủ (nằm trên giường), bị thương nằm, tử trận |
 | Đồ cầm tay | kiếm, giáo, cuộn chiếu, quạt lông, cờ, đuốc, hốt, đèn dầu, gậy… |
 
 Sinh lại kho (sau khi sửa code vẽ trong `sutoon/gen/`):

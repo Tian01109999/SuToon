@@ -371,3 +371,6 @@ body.locked{overflow:hidden}
 .autosave-note { margin: 6px 0 0; }
 #dSaved { align-self: center; }
 .pos-it.out{border-color:#e0707099;background:#e0707014}
+.ctl .vr{display:inline-flex;align-items:center;gap:6px}
+.ctl input[type=range]{width:110px;vertical-align:middle}
+.ctl .vv{min-width:38px;font-size:12px}

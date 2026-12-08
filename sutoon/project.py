@@ -212,11 +212,15 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
     for c in shot_d.get("characters") or []:
         if c.get("prop_size") == 1.0:
             c.pop("prop_size", None)
+        if c.get("prop_rot") == 0.0:
+            c.pop("prop_rot", None)
     for p in shot_d.get("props") or []:
         if p.get("pos") is None:
             p.pop("pos", None)
         if p.get("size") == 1.0:
             p.pop("size", None)
+        if p.get("rot") == 0.0:
+            p.pop("rot", None)
     if shot_d.get("frame") is None:
         shot_d.pop("frame", None)
     payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
@@ -264,7 +268,8 @@ def summary(name: str) -> dict:
                               "age": cd.age if cd else "adult",
                               "label": clab.get(aid, {}).get("label", aid), "thumb": clab.get(aid, {}).get("thumb"),
                               "action": ci.action, "expression": ci.expression, "slot": ci.slot, "facing": ci.facing,
-                              "prop": ci.prop, "prop_size": ci.prop_size, "mount": ci.mount or "", "pos": ci.pos,
+                              "prop": ci.prop, "prop_size": ci.prop_size, "prop_rot": ci.prop_rot,
+                              "mount": ci.mount or "", "pos": ci.pos,
                               "per_shot": "@" in ci.id,
                               "prop_label": (plab.get(ci.prop or "", {}).get("label") or _HELD_VI.get(ci.prop or "", ci.prop or "")),
                               "prop_thumb": plab.get(ci.prop or "", {}).get("thumb")})
@@ -407,7 +412,7 @@ def _scene_props_view(sh, plab: dict) -> list[dict]:
             return {"kind": r, "label": plab.get(r, {}).get("label", r), "thumb": plab.get(r, {}).get("thumb")}
         return {"kind": r, "label": F.NAMES_VI.get(r, r), "thumb": f"/api/scene-prop-thumb/{r}.png"}
 
-    return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "size": p.size,
+    return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "size": p.size, "rot": p.rot,
              "table": F.is_table(F.resolve(p.kind) or ""),
              "items": [one(x) for x in p.items]} for i, p in enumerate(sh.props)]
 
@@ -427,7 +432,17 @@ def _clean_scene_prop(d: dict):
     slot = str(d.get("slot") or "") or None
     pos = _clean_pos(d.get("pos"))
     return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot, pos=pos[:2] if pos else None,
-                    size=_clean_size(d.get("size")))
+                    size=_clean_size(d.get("size")), rot=_clean_rot(d.get("rot")))
+
+
+def _clean_rot(v) -> float:
+    """Góc xoay (độ) về khoảng -180..180, làm tròn 1 độ."""
+    try:
+        a = float(v or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    a = (a + 180.0) % 360.0 - 180.0
+    return float(round(a))
 
 
 def _clean_size(v) -> float:
@@ -619,6 +634,8 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
             ci.prop = ch["prop"] or None
         if ch.get("prop_size"):    # cỡ đồ cầm tay
             ci.prop_size = _clean_size(ch["prop_size"])
+        if "prop_rot" in ch:       # xoay đồ cầm tay
+            ci.prop_rot = _clean_rot(ch["prop_rot"])
         if "pos" in ch:            # đặt bằng chuột; None = về slot
             ci.pos = _clean_pos(ch["pos"])
         if "mount" in ch:          # thú cưỡi: "" = đi bộ

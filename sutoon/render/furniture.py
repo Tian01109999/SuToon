@@ -13,6 +13,7 @@ mảng màu + 1 dải sáng + 1 mảng tối như nhân vật cut-out.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 from typing import Callable
 
 import skia
@@ -1413,6 +1414,45 @@ def resolve(name: str | None) -> str | None:
 
 def is_table(kind: str) -> bool:
     return kind in TABLES
+
+
+@lru_cache(maxsize=256)
+def prop_bounds(kind: str, items: tuple = (), wu: float | None = None) -> tuple[float, float, float, float] | None:
+    """Khung bao thật (đơn vị u) của đạo cụ quanh (x = 0, sàn = 0): vẽ thử ở tỉ lệ nhỏ rồi đo phần có màu."""
+    import numpy as np
+    U, OX, FY = 0.2, 800, 1000
+    s = skia.Surface(1600, 1150)
+    cv = s.getCanvas()
+    cv.clear(skia.ColorTRANSPARENT)
+    draw_prop(cv, kind, OX, FY, U, items, wu * U if wu else None)
+    a = s.makeImageSnapshot().toarray()[..., 3]
+    ys, xs = np.nonzero(a > 8)
+    if not len(xs):
+        return None
+    return ((xs.min() - OX) / U, (ys.min() - FY) / U, (xs.max() + 1 - OX) / U, (ys.max() + 1 - FY) / U)
+
+
+def draw_prop_rot(c: skia.Canvas, kind: str, x: float, floor: float, u: float, items=(), width: float | None = None,
+                  rot: float = 0.0) -> None:
+    """Như draw_prop, xoay `rot` độ quanh tâm đồ vật rồi hạ xuống cho điểm thấp nhất chạm sàn (đặt nằm, lật...)."""
+    rot = float(rot or 0.0) % 360.0
+    b = prop_bounds(kind, tuple(items or ()), round(width / u, 1) if width else None) if rot else None
+    if not b:
+        draw_prop(c, kind, x, floor, u, items, width)
+        return
+    l, t, r, btm = (v * u for v in b)
+    cx, cy = x + (l + r) / 2, floor + (t + btm) / 2
+    rad = math.radians(rot)
+    co, si = math.cos(rad), math.sin(rad)
+    hw, hh = (r - l) / 2, (btm - t) / 2
+    low = max(cy + dx * si + dy * co for dx in (-hw, hw) for dy in (-hh, hh))   # điểm thấp nhất sau khi xoay
+    c.save()
+    c.translate(0, floor - low)
+    c.translate(cx, cy)
+    c.rotate(rot)
+    c.translate(-cx, -cy)
+    draw_prop(c, kind, x, floor, u, items, width)
+    c.restore()
 
 
 def draw_prop(c: skia.Canvas, kind: str, x: float, floor: float, u: float, items=(), width: float | None = None) -> None:

@@ -1,0 +1,60 @@
+{
+ "loop": true,
+ "duration": 5.0,
+ "lie": true,
+ "eyes": "closed",
+ "slots": {
+  "mouth": "X"
+ },
+ "tracks": {
+  "arm_l_up": [
+   [
+    0,
+    6
+   ]
+  ],
+  "arm_l_low": [
+   [
+    0,
+    14
+   ]
+  ],
+  "arm_r_up": [
+   [
+    0,
+    -10
+   ]
+  ],
+  "arm_r_low": [
+   [
+    0,
+    -24
+   ]
+  ],
+  "leg_l_up": [
+   [
+    0,
+    2
+   ]
+  ],
+  "leg_r_up": [
+   [
+    0,
+    -8
+   ]
+  ],
+  "leg_r_low": [
+   [
+    0,
+    10
+   ]
+  ],
+  "head": [
+   [
+    0,
+    -8
+   ]
+  ]
+ },
+ "name": "sleep"
+}

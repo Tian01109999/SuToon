@@ -105,6 +105,19 @@ ACTIONS: dict[str, dict] = {
             "ik": {"arm_r": {"to": "eyes", "dx": 0.05, "dy": 0.2, "bend": "down", "reach": 0.5, "w": [[0, 1]]},
                    "arm_l": {"to": "eyes", "dx": 0.05, "dy": 0.2, "bend": "down", "reach": 0.5, "w": [[0, 1]]}},
             "tracks": {"head": [[0, 8], [0.4, 10], [0.8, 8], [1.6, 8]], "torso": [[0, 6], [0.8, 8], [1.6, 6]]}},
+    # nằm: xoay cả người nằm ngang trên sàn (hoặc giường: "sleep", hay lời kể nói giường / ốm) — vẫn thở, chớp mắt
+    "lie": {"label": "Nằm (mở mắt)", "loop": True, "duration": 4.0, "lie": True, "tracks": {
+        "arm_l_up": [[0, 4]], "arm_l_low": [[0, 8]], "arm_r_up": [[0, -6]], "arm_r_low": [[0, -10]],
+        "leg_l_up": [[0, 3]], "leg_r_up": [[0, -4]], "head": [[0, -6], [2, -4], [4, -6]]}},
+    "sleep": {"label": "Ngủ (nằm nhắm mắt, trên giường)", "loop": True, "duration": 5.0, "lie": True, "eyes": "closed",
+              "slots": {"mouth": "X"}, "tracks": {
+                  "arm_l_up": [[0, 6]], "arm_l_low": [[0, 14]], "arm_r_up": [[0, -10]], "arm_r_low": [[0, -24]],
+                  "leg_l_up": [[0, 2]], "leg_r_up": [[0, -8]], "leg_r_low": [[0, 10]], "head": [[0, -8]]}},
+    "lie_wounded": {"label": "Bị thương nằm (rên)", "loop": True, "duration": 2.4, "lie": True,
+                    "default_expression": "tired", "tracks": {
+                        "arm_l_up": [[0, 6]], "arm_l_low": [[0, 20]], "arm_r_up": [[0, 25]], "arm_r_low": [[0, 55]],
+                        "leg_l_up": [[0, -18]], "leg_l_low": [[0, 30]], "leg_r_up": [[0, -4]],
+                        "head": [[0, -14], [1.2, -10], [2.4, -14]], "torso": [[0, 0], [1.2, 2], [2.4, 0]]}},
     "dead": {"label": "Tử trận (nằm)", "loop": False, "duration": 1.0, "lie": True, "eyes": "closed", "still": True,
              "slots": {"mouth": "A"}, "tracks": {
                  "arm_l_up": [[0, 3]], "arm_l_low": [[0, 6]], "arm_r_up": [[0, -9]], "arm_r_low": [[0, -12]],
@@ -122,6 +135,10 @@ def build(out: Path) -> list[Path]:
         data = {k: v for k, v in d.items() if k != "label"}
         data["name"] = name
         f = out / f"{name}.json"
-        f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        txt = json.dumps(data, ensure_ascii=False, indent=1)
+        # chỉ ghi khi nội dung đổi: mtime file động tác nằm trong hash shot (project.shot_hash) — ghi lại y nguyên
+        # sẽ làm mọi shot đã dựng thành "cần dựng lại"
+        if not f.exists() or f.read_text(encoding="utf-8") != txt:
+            f.write_text(txt, encoding="utf-8")
         res.append(f)
     return res

@@ -326,7 +326,8 @@ def draw_hot(c, x, y, H) -> None:
     c.restore()
 
 
-def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True, size: float = 1.0) -> None:
+def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True, size: float = 1.0,
+              rot: float = 0.0) -> None:
     """Vẽ đồ cầm ở tay phải. `base` = ma trận puppet -> canvas (đã gồm camera / lật hướng).
     `size`: phóng to / thu nhỏ quanh điểm cầm; đồ chống đất (gậy, giáo, cờ...) vẫn chạm sàn."""
     if "hand_r" not in rig.bones or (kind not in HELD and not kind.startswith("ai_")):
@@ -340,6 +341,10 @@ def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True, siz
     c.save()
     c.concat(base)
     floor = rig.root_pivot[1]
+    if rot:   # xoay quanh điểm cầm (toạ độ puppet: dương = nghiêng về phía nhân vật nhìn)
+        c.translate(gx, gy)
+        c.rotate(float(rot))
+        c.translate(-gx, -gy)
     if abs(size - 1.0) > 1e-3:
         c.translate(gx, gy)
         c.scale(size, size)

@@ -44,6 +44,7 @@ class CharacterInShot(BaseModel):
     facing: Literal["left", "right"] = "right"
     prop: str | None = None
     prop_size: float = 1.0            # cỡ đồ cầm tay (0.4–3, 1 = cỡ chuẩn)
+    prop_rot: float = 0.0             # xoay đồ cầm tay quanh bàn tay (độ, dương = nghiêng về phía trước)
     pose: str | None = None           # tư thế tĩnh tuỳ chọn (vd "hands_on_glass", "peek_over_counter")
     view: View = "front"              # back = sau gáy / qua vai (over-shoulder), side = nghiêng
     seat: str | None = None           # ghế dưới nhân vật đang ngồi (render/seats.py); "none" = không vẽ ghế
@@ -68,6 +69,7 @@ class ShotProp(BaseModel):
     slot: str | None = None                           # null = tự đặt (giữa hai người / trước mặt người ngồi)
     pos: list[float] | None = None                    # đặt bằng chuột: [x, y] theo tỉ lệ ảnh nền
     size: float = 1.0                                 # cỡ đồ vật (0.4–3, 1 = theo phối cảnh)
+    rot: float = 0.0                                  # xoay quanh tâm (độ, dương = theo chiều kim đồng hồ), tự chạm đất
 
 
 class Shot(BaseModel):

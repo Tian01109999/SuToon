@@ -373,6 +373,12 @@ function renderGrid() {
 }
 
 // ------------------------------------------------------------------ chi tiết shot
+// thanh xoay (độ) — tự lưu khi thả chuột
+function rotRange(attr, cur) {
+  cur = Math.round(+cur || 0);
+  return `<label>Xoay<span class="vr"><input type="range" ${attr} min="-180" max="180" step="5" value="${cur}"
+    oninput="this.nextElementSibling.textContent=this.value+'°'"><span class="vv">${cur}°</span></span></label>`;
+}
 const SIZE_OPTS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5];
 // ô chọn cỡ (giá trị lạ, vd chỉnh bằng lăn chuột, vẫn hiện đúng)
 function sizeSel(attr, cur) {
@@ -456,7 +462,8 @@ function renderDetail() {
       <div class="info"><div class="k">${esc(c.name)} cầm</div>
         <div class="n">${esc(c.prop_label || c.prop)}</div>
         <div class="ctl"><label>Đổi đạo cụ<select data-f="prop">${opts(props, c.prop)}</select></label>
-          ${sizeSel('data-f="prop_size"', c.prop_size)}</div></div>
+          ${sizeSel('data-f="prop_size"', c.prop_size)}
+          ${rotRange('data-f="prop_rot"', c.prop_rot)}</div></div>
       <div class="btns">
         <button class="ai-btn" data-ai="prop|${esc(c.id)}" title="Claude vẽ lại đạo cụ này cho riêng shot này — đạo cụ khác giữ nguyên">✨ Tạo lại</button>
         <button class="ghost" data-unprop="${esc(c.id)}" title="Bỏ đạo cụ (tay không)">✕ Bỏ</button></div></div>`).join("");
@@ -478,6 +485,7 @@ function renderDetail() {
           : `<span class="muted small">Mặt bàn trống</span>`}</div>` : ""}
         <div class="ctl"><label>Vị trí<button class="pos-btn" data-posed="sp:${p.i}" title="Mở khung như video, kéo đồ vật đến chỗ muốn đặt">📍 ${p.pos ? "đặt bằng chuột" : esc((spSlots.find(([v]) => v === (p.slot || "")) || ["", p.slot || "Tự đặt"])[1])}</button></label>
           ${sizeSel('data-spf="size"', p.size)}
+          ${rotRange('data-spf="rot"', p.rot)}
           ${p.table && p.items.length < 6 ? `<label>Đặt lên bàn<select data-spf="put"><option value="">— chọn đồ —</option>${opts(onTable, "")}</select></label>` : ""}</div></div>
       <div class="btns">
         <button class="ai-btn" data-ai="sprop|${p.i}" title="Claude vẽ lại món này cho riêng shot này — món khác giữ nguyên">✨ Tạo lại</button>
@@ -550,12 +558,18 @@ function renderDetail() {
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
   if ($("#dAddCharGo", box)) $("#dAddCharGo", box).onclick = () => shotCall("add-character", {character: $("#dAddChar", box).value});
   // đồ vật trong bối cảnh: mọi thay đổi gửi cả danh sách, lưu + dựng lại ngay
-  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, size: p.size || 1, items: p.items.map(x => x.kind)}));
+  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, size: p.size || 1, rot: p.rot || 0, items: p.items.map(x => x.kind)}));
   const spSave = list => shotCall("edit", {scene_props: list});
   $$("[data-unsp]", box).forEach(b => b.onclick = () => spSave(spList().filter((_, i) => i !== +b.dataset.unsp)));
   $$("[data-unitem]", box).forEach(b => b.onclick = () => {
     const [i, j] = b.dataset.unitem.split("|").map(Number), l = spList();
     l[i].items.splice(j, 1);
+    spSave(l);
+  });
+  $$(".res[data-sp] input[data-spf=rot]", box).forEach(x => x.onchange = e => {
+    e.stopPropagation();
+    const l = spList();
+    l[+x.closest(".res").dataset.sp].rot = +x.value;
     spSave(l);
   });
   $$(".res[data-sp] select", box).forEach(x => x.onchange = () => {
@@ -588,6 +602,7 @@ function renderDetail() {
     });
     $$(".res[data-pcid] select[data-f=prop]", box).forEach(x => (characters[x.closest(".res").dataset.pcid] ||= {}).prop = x.value);
     $$(".res[data-pcid] select[data-f=prop_size]", box).forEach(x => (characters[x.closest(".res").dataset.pcid] ||= {}).prop_size = +x.value);
+    $$(".res[data-pcid] input[data-f=prop_rot]", box).forEach(x => (characters[x.closest(".res").dataset.pcid] ||= {}).prop_rot = +x.value);
     return {framing: $("#dFraming", box).value, camera: $("#dCamera", box).value, characters,
             ...soundValues(box), ...cardsValues(box), ...linesValues(box)};
   };
