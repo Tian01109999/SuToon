@@ -253,6 +253,29 @@
   </div>
 </div>
 
+<!-- khung đặt vị trí bằng chuột -->
+<div id="posBox" class="modal" hidden>
+  <div class="modal-box pos-box">
+    <div class="modal-head">
+      <h3 id="posTitle">Đặt vị trí</h3>
+      <span id="posMsg" class="muted small"></span>
+      <button id="posClose" class="ghost">✕</button>
+    </div>
+    <div id="posStage" class="pos-stage">
+      <img id="posImg" alt="">
+      <div id="posLayer"></div>
+      <div id="posBusy" class="pos-busy" hidden>Đang vẽ lại khung…</div>
+    </div>
+    <div class="modal-foot">
+      <span class="muted small">Kéo nhân vật / đồ vật đến chỗ muốn đặt · lăn chuột trên một món để phóng to / thu nhỏ ·
+        khung máy quay giữ nguyên như ảnh này. Tự lưu, dựng lại cùng các shot đã sửa.</span>
+      <span class="spacer"></span>
+      <button id="posReset" class="ghost" title="Bỏ mọi vị trí đặt bằng chuột của shot này, máy quay lại tự bám theo nhân vật">↺ Để máy tự đặt tất cả</button>
+      <button id="posDone" class="primary">Xong</button>
+    </div>
+  </div>
+</div>
+
 <div id="aiBox" class="modal" hidden>
   <div class="modal-box ai-box">
     <div class="modal-head">

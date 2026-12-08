@@ -100,6 +100,19 @@ textarea#script{flex:1;resize:none;background:#15110e;border:1px solid var(--lin
 .modal-head,.modal-foot{display:flex;gap:8px;align-items:center}
 .modal-head h3{margin:0;color:var(--gold);flex:1}
 .spacer{flex:1}
+.pos-box{height:auto;max-height:96vh;width:min(1100px,96vw)}
+.pos-stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;user-select:none;overflow:hidden;border-radius:6px}
+.pos-stage img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#posLayer{position:absolute;inset:0}
+.pos-it{position:absolute;border:2px dashed #f0c76699;border-radius:6px;cursor:grab;touch-action:none;box-sizing:border-box}
+.pos-it:hover,.pos-it.sel{border-color:var(--gold);background:#f0c7661a}
+.pos-it.drag{cursor:grabbing;background:#f0c76633;border-style:solid}
+.pos-it .lb{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000c;color:var(--gold);font-size:12px;
+  padding:1px 6px;border-radius:4px;white-space:nowrap;display:flex;gap:4px;align-items:center}
+.pos-it .lb button{padding:0 4px;font-size:12px;line-height:16px}
+.pos-it .ft{position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--gold);border:2px solid #000}
+.pos-busy{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#000c;color:var(--gold);padding:4px 12px;border-radius:6px;font-size:13px}
+button.pos-btn{padding:3px 8px;font-size:12px;white-space:nowrap}
 a.final{color:var(--gold);font-weight:600;text-decoration:none;border:1px solid var(--gold);padding:5px 10px;border-radius:6px}
 button.final-btn{background:transparent;color:var(--gold);border-color:var(--gold);font-weight:600}
 body.desktop header .brand{display:none}
@@ -357,3 +370,4 @@ body.locked{overflow:hidden}
 .vol-row .vv { min-width: 40px; font-variant-numeric: tabular-nums; }
 .autosave-note { margin: 6px 0 0; }
 #dSaved { align-self: center; }
+.pos-it.out{border-color:#e0707099;background:#e0707014}

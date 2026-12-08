@@ -651,6 +651,35 @@ def remove_character(name: str, sid: str, body: dict = Body(...)):
     return _summary(name)
 
 
+@app.get("/api/projects/{name}/shots/{sid}/layout")
+def shot_layout(name: str, sid: str):
+    """Khung đặt vị trí bằng chuột: ảnh tĩnh của shot + hộp bao từng nhân vật / đồ vật (render/layout.py)."""
+    import hashlib
+    from .render import layout
+    from .render.skutil import save_png
+    sb = P.load_sb(name)
+    sh = next((s for s in sb.shots if s.id == sid), None) if sb else None
+    if sh is None:
+        raise HTTPException(404, "Không có shot này")
+    try:
+        img, info = layout.build(sh, sb, P.pdir(name))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    key = hashlib.sha1(f"{name}|{sid}".encode("utf-8")).hexdigest()[:16]
+    f = ROOT / "cache" / "layout" / f"{key}.png"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    save_png(img, f)
+    return {**info, "img": f"/api/layout-img/{key}.png?v={int(time.time() * 1000)}"}
+
+
+@app.get("/api/layout-img/{key}.png")
+def layout_img(key: str):
+    f = ROOT / "cache" / "layout" / f"{key}.png"
+    if not key.isalnum() or not f.exists():
+        raise HTTPException(404, "Không có ảnh")
+    return FileResponse(f, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/projects/{name}/shots/{sid}/edit")
 def edit(name: str, sid: str, body: dict = Body(...)):
     """Lưu chỉnh sửa shot. {revoice: true}: đọc lại giọng mọi câu của shot (bỏ cache) dù lời có sửa hay không."""

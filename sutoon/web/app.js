@@ -428,7 +428,7 @@ function renderDetail() {
           <label>Động tác<select data-f="action">${opts(L.actions, c.action)}</select></label>
           <label>Biểu cảm<select data-f="expression">${opts(L.expressions, c.expression, EXPR_VI)}</select></label>
           <label>Hướng<select data-f="facing">${opts(["left", "right"], c.facing, {left: "← trái", right: "phải →"})}</select></label>
-          <label>Vị trí<select data-f="slot">${opts(loc.slots?.length ? loc.slots : ["left", "center", "right"], c.slot, SLOT_VI)}</select></label>
+          <label>Vị trí<button class="pos-btn" data-posed="${esc(c.id)}" title="Mở khung như video, kéo nhân vật đến chỗ muốn đặt">📍 ${c.pos ? "đặt bằng chuột" : esc(SLOT_VI[c.slot] || c.slot)}</button></label>
           <label title="Ngồi trên lưng thú. Động tác “đi” / “chạy” thì con thú bước đi, người giữ động tác thân trên">Cưỡi<select data-f="mount">${opts([{id: "", label: "(đi bộ)"}, ...(L.mounts || [])], c.mount || "")}</select></label>
         </div>
         <div class="sub">🎙 Giọng: ${esc(voiceName(base(c.id)?.voice))} — đổi ở tab Lồng tiếng</div></div>
@@ -468,7 +468,7 @@ function renderDetail() {
         ${p.table ? `<div class="sp-items">${p.items.length ? p.items.map((it, j) => `<span class="chip" title="${esc(it.label)}">${esc(it.label.length > 26 ? it.label.slice(0, 24) + "…" : it.label)}
             <button class="x" data-unitem="${p.i}|${j}" title="Bỏ khỏi mặt bàn">✕</button></span>`).join("")
           : `<span class="muted small">Mặt bàn trống</span>`}</div>` : ""}
-        <div class="ctl"><label>Vị trí<select data-spf="slot">${spSlots.map(([v, t]) => `<option value="${esc(v)}" ${v === (p.slot || "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+        <div class="ctl"><label>Vị trí<button class="pos-btn" data-posed="sp:${p.i}" title="Mở khung như video, kéo đồ vật đến chỗ muốn đặt">📍 ${p.pos ? "đặt bằng chuột" : esc((spSlots.find(([v]) => v === (p.slot || "")) || ["", p.slot || "Tự đặt"])[1])}</button></label>
           ${p.table && p.items.length < 6 ? `<label>Đặt lên bàn<select data-spf="put"><option value="">— chọn đồ —</option>${opts(onTable, "")}</select></label>` : ""}</div></div>
       <div class="btns">
         <button class="ai-btn" data-ai="sprop|${p.i}" title="Claude vẽ lại món này cho riêng shot này — món khác giữ nguyên">✨ Tạo lại</button>
@@ -525,6 +525,7 @@ function renderDetail() {
     </div>`;
   if (keepVideo) $("video", box).replaceWith(keepVideo);
   $$("[data-pick]", box).forEach(b => b.onclick = () => openPicker(b.dataset.pick, b.dataset.target));
+  $$("[data-posed]", box).forEach(b => b.onclick = e => { e.preventDefault(); posOpen(b.dataset.posed); });
   $$("[data-ai]", box).forEach(b => b.onclick = () => aiOpenShot(b.dataset.ai));
   $("#dAi").onclick = () => aiOpenShot();
   $("#dAiAll").onclick = () => aiOpenShot("all|");
@@ -540,7 +541,7 @@ function renderDetail() {
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
   if ($("#dAddCharGo", box)) $("#dAddCharGo", box).onclick = () => shotCall("add-character", {character: $("#dAddChar", box).value});
   // đồ vật trong bối cảnh: mọi thay đổi gửi cả danh sách, lưu + dựng lại ngay
-  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, items: p.items.map(x => x.kind)}));
+  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, items: p.items.map(x => x.kind)}));
   const spSave = list => shotCall("edit", {scene_props: list});
   $$("[data-unsp]", box).forEach(b => b.onclick = () => spSave(spList().filter((_, i) => i !== +b.dataset.unsp)));
   $$("[data-unitem]", box).forEach(b => b.onclick = () => {
@@ -976,6 +977,119 @@ function drawPick() {
 }
 $("#pickSearch").oninput = drawPick;
 $("#pickEra").onchange = drawPick;
+// ------------------------------------------------------------------ đặt vị trí bằng chuột
+const PE = {sid: null, info: null, focus: null, seq: 0};
+async function posOpen(focus) {
+  if (S.autoFlush) { const f = S.autoFlush; S.autoFlush = null; await f(); }
+  PE.sid = S.sel; PE.focus = focus || null; PE.info = null;
+  $("#posTitle").textContent = `Đặt vị trí — shot ${PE.sid}`;
+  $("#posMsg").textContent = "";
+  $("#posLayer").innerHTML = "";
+  $("#posImg").removeAttribute("src");
+  $("#posBox").hidden = false;
+  await posLoad();
+}
+async function posLoad() {
+  const seq = ++PE.seq;
+  $("#posBusy").hidden = false;
+  try {
+    const info = await api(P(`/shots/${enc(PE.sid)}/layout`));
+    if (seq !== PE.seq) return;
+    PE.info = info;
+  } catch (e) { $("#posBusy").hidden = true; $("#posMsg").textContent = "⚠ " + e.message; return; }
+  const img = $("#posImg");
+  img.onload = () => { if (seq === PE.seq) $("#posBusy").hidden = true; };
+  img.src = PE.info.img;
+  $("#posMsg").textContent = PE.info.insert ? "Shot ảnh chèn toàn khung: không có nhân vật / đồ vật để đặt."
+    : PE.info.locked ? "Khung máy quay đang khoá theo vị trí bạn đặt." : "";
+  posDraw();
+}
+function posName(it) {
+  const s = S.data.shots.find(x => x.id === PE.sid);
+  return it.type === "char" ? it.name : (s?.scene_props?.[it.i]?.label || it.name);
+}
+function posBoxStyle(it, x, y, size) {
+  const {W, H} = PE.info, k = size / (it.size || 1);
+  const w = it.w * k, h = it.h * k;
+  return `left:${(x - w / 2) / W * 100}%;top:${(y - h) / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`;
+}
+function posDraw() {
+  const lay = $("#posLayer"), items = PE.info?.items || [], {W, H} = PE.info || {};
+  items.forEach(it => {   // món nằm ngoài khung: hiện sát mép để kéo vào được
+    it.vx = Math.min(W - 12, Math.max(12, it.x));
+    it.vy = Math.min(H, Math.max(Math.min(it.h, H) * 0.35, it.y));
+    it.out = Math.abs(it.vx - it.x) > 1 || Math.abs(it.vy - it.y) > 1;
+  });
+  lay.innerHTML = items.map((it, k) => {
+    const key = it.type === "char" ? it.id : "sp:" + it.i;
+    return `<div class="pos-it ${key === PE.focus ? "sel" : ""} ${it.out ? "out" : ""}" data-k="${k}" style="${posBoxStyle(it, it.vx, it.vy, it.size)}">
+      <span class="lb">${esc(posName(it))}${it.out ? " (ngoài khung)" : ""}${it.manual ? ` <button class="ghost" data-rs="${k}" title="Bỏ vị trí đặt tay, để máy tự đặt">↺</button>` : ""}</span>
+      <span class="ft"></span></div>`;
+  }).join("");
+  $$("[data-rs]", lay).forEach(b => {
+    b.onpointerdown = e => e.stopPropagation();
+    b.onclick = e => { e.stopPropagation(); posSave(items[+b.dataset.rs], null); };
+  });
+  $$(".pos-it", lay).forEach(el => {
+    const it = items[+el.dataset.k];
+    let st = null, size = it.size || 1, wheelT = null;
+    el.onpointerdown = e => {
+      if (e.button !== 0) return;
+      const r = $("#posStage").getBoundingClientRect();
+      st = {cx: e.clientX, cy: e.clientY, sx: PE.info.W / r.width, sy: PE.info.H / r.height, moved: false};
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("drag");
+    };
+    el.onpointermove = e => {
+      if (!st) return;
+      const dx = (e.clientX - st.cx) * st.sx, dy = (e.clientY - st.cy) * st.sy;
+      if (Math.abs(dx) + Math.abs(dy) > 2) st.moved = true;
+      el.style.cssText = posBoxStyle(it, it.vx + dx, it.vy + dy, size);
+    };
+    el.onpointerup = e => {
+      if (!st) return;
+      const dx = (e.clientX - st.cx) * st.sx, dy = (e.clientY - st.cy) * st.sy, moved = st.moved;
+      st = null;
+      el.classList.remove("drag");
+      if (moved) posSave(it, [it.vx + dx, Math.min(PE.info.H * 1.02, it.vy + dy), size]);
+    };
+    el.onwheel = e => {
+      e.preventDefault();
+      size = Math.min(3, Math.max(0.3, size * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
+      el.style.cssText = posBoxStyle(it, it.vx, it.vy, size);
+      clearTimeout(wheelT);
+      wheelT = setTimeout(() => posSave(it, [it.vx, it.vy, size]), 600);
+    };
+  });
+}
+// vị trí trong ảnh (px) -> tỉ lệ ảnh nền; p = null: bỏ đặt tay của món này
+async function posSave(it, p) {
+  const {W, H, cam} = PE.info;
+  const pos = p ? [cam[0] + p[0] / W * cam[2], cam[1] + p[1] / H * cam[3], p[2]] : null;
+  const body = {rerender: false};
+  if (it.type === "char") body.characters = {[it.id]: {pos}};
+  else body.prop_pos = {[it.i]: pos};
+  const others = PE.info.items.some(x => x !== it && x.manual);
+  body.frame = pos || others ? cam.slice(0, 3) : null;     // còn món đặt tay -> giữ khung máy quay như ảnh
+  try { apply(await api(P(`/shots/${enc(PE.sid)}/edit`), body)); }
+  catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
+  await posLoad();
+}
+$("#posReset").onclick = async () => {
+  const s = S.data.shots.find(x => x.id === PE.sid);
+  if (!s) return;
+  const characters = {}, prop_pos = {};
+  s.characters.forEach(c => characters[c.id] = {pos: null});
+  (s.scene_props || []).forEach(p => prop_pos[p.i] = null);
+  try { apply(await api(P(`/shots/${enc(PE.sid)}/edit`), {characters, prop_pos, frame: null, rerender: false})); }
+  catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
+  await posLoad();
+};
+const posClose = () => { $("#posBox").hidden = true; PE.seq++; };
+$("#posDone").onclick = posClose;
+$("#posClose").onclick = posClose;
+$("#posBox").onclick = e => { if (e.target.id === "posBox") posClose(); };
+
 $("#pickClose").onclick = () => $("#picker").hidden = true;
 $("#picker").onclick = e => { if (e.target.id === "picker") $("#picker").hidden = true; };
 document.addEventListener("keydown", e => {

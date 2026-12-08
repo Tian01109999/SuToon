@@ -47,6 +47,8 @@ class CharacterInShot(BaseModel):
     view: View = "front"              # back = sau gáy / qua vai (over-shoulder), side = nghiêng
     seat: str | None = None           # ghế dưới nhân vật đang ngồi (render/seats.py); "none" = không vẽ ghế
     mount: str | None = None          # thú cưỡi (render/mounts.py): "elephant", "horse"...; None = đi bộ
+    pos: list[float] | None = None    # đặt bằng chuột: [x, y, cỡ] — x, y = điểm chân theo tỉ lệ ảnh nền (0–1),
+                                      # cỡ = hệ số phóng to (1 = theo phối cảnh). None = theo slot
 
 
 class Line(BaseModel):
@@ -63,6 +65,7 @@ class ShotProp(BaseModel):
     kind: str
     items: list[str] = Field(default_factory=list)   # chỉ với bàn: vật đặt trên mặt bàn, trái -> phải
     slot: str | None = None                           # null = tự đặt (giữa hai người / trước mặt người ngồi)
+    pos: list[float] | None = None                    # đặt bằng chuột: [x, y, cỡ] như CharacterInShot.pos
 
 
 class Shot(BaseModel):
@@ -87,6 +90,8 @@ class Shot(BaseModel):
     effects: list[str] = Field(default_factory=list)   # tên trong SHOT_EFFECTS
     transition: Transition = "cut"                     # chuyển cảnh VÀO shot này
     props: list[ShotProp] = Field(default_factory=list)   # bàn / chai / cốc vẽ trong cảnh
+    frame: list[float] | None = None                   # khung máy quay khoá khi đặt vị trí bằng chuột: [x, y, rộng]
+                                                       # theo tỉ lệ ảnh nền; None = máy tự bám theo nhân vật
 
 
 class CharacterDef(BaseModel):

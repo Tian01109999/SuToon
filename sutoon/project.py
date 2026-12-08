@@ -206,8 +206,14 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
         if shot_d.get(k) == 1.0:
             shot_d.pop(k)
     for c in shot_d.get("characters") or []:   # trường mới để trống -> giữ nguyên hash các shot đã dựng
-        if c.get("mount") is None:
-            c.pop("mount", None)
+        for k in ("mount", "pos"):
+            if c.get(k) is None:
+                c.pop(k, None)
+    for p in shot_d.get("props") or []:
+        if p.get("pos") is None:
+            p.pop("pos", None)
+    if shot_d.get("frame") is None:
+        shot_d.pop("frame", None)
     payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
                "title": sb.title, "next": nxt, "p": _render_params()}
     return hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
@@ -253,7 +259,7 @@ def summary(name: str) -> dict:
                               "age": cd.age if cd else "adult",
                               "label": clab.get(aid, {}).get("label", aid), "thumb": clab.get(aid, {}).get("thumb"),
                               "action": ci.action, "expression": ci.expression, "slot": ci.slot, "facing": ci.facing,
-                              "prop": ci.prop, "mount": ci.mount or "", "per_shot": "@" in ci.id,
+                              "prop": ci.prop, "mount": ci.mount or "", "pos": ci.pos, "per_shot": "@" in ci.id,
                               "prop_label": (plab.get(ci.prop or "", {}).get("label") or _HELD_VI.get(ci.prop or "", ci.prop or "")),
                               "prop_thumb": plab.get(ci.prop or "", {}).get("thumb")})
             text = " ".join(l.text for l in sh.lines)
@@ -271,6 +277,7 @@ def summary(name: str) -> dict:
                           "ambience_now": amb_now, "loc_id": sh.location,
                           "scene_props": _scene_props_view(sh, plab),
                           "id": sh.id, "state": st, "framing": sh.framing, "camera": sh.camera, "text": text,
+                          "frame": sh.frame,
                           "speaker": sp.name if sp else ("Người kể" if text else ""), "location": loc, "characters": chars,
                           "overlays": [o.kind for o in sh.overlays if not (o.data or {}).get("off")],
                           "cards": [{"kind": o.kind, "title": o.title, "subtitle": o.subtitle,
@@ -394,7 +401,7 @@ def _scene_props_view(sh, plab: dict) -> list[dict]:
             return {"kind": r, "label": plab.get(r, {}).get("label", r), "thumb": plab.get(r, {}).get("thumb")}
         return {"kind": r, "label": F.NAMES_VI.get(r, r), "thumb": f"/api/scene-prop-thumb/{r}.png"}
 
-    return [{**one(p.kind), "i": i, "slot": p.slot, "table": F.is_table(F.resolve(p.kind) or ""),
+    return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "table": F.is_table(F.resolve(p.kind) or ""),
              "items": [one(x) for x in p.items]} for i, p in enumerate(sh.props)]
 
 
@@ -411,7 +418,19 @@ def _clean_scene_prop(d: dict):
             if k and not F.is_table(k) and (k not in F.FLOOR_ITEMS):
                 items.append(k)
     slot = str(d.get("slot") or "") or None
-    return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot)
+    return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot, pos=_clean_pos(d.get("pos")))
+
+
+def _clean_pos(v):
+    """Vị trí đặt bằng chuột [x, y, cỡ] (x, y theo tỉ lệ ảnh nền 0–1); rỗng / sai -> None (theo slot)."""
+    if not isinstance(v, (list, tuple)) or len(v) < 2:
+        return None
+    try:
+        x, y = (round(min(1.0, max(0.0, float(a))), 4) for a in v[:2])
+        size = round(min(3.0, max(0.3, float(v[2]))), 3) if len(v) > 2 and v[2] else 1.0
+    except (TypeError, ValueError):
+        return None
+    return [x, y, size]
 
 
 def _set_scene_props(sh, lst: list) -> None:
@@ -540,9 +559,23 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
     """Chỉnh nhẹ 1 shot: framing / camera / động tác / biểu cảm / hướng / đồ cầm của nhân vật."""
     sb = load_sb(name)
     sh = next(s for s in sb.shots if s.id == sid)
+    if changes.get("framing") and changes["framing"] != sh.framing:
+        sh.frame = None            # đổi cỡ khung hình -> bỏ khung máy quay đã khoá
     for k in ("framing", "camera"):
         if changes.get(k):
             setattr(sh, k, changes[k])
+    if "frame" in changes:         # khung máy quay khoá khi đặt vị trí bằng chuột: [x, y, rộng] hoặc None
+        f = changes["frame"]
+        try:
+            sh.frame = [round(min(1.0, max(0.0, float(a))), 4) for a in f[:3]] if f and len(f) >= 3 and                 float(f[2]) > 0.05 else None
+        except (TypeError, ValueError):
+            sh.frame = None
+    if isinstance(changes.get("prop_pos"), dict):   # {chỉ số đồ vật: [x, y, cỡ] | None}
+        for i, v in changes["prop_pos"].items():
+            try:
+                sh.props[int(i)].pos = _clean_pos(v)
+            except (ValueError, IndexError):
+                pass
     if "sfx" in changes:          # hiệu ứng âm thanh: danh sách id (có thể "id@giây")
         sh.sfx = [str(x)[:40] for x in changes.get("sfx") or []][:8]
     if "music_mood" in changes:   # "" / None = giữ nhạc shot trước, "none" = tắt
@@ -565,6 +598,8 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
                 setattr(ci, k, ch[k])
         if "prop" in ch:
             ci.prop = ch["prop"] or None
+        if "pos" in ch:            # đặt bằng chuột; None = về slot
+            ci.pos = _clean_pos(ch["pos"])
         if "mount" in ch:          # thú cưỡi: "" = đi bộ
             from .render import mounts
             ci.mount = mounts.resolve(ch["mount"])

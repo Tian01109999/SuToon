@@ -1,0 +1,65 @@
+"""Khung đặt vị trí bằng chuột: ảnh tĩnh của shot (máy quay đứng yên ở khung gốc) + hộp bao từng nhân vật /
+đồ vật trong toạ độ ảnh, để UI cho kéo thả. Toạ độ trả về theo pixel của ảnh (W x H); `cam` = khung máy quay
+theo tỉ lệ ảnh nền [x, y, rộng, cao] để UI đổi vị trí chuột -> vị trí trên nền (CharacterInShot.pos)."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from ..schema import Shot, Storyboard
+from . import furniture, mounts
+from .compositor import ShotRenderer
+
+
+def build(shot: Shot, sb: Storyboard, project_dir: Path | None, width: int = 960,
+          height: int = 540) -> tuple[np.ndarray, dict]:
+    from .backend import cpu_only
+    with cpu_only():
+        return _build(shot, sb, project_dir, width, height)
+
+
+def _build(shot: Shot, sb: Storyboard, project_dir: Path | None, width: int, height: int) -> tuple[np.ndarray, dict]:
+    r = ShotRenderer(shot, sb, project_dir, width=width, height=height, validate_assets=False)
+    bw, bh = r.loc.size
+    if r.loc.is_insert:
+        r.render_at(0.0)
+        return r.target.rgb(), {"insert": True, "W": width, "H": height, "items": []}
+    r.move = "static"
+    t = min(0.6, r.duration * 0.4)
+    r._render_scene(r.canvas, t, 0)
+    r.target.read()
+    img = r.target.rgb()                      # RGB đúng thứ tự kênh (CPU vẽ BGRA)
+    cam = r.camera(t)
+    s = width / cam.w
+
+    def fx(x: float) -> float:
+        return round((x - cam.x) * s, 1)
+
+    def fy(y: float) -> float:
+        return round((y - cam.y) * s, 1)
+
+    items = []
+    names = {c.id: c.name for c in sb.characters}
+    for a in r.scene_actors + r.os_actors:
+        st = a.anim.frame(t)
+        foot_x = a.slot.x + st.dx * a.k * a.flip
+        _, hy = a.head_at(t)
+        top = hy - (a.subject.head_y - a.subject.top_y)
+        h = max(20.0, a.slot.y - top)
+        w = 0.42 * a.rig.height * a.k
+        if a.anim.mount:
+            w = max(w, mounts.spec(a.anim.mount)["length"] * a.rig.height * a.k)
+        items.append({"type": "char", "id": a.cis.id, "name": names.get(a.cis.id.split("@")[0], a.cis.id),
+                      "x": fx(foot_x), "y": fy(a.slot.y), "w": round(w * s, 1), "h": round(h * s, 1),
+                      "size": (a.cis.pos[2] if a.cis.pos and len(a.cis.pos) > 2 else 1.0),
+                      "manual": bool(a.cis.pos), "lying": a.anim.lie_root is not None})
+    for (kind, x, y, u, _it, width_px), pi in zip(r.props, getattr(r, "prop_src", [])):
+        w = width_px or furniture.item_width(kind) * u
+        p = shot.props[pi]
+        items.append({"type": "prop", "i": pi, "name": furniture.NAMES_VI.get(kind, kind) if not furniture.is_ai(kind)
+                      else kind, "x": fx(x), "y": fy(y), "w": round(w * s, 1), "h": round(min(w, 700 * u) * s * 0.9, 1),
+                      "size": (p.pos[2] if p.pos and len(p.pos) > 2 else 1.0), "manual": bool(p.pos)})
+    info = {"insert": False, "W": width, "H": height, "items": items,
+            "cam": [cam.x / bw, cam.y / bh, cam.w / bw, cam.h / bh], "locked": bool(shot.frame)}
+    return img, info

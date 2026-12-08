@@ -17,10 +17,12 @@ log = logging.getLogger("storytoon.render")
 
 
 class Backend:
-    def __init__(self) -> None:
+    def __init__(self, force_cpu: bool = False) -> None:
         self.ctx: skia.GrDirectContext | None = None
         self._win = None
         self._tex: dict[tuple[int, bool], skia.Image] = {}
+        if force_cpu:
+            return
         if os.environ.get("STORYTOON_CPU") == "1":
             log.info("Render bằng CPU (STORYTOON_CPU=1)")
             return
@@ -111,8 +113,31 @@ _BE: Backend | None = None
 _LOCK = threading.Lock()
 
 
+_LOCAL = threading.local()
+_CPU: Backend | None = None
+
+
+class cpu_only:
+    """Trong khối `with cpu_only():` get_backend() trả backend CPU (dùng trong server: ảnh tĩnh nhỏ, mỗi yêu cầu
+    một luồng khác nhau -> không dùng context OpenGL vốn chỉ chạy trên luồng đã tạo ra nó)."""
+
+    def __enter__(self):
+        self._prev = getattr(_LOCAL, "cpu", False)
+        _LOCAL.cpu = True
+        return self
+
+    def __exit__(self, *exc):
+        _LOCAL.cpu = self._prev
+        return False
+
+
 def get_backend() -> Backend:
-    global _BE
+    global _BE, _CPU
+    if getattr(_LOCAL, "cpu", False):
+        with _LOCK:
+            if _CPU is None:
+                _CPU = Backend(force_cpu=True)
+            return _CPU
     with _LOCK:
         if _BE is None:
             _BE = Backend()

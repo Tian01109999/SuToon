@@ -141,6 +141,10 @@ class ShotRenderer:
                 fx_frac = 0.36 if self._os_side() > 0 else 0.64
             self.base = base_rect(shot.framing, bw, bh, aspect, [a.subject for a in self.scene_actors],
                                   self.focus.subject if self.focus else None, fx_frac)
+            fr = getattr(shot, "frame", None)
+            if fr and len(fr) >= 3 and fr[2] > 0:   # khung đã khoá khi đặt vị trí bằng chuột
+                w = min(bw, fr[2] * bw)
+                self.base = clamp_rect(Rect(fr[0] * bw, fr[1] * bh, w, w / aspect), bw, bh)
             self.move = shot.camera
         if self.focus:
             self.anchor = (self.focus.subject.head_x, self.focus.subject.head_y)
@@ -345,7 +349,7 @@ class ShotRenderer:
         by_id = {a.cis.id: a for a in actors}
         for ids, facing in found:
             grp = [by_id[i] for i in ids if i in by_id and by_id[i].slot.clip_bottom is None
-                   and by_id[i].anim.lie_root is None]
+                   and by_id[i].anim.lie_root is None and not by_id[i].cis.pos]
             if len(grp) < 2:
                 continue
             grp.sort(key=lambda a: a.slot.x)
@@ -435,13 +439,17 @@ class ShotRenderer:
         if rig is None:
             raise FileNotFoundError(f"Shot {self.shot.id}: không đọc được asset nhân vật {cis.id}")
         slot = fixed or self.loc.slot(cis.slot)
+        manual = fixed is None and bool(cis.pos) and len(cis.pos) >= 2
+        if manual:   # đặt bằng chuột: điểm chân theo tỉ lệ ảnh nền, cỡ theo phối cảnh (slot của bối cảnh)
+            slot = self._pos_slot(cis.pos)
         act = load_action(cis.action or "idle")
         lie_mode, fit_len, bed_kind, bed = "flat", None, None, None
-        if act.lie and fixed is None:       # vị trí ép sẵn (nằm cạnh / đè người khác): không chọn chỗ nằm, không vẽ giường
+        if act.lie and fixed is None and not manual:       # vị trí ép sẵn (nằm cạnh / đè người khác): không chọn chỗ nằm, không vẽ giường
             slot, lie_mode, fit_len = self._lying_slot(cis, act.name, slot)
             bed_kind = self._bed_kind
-        n = used.get(cis.slot, 0) if fixed is None else 0
-        used[cis.slot] = n + 1
+        n = used.get(cis.slot, 0) if fixed is None and not manual else 0
+        if not manual:
+            used[cis.slot] = n + 1
         if n:  # hai nhân vật cùng slot -> xếp lệch nhau
             slot = Slot(slot.x + (1 if n % 2 else -1) * 260 * ((n + 1) // 2) * slot.scale, slot.y, slot.scale,
                         slot.clip_bottom, slot.pose)
@@ -497,11 +505,12 @@ class ShotRenderer:
         ngồi; vật đứng riêng đặt cạnh nhóm người (phải, trái, phải xa...); không có ai thì giữa khung.
         Tỉ lệ theo chiều cao nhân vật."""
         out = []
+        self.prop_src: list[int] = []             # chỉ số trong shot.props của từng đạo cụ đã đặt
         people = [a for a in self.scene_actors if a.anim.lie_root is None]
         ref_h = (sum(a.rig.height * a.k for a in people) / len(people)) if people else None
         solo = 0                                  # số vật đứng riêng đã đặt (xen kẽ phải / trái nhóm người)
         cursor: dict | None = None                # vị trí trống kế tiếp mỗi bên nhóm người
-        for p in self.shot.props:
+        for pi, p in enumerate(self.shot.props):
             kind = furniture.resolve(p.kind)
             if kind is None:
                 log.warning("Shot %s: không có đạo cụ '%s' — bỏ qua", self.shot.id, p.kind)
@@ -520,7 +529,11 @@ class ShotRenderer:
                 h = (a.rig.height * a.k + b.rig.height * b.k) / 2
                 if abs(b.slot.x - a.slot.x) - 0.2 * h <= 1.0 * h:   # đủ gần để ngồi chung 1 bàn
                     pair = (a, b, h)
-            if p.slot:
+            if p.pos and len(p.pos) >= 2:   # đặt bằng chuột
+                s = self._pos_slot(p.pos)
+                x, y = s.x, s.y
+                h = s.scale * self.loc.char_px_per_unit * 1000
+            elif p.slot:
                 s = self.loc.slot(p.slot)
                 x, y = s.x, s.y
                 h = ref_h if ref_h else s.scale * self.loc.char_px_per_unit * 1000
@@ -552,7 +565,26 @@ class ShotRenderer:
                 x, y = s.x, s.y
                 h = s.scale * self.loc.char_px_per_unit * 1000
             out.append((kind, x, y, h / 1000.0, items, width))
+            self.prop_src.append(pi)
         return out
+
+    def _scale_at(self, y: float) -> float:
+        """Tỉ lệ nhân vật ở độ sâu y (toạ độ nền): nội suy tuyến tính theo các slot của bối cảnh (xa = nhỏ)."""
+        from .location import default_slots
+        pts = [(s.y, s.scale) for s in self.loc.slots.values() if s.clip_bottom is None] or               [(s.y, s.scale) for s in default_slots(self.loc.size, self.loc.floor_y).values()]
+        ys = [p[0] for p in pts]
+        mean_s = sum(p[1] for p in pts) / len(pts)
+        if len(pts) < 2 or max(ys) - min(ys) < 30:
+            return mean_s
+        my = sum(ys) / len(ys)
+        b = sum((py - my) * (ps - mean_s) for py, ps in pts) / sum((py - my) ** 2 for py in ys)
+        return max(0.3, min(2.0, mean_s + b * (y - my)))
+
+    def _pos_slot(self, pos: list[float]) -> Slot:
+        bw, bh = self.loc.size
+        x, y = min(1.0, max(0.0, pos[0])) * bw, min(1.0, max(0.0, pos[1])) * bh
+        size = pos[2] if len(pos) > 2 and pos[2] else 1.0
+        return Slot(x, y, self._scale_at(y) * max(0.3, min(3.0, size)), None, None)
 
     def _draw_props(self, c: skia.Canvas, cam: skia.Matrix) -> None:
         if not self.props:
