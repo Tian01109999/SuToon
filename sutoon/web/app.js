@@ -1015,6 +1015,7 @@ async function posOpen(focus) {
   $("#posMsg").textContent = "";
   $("#posLayer").innerHTML = "";
   $("#posImg").removeAttribute("src");
+  $("#posSel").innerHTML = "";
   $("#posBox").hidden = false;
   await posLoad();
 }
@@ -1054,29 +1055,39 @@ function posDraw() {
   lay.innerHTML = items.map((it, k) => {
     it.cur = it.size || 1;
     return `<div class="pos-it ${keyOf(it) === PE.focus ? "sel" : ""} ${it.out ? "out" : ""}" data-k="${k}" style="${posBoxStyle(it, it.vx, it.vy, it.size)}">
-      <span class="lb">${esc(posName(it))}${it.out ? " (ngoài khung)" : ""}
-        <button class="ghost" data-sz="${k}|-1" title="Thu nhỏ">−</button><span class="pct">${Math.round(it.cur * 100)}%</span><button class="ghost" data-sz="${k}|1" title="Phóng to">+</button>
-        ${it.manual ? `<button class="ghost" data-rs="${k}" title="Bỏ vị trí đặt tay, để máy tự đặt">↺</button>` : ""}</span>
+      <span class="lb">${esc(posName(it))}${it.out ? " (ngoài khung)" : ""}</span>
       <span class="ft"></span></div>`;
   }).join("");
   const elOf = it => lay.querySelector(`.pos-it[data-k="${items.indexOf(it)}"]`);
+  // thông tin + nút của món đang chọn nằm trên thanh tiêu đề (không che ảnh)
+  const head = it => {
+    const bar = $("#posSel");
+    if (!it) { bar.innerHTML = ""; return; }
+    bar.innerHTML = `<span class="muted small">Đang chọn</span> <b>${esc(posName(it))}</b>
+      <button class="ghost" data-z="-1" title="Thu nhỏ (hoặc lăn chuột xuống)">−</button>
+      <span class="pct">${Math.round(it.cur * 100)}%</span>
+      <button class="ghost" data-z="1" title="Phóng to (hoặc lăn chuột lên)">+</button>
+      ${it.manual ? `<button class="ghost" data-reset title="Bỏ vị trí đặt tay, để máy tự đặt món này">↺ Máy tự đặt</button>` : ""}`;
+    $$("[data-z]", bar).forEach(b => b.onclick = () => zoom(it, +b.dataset.z));
+    const rs = $("[data-reset]", bar);
+    if (rs) rs.onclick = () => posSave(it, null);
+  };
   const select = it => {
     PE.focus = keyOf(it);
     $$(".pos-it", lay).forEach(e => e.classList.toggle("sel", e === elOf(it)));
+    head(it);
   };
   // phóng to / thu nhỏ 1 món: vẽ khung ngay, lưu sau khi ngừng lăn 0.6 giây
   const zoom = (it, dir) => {
     const el = elOf(it);
     it.cur = Math.min(3, Math.max(0.3, it.cur * (dir > 0 ? 1.08 : 1 / 1.08)));
     el.style.cssText = posBoxStyle(it, it.vx, it.vy, it.cur);
-    $(".pct", el).textContent = Math.round(it.cur * 100) + "%";
+    const pct = $("#posSel .pct");
+    if (pct) pct.textContent = Math.round(it.cur * 100) + "%";
     clearTimeout(PE.wheelT);
     PE.wheelT = setTimeout(() => posSave(it, [it.vx, it.vy, it.cur]), 600);
   };
-  $$("[data-sz]", lay).forEach(b => {
-    b.onpointerdown = e => e.stopPropagation();
-    b.onclick = e => { e.stopPropagation(); const [k, d] = b.dataset.sz.split("|"); select(items[+k]); zoom(items[+k], +d); };
-  });
+  head(items.find(x => keyOf(x) === PE.focus));
   // lăn chuột ở bất kỳ đâu trong khung: món dưới con trỏ, không thì món đang chọn
   $("#posStage").onwheel = e => {
     if (!items.length) return;
@@ -1087,10 +1098,6 @@ function posDraw() {
     select(it);
     zoom(it, e.deltaY < 0 ? 1 : -1);
   };
-  $$("[data-rs]", lay).forEach(b => {
-    b.onpointerdown = e => e.stopPropagation();
-    b.onclick = e => { e.stopPropagation(); posSave(items[+b.dataset.rs], null); };
-  });
   $$(".pos-it", lay).forEach(el => {
     const it = items[+el.dataset.k];
     let st = null;
