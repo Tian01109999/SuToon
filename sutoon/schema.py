@@ -79,6 +79,8 @@ class Shot(BaseModel):
                                                         # None = giữ nhạc shot trước, "none" = tắt nhạc
     ambience: str | None = None                         # tiếng nền (kind ambience); None = tự chọn theo bối cảnh,
                                                         # "none" = không có
+    amb_vol: float = 1.0                                # âm lượng tiếng nền riêng shot này (0–2, nhân với mức chung)
+    sfx_vol: float = 1.0                                # âm lượng hiệu ứng riêng shot này (0–2, nhân với mức chung)
     min_duration: float = 2.5
     duration: float | None = None
     effects: list[str] = Field(default_factory=list)   # tên trong SHOT_EFFECTS

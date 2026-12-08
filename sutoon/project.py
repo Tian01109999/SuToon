@@ -201,7 +201,11 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
     except Exception:  # noqa: BLE001
         pass
     nxt = sb.shots[idx + 1].transition if idx + 1 < len(sb.shots) else "cut"
-    payload = {"v": RENDER_VERSION, "shot": sh.model_dump(mode="json", exclude={"music_mood"}), "chars": chars, "loc": loc, "assets": assets,
+    shot_d = sh.model_dump(mode="json", exclude={"music_mood"})
+    for k in ("amb_vol", "sfx_vol"):
+        if shot_d.get(k) == 1.0:
+            shot_d.pop(k)
+    payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
                "title": sb.title, "next": nxt, "p": _render_params()}
     return hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
@@ -260,6 +264,7 @@ def summary(name: str) -> dict:
                 amb_now = ""
             shots.append({"lines": [{"speaker": ln.speaker, "text": ln.text} for ln in sh.lines],
                           "sfx": list(sh.sfx), "music_mood": sh.music_mood, "ambience": sh.ambience,
+                          "amb_vol": sh.amb_vol, "sfx_vol": sh.sfx_vol,
                           "ambience_now": amb_now, "loc_id": sh.location,
                           "scene_props": _scene_props_view(sh, plab),
                           "id": sh.id, "state": st, "framing": sh.framing, "camera": sh.camera, "text": text,
@@ -541,6 +546,9 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
         sh.music_mood = str(changes["music_mood"] or "") or None
     if "ambience" in changes:     # "" / None = tự chọn theo bối cảnh, "none" = không có
         sh.ambience = str(changes["ambience"] or "") or None
+    for k in ("amb_vol", "sfx_vol"):   # âm lượng riêng shot: 0 = tắt, 1 = như mức chung, 2 = gấp đôi
+        if changes.get(k) is not None:
+            setattr(sh, k, round(min(2.0, max(0.0, float(changes[k]))), 2))
     if isinstance(changes.get("lines"), list):
         _set_lines(sb, sh, changes["lines"])
     if isinstance(changes.get("scene_props"), list):

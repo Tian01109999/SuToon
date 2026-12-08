@@ -495,6 +495,8 @@ def shot_ai(name: str, sid: str, body: dict = Body(...)):
         else:
             P.replace(name, sid, kind, res["id"], target or None, "shot")
         verb = "thêm" if add or scene == "+" else "thay"
+        if not body.get("rerender", True):
+            return f"đã {verb} vào shot {sid} — shot chờ dựng lại cùng các shot đã sửa"
         try:
             _start(name, [sid])
         except HTTPException as e:
@@ -561,6 +563,8 @@ def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
         return "đã gắn vào shot"
 
     def on_done() -> str:
+        if not body.get("rerender", True):
+            return "Shot chờ dựng lại cùng các shot đã sửa."
         try:
             _start(name, [sid])
         except HTTPException as e:
@@ -630,7 +634,8 @@ def add_character(name: str, sid: str, body: dict = Body(...)):
         P.add_character(name, sid, cid=str(body.get("character") or "") or None, asset=str(body.get("asset") or "") or None)
     except Exception as e:  # noqa: BLE001
         raise _err(e)
-    _start_soon(name, [sid])
+    if body.get("rerender", True):
+        _start_soon(name, [sid])
     return _summary(name)
 
 
@@ -640,7 +645,8 @@ def remove_character(name: str, sid: str, body: dict = Body(...)):
         P.remove_character(name, sid, str(body.get("target") or ""))
     except Exception as e:  # noqa: BLE001
         raise _err(e)
-    _start_soon(name, [sid])
+    if body.get("rerender", True):
+        _start_soon(name, [sid])
     return _summary(name)
 
 

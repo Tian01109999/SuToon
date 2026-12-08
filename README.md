@@ -53,13 +53,15 @@ Lệnh này tạo `dist\SuToon-Update-<phiên bản>.zip` kèm `.sha256` và đ�
      - Đoạn lỗi được tự thử lại một lần. Nếu vẫn lỗi, danh sách đoạn dưới ô kịch bản hiện lý do và nút **↻ Phân tích lại** cho riêng đoạn đó. Đoạn đã xong mà chưa ưng cũng chuyển thể lại riêng được.
      - Các đoạn khác, cùng chỉnh sửa và bản dựng của chúng, giữ nguyên. Shot đặt tên theo đoạn: `s0305` là shot 5 của đoạn 3.
 4. Ở tab **Lồng tiếng**, xem từng nhân vật đã được chia giọng nào, đổi giọng và bấm **▶ Nghe thử**. Đổi giọng xong, các shot liên quan chuyển sang *cần dựng lại*.
-5. Ở tab **Shot**, bấm **Dựng các shot chưa dựng**. Danh sách bên trái hiện mỗi shot một dòng. Bấm một shot để mở khung bên phải: video (có tiếng) và các tài nguyên trong shot. Mỗi tài nguyên có nút **Đổi** để chọn tài nguyên khác trong kho, áp dụng cho *Chỉ shot này* hoặc *Mọi shot*. Tool tự dựng lại shot đó.
+5. Ở tab **Shot**, bấm **Dựng các shot chưa dựng**. Danh sách bên trái hiện mỗi shot một dòng. Bấm một shot để mở khung bên phải: video (có tiếng) và các tài nguyên trong shot. Mỗi tài nguyên có nút **Đổi** để chọn tài nguyên khác trong kho, áp dụng cho *Chỉ shot này* hoặc *Mọi shot*.
    - Bối cảnh có thể đổi sang **ảnh chèn** toàn khung, và ngược lại.
-   - Với nhân vật, có thể chỉnh động tác, biểu cảm, hướng, vị trí và đồ cầm tay, rồi bấm *Lưu chỉnh sửa & dựng lại shot*.
+   - Với nhân vật, có thể chỉnh động tác, biểu cảm, hướng, vị trí và đồ cầm tay.
+   - **Mọi chỉnh sửa trong shot tự lưu ngay** (khung hình, máy quay, nhân vật, đạo cụ, đồ trong cảnh, lời đọc, thẻ, âm thanh, tài nguyên đổi từ kho hoặc Claude vẽ) nhưng **chưa dựng lại**: shot chuyển sang “cần dựng lại”. Sửa xong một loạt shot, bấm **Dựng … shot mới / đã sửa** ở thanh trên để dựng lại tất cả một thể; muốn xem ngay một shot thì bấm **🎬 Dựng lại shot này**.
+   - Hộp **Âm thanh** của shot có thanh kéo **Âm lượng tiếng nền** và **Âm lượng hiệu ứng** riêng cho shot đó (0–200%, nhân với mức chung ở tab Cài đặt; 0% = tắt).
 6. Bấm **Xuất phim** để ghép các shot và tiếng thành `projects/<dự án>/final.mp4`. Sau đó bấm **Xem phim** hoặc **Lưu phim ra…**.
 
 **Thẻ trên shot:** mỗi shot có khung **Thẻ trên shot**, gồm thẻ tiêu đề cảnh, thẻ địa điểm và thẻ tên nhân vật.
-- Sửa chữ, **🚫 Ẩn**/**👁 Hiện** hoặc thêm thẻ mới (+ Tiêu đề cảnh, + Địa điểm, + Tên nhân vật), rồi bấm *Lưu chỉnh sửa & dựng lại shot*.
+- Sửa chữ, **🚫 Ẩn**/**👁 Hiện** hoặc thêm thẻ mới (+ Tiêu đề cảnh, + Địa điểm, + Tên nhân vật), chỉnh sửa tự lưu.
 - Thẻ có nhãn *tự động* do máy đặt. Thẻ đã sửa hoặc đã ẩn được giữ theo ý bạn, máy không đặt lại ở shot khác. Nút **↺ Để máy tự đặt** bỏ các chỉnh tay đó.
 - Thẻ địa điểm tự động chỉ hiện ở lần đầu mỗi nơi xuất hiện.
 
@@ -126,11 +128,11 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 
 **Tạo lại cho từng shot.** Chưa ưng bối cảnh, đạo cụ hay nhân vật trong một shot? Mở shot đó và bấm **✨ Tạo lại** ngay cạnh tài nguyên, hoặc **✨ Tạo lại bằng Claude…** rồi chọn phần cần tạo lại: bối cảnh, một nhân vật, một **đạo cụ nhân vật đang cầm** (kiếm, giáo, cờ, hốt…), hoặc đổi cả shot thành ảnh chèn cận cảnh. Tạo xong, app tự thay vào **riêng shot đó** và dựng lại. Các shot khác không đổi.
 
-**Lời đọc của shot.** Dưới video có hộp **Lời đọc**: sửa từng câu, đổi người đọc (người kể hoặc nhân vật trong shot), thêm hoặc bỏ câu. Phụ đề đi theo lời mới. “Lưu chỉnh sửa & dựng lại shot” chỉ đọc lại những câu có sửa (câu cũ dùng lại giọng đã có). Nút **🎙 Lồng lại tiếng** lưu lời (nếu có sửa) rồi đọc lại **mọi** câu của shot từ đầu, kể cả câu không sửa, và dựng lại shot.
+**Lời đọc của shot.** Dưới video có hộp **Lời đọc**: sửa từng câu, đổi người đọc (người kể hoặc nhân vật trong shot), thêm hoặc bỏ câu. Phụ đề đi theo lời mới. Khi dựng lại, chỉ những câu có sửa được đọc lại (câu cũ dùng lại giọng đã có). Nút **🎙 Lồng lại tiếng** lưu lời (nếu có sửa) rồi đọc lại **mọi** câu của shot từ đầu, kể cả câu không sửa, và dựng lại shot.
 
 **Tài nguyên trong shot.** Bảng bên phải luôn có đủ 4 mục: **Bối cảnh · Nhân vật · Đạo cụ · Ảnh chèn**. Mục nào trống vẫn hiện, kèm nút thêm. Nhân vật: thêm người đã có trong phim, chọn từ kho, hoặc **✨ Claude vẽ nhân vật mới**; máy tự đặt vào chỗ trống và quay mặt vào giữa cảnh, nút ✕ Bỏ để bớt người (người đang nói thoại thì không bỏ được). Đạo cụ: chọn người cầm rồi chọn đạo cụ trong kho, hoặc **✨ Claude vẽ đạo cụ** để tự gắn vào tay. Ảnh chèn: thay cả shot bằng cận cảnh một vật (chọn từ kho hoặc Claude vẽ); shot ảnh chèn có nút đổi về bối cảnh. Mỗi lần thêm hay bỏ, shot được dựng lại; nếu dự án đang dựng dở thì shot được dựng ngay sau khi việc đó xong.
 
-**Tạo lại cả shot.** Bấm **✨ Tạo lại cả shot** ở chi tiết shot (hoặc chọn mục **Cả shot** đầu danh sách trong hộp tạo lại). Hộp thoại liệt kê mọi thành phần của shot: bối cảnh (hoặc ảnh chèn), từng nhân vật, từng đạo cụ đang cầm, tất cả đều được chọn sẵn. Bỏ chọn phần muốn giữ rồi bấm tạo: Claude làm lần lượt từng phần, xong phần nào app tự gắn ngay vào riêng shot đó (bối cảnh lấy đúng biến thể ngày/đêm của cảnh), hết lượt thì dựng lại shot một lần. Mỗi phần hiện trạng thái chờ / đang tạo / đã gắn / lỗi; phần lỗi không làm dừng các phần còn lại.
+**Tạo lại cả shot.** Bấm **✨ Tạo lại cả shot** ở chi tiết shot (hoặc chọn mục **Cả shot** đầu danh sách trong hộp tạo lại). Hộp thoại liệt kê mọi thành phần của shot: bối cảnh (hoặc ảnh chèn), từng nhân vật, từng đạo cụ đang cầm, tất cả đều được chọn sẵn. Bỏ chọn phần muốn giữ rồi bấm tạo: Claude làm lần lượt từng phần, xong phần nào app tự gắn ngay vào riêng shot đó (bối cảnh lấy đúng biến thể ngày/đêm của cảnh), shot chờ dựng lại cùng các shot đã sửa. Mỗi phần hiện trạng thái chờ / đang tạo / đã gắn / lỗi; phần lỗi không làm dừng các phần còn lại.
 
 **Tạo lại đạo cụ.** Nhân vật nào đang cầm đồ thì có thêm nút **✨ Đạo cụ**. Claude vẽ lại đúng đạo cụ đó cho riêng shot đang mở; đạo cụ của các nhân vật khác trong shot giữ nguyên. Đạo cụ mới nằm trong kho (tab **Kho tài nguyên → Đạo cụ cầm tay**, mã `ai_…`) và có trong danh sách **Cầm** của mọi shot. Các phương án đã tạo hiện dưới hộp thoại, bấm để dùng lại.
 

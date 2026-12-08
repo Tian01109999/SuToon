@@ -271,12 +271,12 @@ def shot_bed(sb, sh, length: float, st: dict | None = None) -> np.ndarray:
         if f:
             x = load(f)
             out += _edge(_loop(x, n, _seed(sb.title, sh.id) % max(1, len(x))), 0.12, 0.12) \
-                * 0.6 * float(st.get("amb_vol", 1.0))
+                * 0.6 * float(st.get("amb_vol", 1.0)) * float(getattr(sh, "amb_vol", 1.0))
     if st.get("sfx", True):
         for i, (sid, t, g) in enumerate(shot_events(sh, length, bool(st.get("auto_sfx", True)))):
             f = sfx_file(sid, _seed(sh.id, sid, i))
             if f:
-                _put(out, load(f), t, g * 0.6 * float(st.get("sfx_vol", 1.0)))
+                _put(out, load(f), t, g * 0.6 * float(st.get("sfx_vol", 1.0)) * float(getattr(sh, "sfx_vol", 1.0)))
     return out
 
 

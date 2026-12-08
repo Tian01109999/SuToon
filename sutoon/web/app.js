@@ -197,11 +197,27 @@ function apply(d) {
     $("#btnPlay").hidden = $("#btnSave").hidden = !d.final;
     $("#btnFolder").hidden = false;
   } else { f.hidden = !d.final; if (d.final) f.href = d.final; }
+  renderCounts(d);
+}
+function renderCounts(d) {
   const ok = d.shots.filter(s => s.state === "ok").length;
+  const todo = d.shots.length - ok;
+  $("#btnRender").textContent = todo ? `Dựng ${todo} shot mới / đã sửa` : "Dựng các shot chưa dựng";
   $("#shotCount").textContent = (d.shots.length ? `${ok}/${d.shots.length} shot đã dựng` : "")
     + (d.analyze?.state === "running" && d.analyze.chunks?.length
        ? ` · ChatGPT đang chuyển thể: ${d.analyze.chunks.filter(c => c.state === "done").length}/${d.analyze.chunks.length} đoạn` : "")
     + (d.analyze?.state === "partial" ? " · có đoạn kịch bản lỗi — xem tab Kịch bản" : "");
+}
+// lưu chỉnh sửa shot mà không vẽ lại panel (đang sửa dở không bị mất, video không tua về đầu)
+function applyQuiet(d) {
+  S.data = d;
+  renderGrid();
+  renderJob();
+  renderCounts(d);
+  const box = $("#detail"), s = d.shots.find(x => x.id === S.sel);
+  if (box._stale) { renderDetail(); return; }
+  const b = $("h3 .badge", box);
+  if (s && b) { b.className = `badge ${s.state}`; b.textContent = STATE_VI[s.state]; }
 }
 const running = () => S.data?.job?.state === "running";
 const analyzing = () => S.data?.analyze?.state === "running";
@@ -295,7 +311,7 @@ $("#btnRender").onclick = () => render({});
 $("#btnRenderAll").onclick = async () => {
   const n = S.data?.shots.length || 0;
   if (await uiConfirm({title: "Dựng lại toàn bộ shot?", icon: "render", ok: `Dựng lại ${n} shot`,
-    message: `Tất cả ${n} shot sẽ được dựng lại từ đầu, kể cả các shot đã dựng xong.\nNếu chỉ cần dựng các shot mới hoặc vừa sửa, hãy dùng “Dựng các shot chưa dựng”.`}))
+    message: `Tất cả ${n} shot sẽ được dựng lại từ đầu, kể cả các shot đã dựng xong.\nNếu chỉ cần dựng các shot mới hoặc vừa sửa, hãy dùng nút “Dựng … shot mới / đã sửa”.`}))
     render({force: true});
 };
 $("#btnExport").onclick = () => render({export: true});
@@ -367,8 +383,18 @@ function opts(list, cur, label) {
 const voiceName = id => { const v = S.voices.find(x => x.id === id); return v ? `${v.label} (${v.engine === "capcut" ? "CapCut" : "Edge"})` : "mặc định"; };
 function renderDetail() {
   const box = $("#detail");
+  if (S.autoFlush) { const f = S.autoFlush; S.autoFlush = null; f(); }   // chỉnh sửa chưa kịp lưu của shot trước
+  const ae = document.activeElement;
+  if (box.dataset.sid === S.sel && ae && box.contains(ae) && ["TEXTAREA", "INPUT"].includes(ae.tagName) && ae.type !== "range") {
+    box._stale = true;                       // đang gõ: vẽ lại sau khi lưu xong
+    const cur = S.data?.shots.find(x => x.id === S.sel), b = $("h3 .badge", box);
+    if (cur && b) { b.className = `badge ${cur.state}`; b.textContent = STATE_VI[cur.state]; }
+    return;
+  }
+  box._stale = false;
+  box.dataset.sid = S.sel || "";
   const s = S.data?.shots.find(x => x.id === S.sel);
-  if (!s) { box.className = "detail empty"; box.innerHTML = "Chọn một shot ở danh sách bên trái để xem và đổi tài nguyên."; return; }
+  if (!s) { box._kick = box.onchange = null; box.className = "detail empty"; box.innerHTML = "Chọn một shot ở danh sách bên trái để xem và đổi tài nguyên."; return; }
   box.className = "detail";
   const L = S.lib;
   const busy = running();
@@ -482,11 +508,13 @@ function renderDetail() {
       <div class="row">Khung hình <select id="dFraming">${opts(["wide", "medium", "close", "extreme_close"], s.framing, FRAMING_VI)}</select>
         Máy quay <select id="dCamera">${opts(Object.keys(CAMERA_VI), s.camera, CAMERA_VI)}</select></div>
       <div class="row">
-        <button id="dApply" class="primary" ${busy ? "disabled" : ""}>Lưu chỉnh sửa & dựng lại shot</button>
-        <button id="dRender" ${busy ? "disabled" : ""}>Dựng lại shot</button>
+        <button id="dApply" class="primary" ${busy ? "disabled" : ""} title="Dựng lại ngay riêng shot này">🎬 Dựng lại shot này</button>
+        <span id="dSaved" class="muted small"></span>
         <button id="dAi" title="Chưa ưng bối cảnh, đạo cụ hay nhân vật? Claude tạo phương án mới cho riêng shot này">✨ Tạo lại bằng Claude…</button>
-        <button id="dAiAll" title="Claude tạo lại toàn bộ bối cảnh, nhân vật, đạo cụ của shot này, tự gắn vào cảnh rồi dựng lại">✨ Tạo lại cả shot</button>
+        <button id="dAiAll" title="Claude tạo lại toàn bộ bối cảnh, nhân vật, đạo cụ của shot này, tự gắn vào cảnh">✨ Tạo lại cả shot</button>
       </div>
+      <p class="muted small autosave-note">Mọi chỉnh sửa trong shot tự lưu ngay. Sửa xong một loạt shot, bấm
+        “Dựng … shot mới / đã sửa” ở thanh trên để dựng lại tất cả một thể.</p>
     </div>
     <div class="dcol right">
       <h3>Tài nguyên trong shot</h3>
@@ -499,12 +527,13 @@ function renderDetail() {
   $$("[data-ai]", box).forEach(b => b.onclick = () => aiOpenShot(b.dataset.ai));
   $("#dAi").onclick = () => aiOpenShot();
   $("#dAiAll").onclick = () => aiOpenShot("all|");
-  $("#dRender").onclick = () => render({shots: [s.id], force: true});
   soundWire(s, box);
   cardsWire(s, box);
   linesWire(s, box);
+  // thêm / bỏ / đổi tài nguyên: lưu ngay, không dựng lại (shot thành "cần dựng lại")
   const shotCall = async (path, body) => {
-    try { apply(await api(P(`/shots/${s.id}/${path}`), body)); startPoll(); } catch (e) { uiError(e.message); }
+    await (S.autoFlush ? S.autoFlush() : null);
+    try { apply(await api(P(`/shots/${s.id}/${path}`), {...body, rerender: false})); } catch (e) { uiError(e.message); }
   };
   $$("[data-unchar]", box).forEach(b => b.onclick = () => shotCall("remove-character", {target: b.dataset.unchar}));
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
@@ -537,7 +566,8 @@ function renderDetail() {
     $("#dPropGo", box).onclick = () => shotCall("edit", {characters: {[$("#dPropWho", box).value]: {prop: $("#dPropWhat", box).value}}});
     $("#dPropAi", box).onclick = () => aiOpenShot(`prop|${$("#dPropWho", box).value}`);
   }
-  $("#dApply").onclick = async () => {
+  // ---- tự lưu: khung hình, máy quay, động tác/biểu cảm/hướng/vị trí, đồ cầm, âm thanh, thẻ, lời đọc
+  const soft = () => {
     const characters = {};
     $$(".res[data-cid]", box).forEach(r => {
       const ch = {};
@@ -545,11 +575,36 @@ function renderDetail() {
       characters[r.dataset.cid] = ch;
     });
     $$(".res[data-pcid] select[data-f=prop]", box).forEach(x => (characters[x.closest(".res").dataset.pcid] ||= {}).prop = x.value);
+    return {framing: $("#dFraming", box).value, camera: $("#dCamera", box).value, characters,
+            ...soundValues(box), ...cardsValues(box), ...linesValues(box)};
+  };
+  let saved = JSON.stringify(soft());
+  const sid = s.id, proj = S.proj, mark = t => { const m = $("#dSaved", box); if (m && S.sel === sid) m.textContent = t; };
+  const save = async () => {
+    clearTimeout(S.autoT); S.autoT = null; S.autoFlush = null;
+    const b = soft(), j = JSON.stringify(b);   // đọc giao diện ngay (trước khi panel có thể bị vẽ lại)
+    if (j === saved) return;
+    saved = j;
+    mark("Đang lưu…");
     try {
-      apply(await api(P(`/shots/${s.id}/edit`), {framing: $("#dFraming").value, camera: $("#dCamera").value, characters,
-                                                  ...soundValues(box), ...cardsValues(box), ...linesValues(box)}));
-      startPoll();
-    } catch (e) { uiError(e.message); }
+      const d = await api("/api/projects/" + enc(proj) + `/shots/${sid}/edit`, {...b, rerender: false});
+      if (S.proj !== proj) return;
+      if (b.lines) box._linesOrig = JSON.stringify(box._lines);
+      if (S.sel === sid) saved = JSON.stringify(soft());
+      applyQuiet(d);
+      mark("✓ Đã lưu — chờ dựng lại");
+    } catch (e) { saved = null; mark(""); uiError(e.message); }
+  };
+  const kick = () => { clearTimeout(S.autoT); S.autoFlush = save; S.autoT = setTimeout(save, 400); };
+  box.onchange = kick;
+  box._kick = kick;   // bắt ở pha capture: nút xoá câu / ẩn thẻ vẽ lại danh sách ngay khi bấm
+  if (!box._autoWired) {
+    box._autoWired = true;
+    box.addEventListener("click", e => { if (box._kick && e.target.closest("#dLines button, #dCards button, #dSfx button")) box._kick(); }, true);
+  }
+  $("#dApply").onclick = async () => {
+    await (S.autoFlush ? S.autoFlush() : null);
+    render({shots: [s.id], force: true});
   };
   $("#dRevoice").onclick = async () => {
     if (S.settings && !S.settings.tts?.enabled) { uiError("Lồng tiếng đang tắt — bật ở tab Lồng tiếng trước."); return; }
@@ -596,7 +651,7 @@ const CARD_VI = {chapter_card: "Tiêu đề cảnh", location_card: "Địa đi�
 function cardsBox(s) {
   return `<div class="res cards" id="dCards"><div class="info">
       <div class="k">Thẻ trên shot</div>
-      <div class="sub">Thẻ “tự động” do máy đặt; sửa chữ hoặc ẩn thì máy giữ theo ý bạn. Lưu bằng nút “Lưu chỉnh sửa & dựng lại shot”.</div>
+      <div class="sub">Thẻ “tự động” do máy đặt; sửa chữ hoặc ẩn thì máy giữ theo ý bạn. Tự lưu khi sửa.</div>
       <div id="dCardList"></div>
       <div class="ctl">
         <button class="ghost" data-addcard="chapter_card">+ Tiêu đề cảnh</button>
@@ -656,7 +711,7 @@ function cardsWire(s, box) {
     box._cardsReset = true;
     box._cards = box._cards.filter(c => c.auto || c.kind === "chapter_card").map(c => ({...c, off: false}));
     draw();
-    list.insertAdjacentHTML("beforeend", `<div class="muted small">Bấm “Lưu chỉnh sửa & dựng lại shot” để máy đặt lại thẻ.</div>`);
+    list.insertAdjacentHTML("beforeend", `<div class="muted small">Đã lưu: máy đặt lại thẻ tự động, shot chờ dựng lại.</div>`);
   };
 }
 function cardsValues(box) {
@@ -703,6 +758,13 @@ function soundBox(s) {
           ${Object.entries(moods).map(([k, v]) => `<option value="${esc(k)}" ${s.music_mood === k ? "selected" : ""}>${esc(v)}${track(k) ? " — " + esc(track(k)) : ""}</option>`).join("")}
         </select></label>
       </div>
+      <div class="ctl vol-row">
+        <label>Âm lượng tiếng nền<span class="vr"><input type="range" id="dAmbVol" min="0" max="200" step="5" value="${Math.round((s.amb_vol ?? 1) * 100)}">
+          <span class="vv" id="dAmbVolV">${Math.round((s.amb_vol ?? 1) * 100)}%</span></span></label>
+        <label>Âm lượng hiệu ứng<span class="vr"><input type="range" id="dSfxVol" min="0" max="200" step="5" value="${Math.round((s.sfx_vol ?? 1) * 100)}">
+          <span class="vv" id="dSfxVolV">${Math.round((s.sfx_vol ?? 1) * 100)}%</span></span></label>
+      </div>
+      <div class="sub">Âm lượng riêng shot này, nhân với mức chung ở tab Cài đặt (100% = như mức chung, 0% = tắt).</div>
       <div class="sub">Nhạc nền chỉ có trong phim xuất cuối (tự nhỏ lại khi có lời). Bản nhạc cho từng tâm trạng và tiếng nền cho từng bối cảnh của dự án (tập) này chỉnh ở nút “🎵 Âm thanh dự án”.</div>
     </div></div>`;
 }
@@ -727,6 +789,8 @@ function soundWire(s, box) {
     const id = $("#dSfxAdd", box).value || box._sfx[box._sfx.length - 1]?.split("@")[0];
     const it = S.snd.sfx.find(x => x.id === id); if (it) sndPlay(`/assets/sfx/${it.file}`);
   };
+  for (const [r, v] of [["#dAmbVol", "#dAmbVolV"], ["#dSfxVol", "#dSfxVolV"]])
+    $(r, box).oninput = () => $(v, box).textContent = $(r, box).value + "%";
   $("#dAmbPlay", box).onclick = () => {
     const id = $("#dAmb", box).value || s.ambience_now;
     const it = S.snd.ambience.find(x => x.id === id); if (it) sndPlay(`/assets/sfx/${it.file}`);
@@ -734,7 +798,8 @@ function soundWire(s, box) {
 }
 function soundValues(box) {
   if (!$("#dSfx", box)) return {};
-  return {sfx: box._sfx || [], ambience: $("#dAmb", box).value, music_mood: $("#dMood", box).value};
+  return {sfx: box._sfx || [], ambience: $("#dAmb", box).value, music_mood: $("#dMood", box).value,
+          amb_vol: +$("#dAmbVol", box).value / 100, sfx_vol: +$("#dSfxVol", box).value / 100};
 }
 
 // ------------------------------------------------------------------ âm thanh chung của dự án (mọi tập / phần dùng chung)
@@ -925,11 +990,10 @@ async function doReplace() {
   if (!p?.choice) return;
   const scope = $("input[name=scope]:checked").value;
   try {
-    const d = p.add ? await api(P(`/shots/${S.sel}/add-character`), {asset: p.choice})
-                    : await api(P(`/shots/${S.sel}/replace`), {kind: p.kind, asset: p.choice, target: p.target, scope, rerender: true});
+    const d = p.add ? await api(P(`/shots/${S.sel}/add-character`), {asset: p.choice, rerender: false})
+                    : await api(P(`/shots/${S.sel}/replace`), {kind: p.kind, asset: p.choice, target: p.target, scope, rerender: false});
     $("#picker").hidden = true;
     apply(d);
-    startPoll();
   } catch (e) { uiError(e.message); }
 }
 
@@ -1338,10 +1402,9 @@ async function aiHistory() {
     try {
       const sp = kind === "sprop" || kind === "addsprop";
       apply(await api(P(`/shots/${s.id}/replace`), {kind: sp ? "sprop" : kind, asset: el.dataset.id,
-                                                     target: sp ? (kind === "sprop" ? target : "+") : target || null, scope: "shot", rerender: true}));
-      startPoll();
+                                                     target: sp ? (kind === "sprop" ? target : "+") : target || null, scope: "shot", rerender: false}));
       aiFillTargets(aiShotData(), `${kind}|${target}`);
-      aiShow({state: "done", message: `Đã dùng lại phương án #${[...el.parentNode.children].indexOf(el) + 1}, đang dựng lại shot ${s.id}.`});
+      aiShow({state: "done", message: `Đã dùng lại phương án #${[...el.parentNode.children].indexOf(el) + 1} cho shot ${s.id} — chờ dựng lại.`});
       aiHistory();
     } catch (e) { uiError(e.message); }
   });
@@ -1388,7 +1451,7 @@ async function aiStart() {
     const s = aiShotData(), items = aiAllPicked(s);
     if (!items.length) { aiShow({state: "error", message: "Hãy chọn ít nhất một thành phần để tạo lại."}); return; }
     try {
-      const j = await api(P(`/shots/${s.id}/ai-all`), {items, feedback: $("#aiFeedback").value, era: $("#aiEra").value});
+      const j = await api(P(`/shots/${s.id}/ai-all`), {items, feedback: $("#aiFeedback").value, era: $("#aiEra").value, rerender: false});
       aiShow(j); aiFollow();
     } catch (e) { aiShow({state: "error", message: e.message}); }
     return;
@@ -1401,10 +1464,10 @@ async function aiStart() {
     if (AI.from === "shot") {
       const s = aiShotData(), {kind, target} = aiSel();
       const current = aiCurrent(s, kind, target);
-      j = kind === "addchar" ? await api(P(`/shots/${s.id}/ai`), {kind: "character", add: true, desc, feedback, era})
+      j = kind === "addchar" ? await api(P(`/shots/${s.id}/ai`), {kind: "character", add: true, desc, feedback, era, rerender: false})
         : kind === "sprop" || kind === "addsprop"
-          ? await api(P(`/shots/${s.id}/ai`), {kind: "prop", scene: kind === "sprop" ? target : "+", desc, feedback, era, current})
-          : await api(P(`/shots/${s.id}/ai`), {kind, target, desc, feedback, era, current});
+          ? await api(P(`/shots/${s.id}/ai`), {kind: "prop", scene: kind === "sprop" ? target : "+", desc, feedback, era, current, rerender: false})
+          : await api(P(`/shots/${s.id}/ai`), {kind, target, desc, feedback, era, current, rerender: false});
     } else {
       j = await api("/api/ai-assets", {kind: $("#aiKind").value, era, desc, feedback, avoid: AI.tried,
                                         project: AI.from === "pick" ? S.proj : ""});
