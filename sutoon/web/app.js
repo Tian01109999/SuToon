@@ -524,7 +524,8 @@ function renderDetail() {
         </div>
       </div>
       <div class="row">Khung hình <select id="dFraming">${opts(["wide", "medium", "close", "extreme_close"], s.framing, FRAMING_VI)}</select>
-        Máy quay <select id="dCamera">${opts(Object.keys(CAMERA_VI), s.camera, CAMERA_VI)}</select></div>
+        Máy quay <select id="dCamera">${opts(Object.keys(CAMERA_VI), s.camera, CAMERA_VI)}</select>
+        ${s.characters.length ? `<span title="Góc máy lấy nhân vật này làm trung tâm khung hình">Tâm khung <select id="dFocus">${opts([{id: "", label: "(tự động)"}, ...s.characters.map(c => ({id: c.id, label: c.name}))], s.center || "")}</select></span>` : ""}</div>
       <div class="row">
         <button id="dApply" class="primary" ${busy ? "disabled" : ""} title="Dựng lại ngay riêng shot này">🎬 Dựng lại shot này</button>
         <span id="dSaved" class="muted small"></span>
@@ -604,6 +605,7 @@ function renderDetail() {
     $$(".res[data-pcid] select[data-f=prop_size]", box).forEach(x => (characters[x.closest(".res").dataset.pcid] ||= {}).prop_size = +x.value);
     $$(".res[data-pcid] input[data-f=prop_rot]", box).forEach(x => (characters[x.closest(".res").dataset.pcid] ||= {}).prop_rot = +x.value);
     return {framing: $("#dFraming", box).value, camera: $("#dCamera", box).value, characters,
+            ...($("#dFocus", box) ? {center: $("#dFocus", box).value} : {}),
             ...soundValues(box), ...cardsValues(box), ...linesValues(box)};
   };
   let saved = JSON.stringify(soft());

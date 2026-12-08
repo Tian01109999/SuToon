@@ -128,6 +128,8 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 
 **Tạo lại cho từng shot.** Chưa ưng bối cảnh, đạo cụ hay nhân vật trong một shot? Mở shot đó và bấm **✨ Tạo lại** ngay cạnh tài nguyên, hoặc **✨ Tạo lại bằng Claude…** rồi chọn phần cần tạo lại: bối cảnh, một nhân vật, một **đạo cụ nhân vật đang cầm** (kiếm, giáo, cờ, hốt…), hoặc đổi cả shot thành ảnh chèn cận cảnh. Tạo xong, app tự thay vào **riêng shot đó** và dựng lại. Các shot khác không đổi.
 
+**Tâm khung (góc máy lấy nhân vật làm trung tâm).** Cạnh **Khung hình** và **Máy quay** của shot có ô **Tâm khung**: *(tự động)* hoặc tên một nhân vật trong shot. Chọn một người thì máy quay đặt người đó giữa khung (trung cảnh, cận cảnh); toàn cảnh thu hẹp lại một chút để lấy người đó làm tâm. Lia / zoom chạy quanh người đó. Người đứng sát mép bối cảnh thì khung chỉ lệch được tới mép ảnh nền. Chọn tâm khung sẽ bỏ khung máy quay đã khoá bằng **📍 Đặt vị trí**.
+
 **Tư thế nằm.** Ô **Động tác** của nhân vật có thêm **Nằm (mở mắt)**, **Ngủ (nằm nhắm mắt, trên giường)** và **Bị thương nằm (rên)**, bên cạnh **Tử trận (nằm)**. Người nằm vẫn thở, chớp mắt (trừ ngủ và tử trận). **Ngủ** tự vẽ giường có chăn nếu bối cảnh không có chỗ nằm; các tư thế khác nằm trên đất, trừ khi lời kể nói giường, chiếu, ốm, bệnh.
 
 **Xoay đạo cụ.** Mỗi đạo cụ có thanh **Xoay** (-180° – 180°). Đồ cầm tay xoay quanh bàn tay (dương = nghiêng về phía nhân vật nhìn): kiếm chĩa ngang, giáo nghiêng, cờ ngả... Đồ trong bối cảnh xoay quanh tâm rồi tự hạ cho chạm đất: bàn lật nghiêng, chum đổ, bình nằm. Tự lưu khi thả chuột.

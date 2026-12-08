@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from .actions import ease
 
 FRAMING_W = {"wide": 1.0, "medium": 0.55, "close": 0.30, "extreme_close": 0.20}
+WIDE_CENTER = 0.78           # toàn cảnh lấy 1 nhân vật làm tâm: bề ngang khung so với nền
 GROUP_MARGIN = 0.15          # trung cảnh nhiều người: khoảng cách tối thiểu từ đầu người ngoài cùng tới mép khung
 # vùng an toàn cho đầu nhân vật chính trong khung (tỉ lệ khung): ngang [SAFE_X, 1-SAFE_X], dọc [SAFE_TOP, SAFE_BOTTOM]
 SAFE_X, SAFE_TOP, SAFE_BOTTOM = 0.12, 0.06, 0.80
@@ -65,15 +66,28 @@ def clamp_rect(r: Rect, bw: float, bh: float) -> Rect:
 
 
 def base_rect(framing: str, bw: float, bh: float, aspect: float, subjects: list[Subject],
-              focus: Subject | None, focus_x_frac: float | None = None) -> Rect:
+              focus: Subject | None, focus_x_frac: float | None = None, center: bool = False) -> Rect:
     """Vùng cắt ban đầu. `focus_x_frac` (0..1): đặt đầu nhân vật focus tại vị trí ngang này của khung
-    (vd 0.64 cho cảnh qua vai: tiền cảnh sau lưng bên trái, người đối diện lệch phải)."""
+    (vd 0.64 cho cảnh qua vai: tiền cảnh sau lưng bên trái, người đối diện lệch phải).
+    `center`: người dùng chọn nhân vật làm tâm khung -> đầu `focus` nằm giữa khung theo chiều ngang (toàn cảnh thu
+    hẹp còn WIDE_CENTER bề ngang nền để có chỗ lấy tâm)."""
     frac = FRAMING_W.get(framing, 0.55)
+    if center and focus and framing == "wide":
+        frac = WIDE_CENTER
     w = bw * frac
     h = w / aspect
     if h > bh:
         h = bh
         w = h * aspect
+    if center and focus:
+        fx = (focus.head_x + focus.body_x) / 2 if focus.lying and focus.body_x is not None else focus.head_x
+        if framing == "wide":
+            y = bh - h
+        elif framing == "medium":
+            y = (focus.head_y - 0.6 * h) if focus.lying else (focus.top_y - 0.12 * h)
+        else:
+            y = focus.head_y - h * (0.42 if framing == "close" else 0.47)
+        return clamp_rect(Rect(fx - w / 2, y, w, h), bw, bh)
     if framing == "wide" or not subjects:
         return clamp_rect(Rect((bw - w) / 2, (bh - h) / 2 if framing != "wide" else bh - h, w, h), bw, bh)
     if framing == "medium":

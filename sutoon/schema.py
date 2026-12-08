@@ -78,6 +78,7 @@ class Shot(BaseModel):
     framing: Framing = "medium"
     camera: CameraMove = "static"
     focus: str | None = None
+    center: str | None = None          # "Tâm khung": nhân vật người dùng chọn làm trung tâm khung hình (None = tự động)
     characters: list[CharacterInShot] = Field(default_factory=list)
     lines: list[Line] = Field(default_factory=list)
     subtitle: str | None = None

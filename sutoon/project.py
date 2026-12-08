@@ -221,8 +221,9 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
             p.pop("size", None)
         if p.get("rot") == 0.0:
             p.pop("rot", None)
-    if shot_d.get("frame") is None:
-        shot_d.pop("frame", None)
+    for k in ("frame", "center"):
+        if shot_d.get(k) is None:
+            shot_d.pop(k, None)
     payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
                "title": sb.title, "next": nxt, "p": _render_params()}
     return hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
@@ -288,7 +289,7 @@ def summary(name: str) -> dict:
                           "ambience_now": amb_now, "loc_id": sh.location,
                           "scene_props": _scene_props_view(sh, plab),
                           "id": sh.id, "state": st, "framing": sh.framing, "camera": sh.camera, "text": text,
-                          "frame": sh.frame,
+                          "frame": sh.frame, "center": sh.center,
                           "speaker": sp.name if sp else ("Người kể" if text else ""), "location": loc, "characters": chars,
                           "overlays": [o.kind for o in sh.overlays if not (o.data or {}).get("off")],
                           "cards": [{"kind": o.kind, "title": o.title, "subtitle": o.subtitle,
@@ -378,6 +379,8 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
                     ln.speaker = new_id
             if sh.focus == old_id:
                 sh.focus = new_id
+            if sh.center == old_id:
+                sh.center = new_id
     elif kind == "sprop":   # đồ vật đặt trong bối cảnh: target = số thứ tự trong shot, "+" = thêm mới
         _put_scene_prop(sh, asset, target)
     elif kind == "prop":   # đạo cụ cầm tay của 1 nhân vật, chỉ trong shot này (đạo cụ khác giữ nguyên)
@@ -561,6 +564,8 @@ def remove_character(name: str, sid: str, target: str) -> Storyboard:
     sh.characters.remove(ci)
     if sh.focus == ci.id:
         sh.focus = None
+    if sh.center == ci.id:
+        sh.center = None
     sh.overlays = [o for o in sh.overlays if not (o.kind == "nametag" and o.character_id == ci.id)]
     _gc(sb)
     from . import nametags
@@ -592,6 +597,13 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
     sh = next(s for s in sb.shots if s.id == sid)
     if changes.get("framing") and changes["framing"] != sh.framing:
         sh.frame = None            # đổi cỡ khung hình -> bỏ khung máy quay đã khoá
+    if "center" in changes:        # tâm khung: 1 nhân vật trong shot; "" = máy tự chọn
+        f = str(changes["center"] or "") or None
+        if f is not None and not any(c.id == f for c in sh.characters):
+            f = None
+        if f != sh.center:
+            sh.center = f
+            sh.frame = None        # bỏ khung máy quay đã khoá để lấy tâm theo nhân vật
     for k in ("framing", "camera"):
         if changes.get(k):
             setattr(sh, k, changes[k])

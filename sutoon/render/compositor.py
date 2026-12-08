@@ -139,8 +139,11 @@ class ShotRenderer:
             fx_frac = None
             if self.os_actors and self.focus is not None:
                 fx_frac = 0.36 if self._os_side() > 0 else 0.64
+            # người dùng chọn "Tâm khung" = 1 nhân vật trong shot -> đặt người đó giữa khung
+            center = bool(shot.center) and self.focus is not None and self.focus.cis.id == shot.center
             self.base = base_rect(shot.framing, bw, bh, aspect, [a.subject for a in self.scene_actors],
-                                  self.focus.subject if self.focus else None, fx_frac)
+                                  self.focus.subject if self.focus else None, None if center else fx_frac,
+                                  center=center)
             fr = getattr(shot, "frame", None)
             if fr and len(fr) >= 3 and fr[2] > 0:   # khung đã khoá khi đặt vị trí bằng chuột
                 w = min(bw, fr[2] * bw)
@@ -650,6 +653,8 @@ class ShotRenderer:
 
     def _pick_focus(self) -> Actor | None:
         by_id = {a.cis.id: a for a in self.scene_actors}
+        if getattr(self.shot, "center", None) in by_id:     # người dùng chọn làm tâm khung
+            return by_id[self.shot.center]
         if self.shot.focus and self.shot.focus in by_id:
             return by_id[self.shot.focus]
         if self.shot.framing in ("close", "extreme_close", "medium"):
