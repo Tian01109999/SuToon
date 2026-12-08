@@ -17,6 +17,7 @@ from typing import Callable
 
 import skia
 
+from ..paths import PROPS
 from .skutil import color, fill, oval, poly, rrect, shade, stroke
 
 # ------------------------------------------------------------------ tiện ích
@@ -1394,6 +1395,8 @@ _WIDTH = {"bed": 1150, "hospital_bed": 1150, "meal_tray": 440, "standing_fan": 2
 
 def item_width(kind: str) -> float:
     """Bề ngang ước lượng (u) của vật đứng riêng — để xếp cạnh nhân vật không chồng lên nhau."""
+    if is_ai(kind):
+        return ai_width(kind)
     return float(_WIDTH.get(kind, 180))
 
 
@@ -1402,6 +1405,8 @@ def resolve(name: str | None) -> str | None:
     if not name:
         return None
     n = str(name).strip().lower().replace(" ", "_").replace("-", "_")
+    if n.startswith("ai_"):              # đồ vật do Claude vẽ (assets/props/ai_*)
+        return n if (PROPS / f"{n}.json").exists() else None
     n = ALIASES.get(n, n)
     return n if n in TABLES or n in ITEMS else None
 
@@ -1418,7 +1423,7 @@ def draw_prop(c: skia.Canvas, kind: str, x: float, floor: float, u: float, items
         fn, w0 = TABLES[kind]
         w = width if width else w0 * u
         top = fn(c, floor, u, w)
-        names = [i for i in items if i in ITEMS and i not in FLOOR_ITEMS][:MAX_ITEMS]
+        names = [i for i in items if (i in ITEMS and i not in FLOOR_ITEMS) or is_ai(i)][:MAX_ITEMS]
         if names:
             inner = w * (0.36 if kind == "round_cafe_table" else 0.78)
             step = inner / len(names)
@@ -1426,11 +1431,18 @@ def draw_prop(c: skia.Canvas, kind: str, x: float, floor: float, u: float, items
                 xx = -inner / 2 + step * (i + 0.5)
                 c.save()
                 c.translate(xx, 0)
-                ITEMS[name](c, top + 2 * u, u)
+                if is_ai(name):
+                    draw_ai(c, name, top + 2 * u, u)
+                else:
+                    ITEMS[name](c, top + 2 * u, u)
                 c.restore()
     elif kind in ITEMS:
         _shadow(c, -30 * u, 30 * u, floor, u, 0.18)
         ITEMS[kind](c, floor, u)
+    elif is_ai(kind):
+        w = ai_width(kind) * u
+        _shadow(c, -w / 2, w / 2, floor, u, 0.16)
+        draw_ai(c, kind, floor, u)
     c.restore()
 
 
@@ -1458,3 +1470,67 @@ def render_preview(kinds, w: int = 1800, h: int = 900) -> skia.Image:
         for i, k in enumerate(items):
             draw_prop(c, k, step * (i + 0.5), h * 0.92, u * 1.6)
     return s.makeImageSnapshot()
+
+
+# ------------------------------------------------------------------ đồ vật do Claude vẽ, đặt trong cảnh
+def is_ai(kind: str | None) -> bool:
+    return bool(kind) and kind.startswith("ai_")
+
+
+def _ai(kind: str):
+    from .handheld import ai_prop
+    return ai_prop(kind)
+
+
+def ai_width(kind: str) -> float:
+    """Bề ngang (u) phần có hình của đồ vật AI; `size` trong meta = cạnh hộp vuông so với người cao 1000u."""
+    got = _ai(kind)
+    if got is None:
+        return 180.0
+    m = got[1]
+    box = m.get("box") or [0, 0, 1, 1]
+    return float(m.get("size", 0.45)) * 1000 * (box[2] - box[0])
+
+
+def draw_ai(c: skia.Canvas, kind: str, floor: float, u: float) -> None:
+    """Đồ vật AI dựng thẳng: đáy phần có hình chạm `floor`, giữa phần có hình ở x = 0."""
+    got = _ai(kind)
+    if got is None:
+        return
+    img, m = got
+    size = float(m.get("size", 0.45)) * 1000 * u
+    box = m.get("box") or [0, 0, 1, 1]
+    cx, bottom = (box[0] + box[2]) / 2, box[3]
+    c.drawImageRect(img, _R(-cx * size, floor - bottom * size, (1 - cx) * size, floor + (1 - bottom) * size),
+                    skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear))
+
+
+def catalog() -> list[dict]:
+    """Đồ vật vẽ sẵn có thể đặt trong bối cảnh: group = table (bàn) | item (đặt bàn hoặc sàn) | floor (chỉ đặt sàn)."""
+    out = [{"id": k, "label": NAMES_VI.get(k, k), "group": "table"} for k in TABLES]
+    out += [{"id": k, "label": NAMES_VI.get(k, k), "group": "floor" if k in FLOOR_ITEMS else "item"} for k in ITEMS]
+    return out
+
+
+def thumb(kind: str, w: int = 480, h: int = 270) -> skia.Image:
+    """Ảnh thu nhỏ 1 đồ vật trên nền giấy (cùng kiểu ảnh thu nhỏ đạo cụ AI)."""
+    import numpy as np
+    S = 1400
+    s = skia.Surface(S, S)
+    c = s.getCanvas()
+    c.clear(skia.ColorTRANSPARENT)
+    u = 0.9
+    draw_prop(c, kind, S / 2, S * 0.85, u, width=TABLES[kind][1] * u if kind in TABLES else None)
+    img = s.makeImageSnapshot()
+    a = img.toarray()[:, :, 3]
+    ys, xs = np.nonzero(a > 40)
+    t = skia.Surface(w, h)
+    tc = t.getCanvas()
+    tc.clear(color("#e8dcc0"))
+    if len(ys):
+        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        k = min(w * 0.8 / (x1 - x0), h * 0.84 / (y1 - y0))
+        tc.drawImageRect(img, _R(x0, y0, x1, y1),
+                         skia.Rect.MakeXYWH((w - (x1 - x0) * k) / 2, (h - (y1 - y0) * k) / 2, (x1 - x0) * k, (y1 - y0) * k),
+                         skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear))
+    return t.makeImageSnapshot()

@@ -425,13 +425,40 @@ function renderDetail() {
       <div class="btns">
         <button class="ai-btn" data-ai="prop|${esc(c.id)}" title="Claude vẽ lại đạo cụ này cho riêng shot này — đạo cụ khác giữ nguyên">✨ Tạo lại</button>
         <button class="ghost" data-unprop="${esc(c.id)}" title="Bỏ đạo cụ (tay không)">✕ Bỏ</button></div></div>`).join("");
-  const propSec = sec(3, "Đạo cụ", isIns ? none("Ảnh chèn không có đạo cụ cầm tay.")
-      : !s.characters.length ? none("Đạo cụ do nhân vật cầm — thêm nhân vật trước.")
-      : propRows || none("Chưa ai cầm đạo cụ."),
-    isIns || !s.characters.length ? "" : `<select id="dPropWho" title="Ai cầm">${s.characters.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
+  const heldAdd = isIns || !s.characters.length ? "" : `<div class="rsec-add">
+      <select id="dPropWho" title="Ai cầm">${s.characters.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
       <select id="dPropWhat">${opts(L.props, "")}</select>
       <button id="dPropGo">+ Thêm</button>
-      <button class="ai-btn" id="dPropAi" title="Claude vẽ đạo cụ mới cho người đang chọn, tự gắn vào tay">✨ Claude vẽ đạo cụ</button>`);
+      <button class="ai-btn" id="dPropAi" title="Claude vẽ đạo cụ mới cho người đang chọn, tự gắn vào tay">✨ Claude vẽ đạo cụ</button></div>`;
+  // đồ vật đặt trong bối cảnh (bàn, chum, bát hương...) — không cần nhân vật cầm
+  const sps = s.scene_props || [];
+  const spSlots = [["", "Tự đặt"], ...(loc.slots?.length ? loc.slots : ["left", "center", "right"]).map(x => [x, SLOT_VI[x] || x])];
+  const onTable = (L.scene_props || []).filter(p => p.group === "item" || p.group === "ai");
+  const spRows = sps.map(p => `<div class="res" data-sp="${p.i}">
+      ${p.thumb ? `<img class="wide" src="${p.thumb}" alt="">` : `<div class="ph">🏺</div>`}
+      <div class="info"><div class="k">trong bối cảnh</div>
+        <div class="n">${esc(p.label)}</div>
+        ${p.table ? `<div class="sp-items">${p.items.length ? p.items.map((it, j) => `<span class="chip" title="${esc(it.label)}">${esc(it.label.length > 26 ? it.label.slice(0, 24) + "…" : it.label)}
+            <button class="x" data-unitem="${p.i}|${j}" title="Bỏ khỏi mặt bàn">✕</button></span>`).join("")
+          : `<span class="muted small">Mặt bàn trống</span>`}</div>` : ""}
+        <div class="ctl"><label>Vị trí<select data-spf="slot">${spSlots.map(([v, t]) => `<option value="${esc(v)}" ${v === (p.slot || "") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+          ${p.table && p.items.length < 6 ? `<label>Đặt lên bàn<select data-spf="put"><option value="">— chọn đồ —</option>${opts(onTable, "")}</select></label>` : ""}</div></div>
+      <div class="btns">
+        <button class="ai-btn" data-ai="sprop|${p.i}" title="Claude vẽ lại món này cho riêng shot này — món khác giữ nguyên">✨ Tạo lại</button>
+        <button class="ghost" data-unsp="${p.i}" title="Bỏ khỏi bối cảnh">✕ Bỏ</button></div></div>`).join("");
+  const spGroups = [["table", "Bàn"], ["item", "Đồ vật (đặt bàn hoặc sàn)"], ["floor", "Đồ lớn đặt sàn"], ["ai", "Claude đã vẽ"]];
+  const spSel = `<select id="dSpWhat">${spGroups.map(([g, t]) => {
+      const it = (L.scene_props || []).filter(p => p.group === g);
+      return it.length ? `<optgroup label="${t}">${opts(it, "")}</optgroup>` : "";
+    }).join("")}</select>`;
+  const sceneAdd = isIns ? "" : `<div class="rsec-add">${spSel}
+      <button id="dSpGo" title="Thêm vào bối cảnh. Đồ nhỏ (chai, ấm, bát...) tự đặt lên bàn nếu cảnh có bàn">+ Thêm</button>
+      <button class="ai-btn" data-ai="addsprop|" title="Mô tả đồ vật cần có trong bối cảnh, Claude vẽ rồi tự đặt vào cảnh">✨ Claude vẽ đồ trong cảnh</button></div>`;
+  const propSec = sec(3, "Đạo cụ", `<div class="rsub">Cầm tay</div>` + (isIns ? none("Ảnh chèn không có đạo cụ cầm tay.")
+      : !s.characters.length ? none("Đạo cụ cầm tay cần có nhân vật — thêm nhân vật trước.")
+      : propRows || none("Chưa ai cầm đạo cụ.")) + heldAdd
+    + `<div class="rsub">Đặt trong bối cảnh</div>` + (isIns ? none("Ảnh chèn không có bối cảnh để đặt đồ vật.")
+      : spRows || none("Bối cảnh chưa có đồ vật nào (bàn, chum, bát hương…).")) + sceneAdd);
   const insSec = sec(4, "Ảnh chèn", isIns ? `<div class="res">
       <img class="wide" src="${loc.thumb || ""}" alt="">
       <div class="info"><div class="n">${esc(loc.label)}</div><div class="sub">${esc(loc.asset)}</div></div>
@@ -482,6 +509,29 @@ function renderDetail() {
   $$("[data-unchar]", box).forEach(b => b.onclick = () => shotCall("remove-character", {target: b.dataset.unchar}));
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
   if ($("#dAddCharGo", box)) $("#dAddCharGo", box).onclick = () => shotCall("add-character", {character: $("#dAddChar", box).value});
+  // đồ vật trong bối cảnh: mọi thay đổi gửi cả danh sách, lưu + dựng lại ngay
+  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, items: p.items.map(x => x.kind)}));
+  const spSave = list => shotCall("edit", {scene_props: list});
+  $$("[data-unsp]", box).forEach(b => b.onclick = () => spSave(spList().filter((_, i) => i !== +b.dataset.unsp)));
+  $$("[data-unitem]", box).forEach(b => b.onclick = () => {
+    const [i, j] = b.dataset.unitem.split("|").map(Number), l = spList();
+    l[i].items.splice(j, 1);
+    spSave(l);
+  });
+  $$(".res[data-sp] select", box).forEach(x => x.onchange = () => {
+    const l = spList(), p = l[+x.closest(".res").dataset.sp];
+    if (x.dataset.spf === "slot") p.slot = x.value || null;
+    else if (x.value) p.items.push(x.value);
+    else return;
+    spSave(l);
+  });
+  if ($("#dSpGo", box)) $("#dSpGo", box).onclick = () => {
+    const kind = $("#dSpWhat", box).value, l = spList();
+    const g = (L.scene_props || []).find(p => p.id === kind)?.group;
+    const t = g === "item" ? l.find((p, i) => s.scene_props[i].table && p.items.length < 6) : null;
+    if (t) t.items.push(kind); else l.push({kind, items: [], slot: null});
+    spSave(l);
+  };
   if ($("#dPropGo", box)) {
     $("#dPropWho", box).value = (s.characters.find(c => !c.prop) || s.characters[0]).id;
     $("#dPropGo", box).onclick = () => shotCall("edit", {characters: {[$("#dPropWho", box).value]: {prop: $("#dPropWhat", box).value}}});
@@ -1162,6 +1212,12 @@ function aiDescFor(s, kind, target) {
            (s.text ? `, cảnh: ${s.text}` : "");
   }
   if (kind === "addchar") return s.text ? `(Tả nhân vật cần thêm: ai, trang phục, tuổi…) — xuất hiện trong cảnh: ${s.text}` : "";
+  if (kind === "sprop") {
+    const p = (s.scene_props || [])[+target];
+    return p ? `${p.label} — đồ vật đặt trong bối cảnh ${s.location.label}${s.text ? `, cảnh: ${s.text}` : ""}` : "";
+  }
+  if (kind === "addsprop") return `(Tả đồ vật cần có trong bối cảnh: bàn thờ, chum vại, giá binh khí, lư hương…) — bối cảnh: ${s.location.label}` +
+                                  (s.text ? `, cảnh: ${s.text}` : "");
   if (kind === "character") {
     const c = s.characters.find(x => x.id === target);
     return c ? `${[c.name, c.role, c.desc].filter(Boolean).join(" — ")} (${c.gender === "female" ? "nữ" : "nam"}, ${AGE_VI[c.age] || ""})` : "";
@@ -1184,6 +1240,8 @@ function aiTargets(s) {
   // đạo cụ đang cầm trong shot: tạo lại từng cái, cái khác giữ nguyên
   s.characters.forEach(c => t.push({v: `prop|${c.id}`, label: c.prop ? `Đạo cụ — ${c.prop_label || c.prop} (${c.name} cầm)`
                                                                       : `Đạo cụ — thêm cho ${c.name} (đang tay không)`}));
+  (s.scene_props || []).forEach(p => t.push({v: `sprop|${p.i}`, label: `Đồ trong cảnh — ${p.label}`}));
+  if (s.location.kind === "location") t.push({v: "addsprop|", label: "Đồ trong cảnh mới — Claude vẽ rồi đặt vào bối cảnh"});
   s.characters.forEach(c => t.push({v: `character|${c.id}`, label: `Nhân vật — ${c.name} (${c.label})`}));
   if (s.location.kind === "location") t.push({v: "addchar|", label: "Nhân vật mới — Claude vẽ rồi thêm vào shot"});
   if (s.location.kind === "location") t.push({v: "insert|", label: "Ảnh chèn — đổi cả shot thành ảnh chèn cận cảnh một vật"});
@@ -1228,7 +1286,8 @@ function aiTargetChanged() {
   const s = aiShotData();
   if (!s) return;
   const {kind, target} = aiSel();
-  $("#aiKind").value = kind === "all" ? "location" : kind === "addchar" ? "character" : kind;
+  $("#aiKind").value = kind === "all" ? "location" : kind === "addchar" ? "character"
+    : kind === "sprop" || kind === "addsprop" ? "prop" : kind;
   $("#aiDesc").value = kind === "all" ? "" : aiDescFor(s, kind, target);
   $("#aiDescWrap").hidden = kind === "all";
   aiAllDraw(s);
@@ -1266,7 +1325,8 @@ async function aiHistory() {
   if (!s) return;
   try { AI.hist = await api(P(`/shots/${s.id}/ai`)); } catch { AI.hist = {}; }
   const {kind, target} = aiSel();
-  const key = `${s.id}|${kind}|${kind === "character" || kind === "prop" ? aiBase(target) : ""}`;
+  const key = kind === "sprop" || kind === "addsprop" ? `${s.id}|sprop|${kind === "sprop" ? target : "+"}`
+    : `${s.id}|${kind}|${kind === "character" || kind === "prop" ? aiBase(target) : ""}`;
   const list = AI.hist[key] || [];
   const cur = aiCurrent(s, kind, target);
   $("#aiHist").innerHTML = !list.length ? "" : `<div class="ai-hist-h">Các phương án đã tạo cho shot này (${list.length}) — bấm để dùng lại:</div>
@@ -1276,7 +1336,9 @@ async function aiHistory() {
   $$("#aiHist .ai-hist-it").forEach(el => el.onclick = async () => {
     if (el.classList.contains("on") || aiRunning()) return;
     try {
-      apply(await api(P(`/shots/${s.id}/replace`), {kind, asset: el.dataset.id, target: target || null, scope: "shot", rerender: true}));
+      const sp = kind === "sprop" || kind === "addsprop";
+      apply(await api(P(`/shots/${s.id}/replace`), {kind: sp ? "sprop" : kind, asset: el.dataset.id,
+                                                     target: sp ? (kind === "sprop" ? target : "+") : target || null, scope: "shot", rerender: true}));
       startPoll();
       aiFillTargets(aiShotData(), `${kind}|${target}`);
       aiShow({state: "done", message: `Đã dùng lại phương án #${[...el.parentNode.children].indexOf(el) + 1}, đang dựng lại shot ${s.id}.`});
@@ -1289,6 +1351,8 @@ function aiCurrent(s, kind, target) {   // mã tài nguyên shot đang dùng cho
   const c = s.characters.find(x => x.id === target);
   if (kind === "character") return c?.asset || "";
   if (kind === "prop") return c?.prop || "";
+  if (kind === "sprop") return (s.scene_props || [])[+target]?.kind || "";
+  if (kind === "addsprop") return "";
   return s.location.kind === kind ? s.location.asset : "";
 }
 function aiResume() {   // đang có việc tạo chạy nền (mở lại hộp thoại / tải lại trang)
@@ -1338,7 +1402,9 @@ async function aiStart() {
       const s = aiShotData(), {kind, target} = aiSel();
       const current = aiCurrent(s, kind, target);
       j = kind === "addchar" ? await api(P(`/shots/${s.id}/ai`), {kind: "character", add: true, desc, feedback, era})
-                             : await api(P(`/shots/${s.id}/ai`), {kind, target, desc, feedback, era, current});
+        : kind === "sprop" || kind === "addsprop"
+          ? await api(P(`/shots/${s.id}/ai`), {kind: "prop", scene: kind === "sprop" ? target : "+", desc, feedback, era, current})
+          : await api(P(`/shots/${s.id}/ai`), {kind, target, desc, feedback, era, current});
     } else {
       j = await api("/api/ai-assets", {kind: $("#aiKind").value, era, desc, feedback, avoid: AI.tried,
                                         project: AI.from === "pick" ? S.proj : ""});

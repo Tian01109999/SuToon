@@ -261,6 +261,7 @@ def summary(name: str) -> dict:
             shots.append({"lines": [{"speaker": ln.speaker, "text": ln.text} for ln in sh.lines],
                           "sfx": list(sh.sfx), "music_mood": sh.music_mood, "ambience": sh.ambience,
                           "ambience_now": amb_now, "loc_id": sh.location,
+                          "scene_props": _scene_props_view(sh, plab),
                           "id": sh.id, "state": st, "framing": sh.framing, "camera": sh.camera, "text": text,
                           "speaker": sp.name if sp else ("Người kể" if text else ""), "location": loc, "characters": chars,
                           "overlays": [o.kind for o in sh.overlays if not (o.data or {}).get("off")],
@@ -351,6 +352,8 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
                     ln.speaker = new_id
             if sh.focus == old_id:
                 sh.focus = new_id
+    elif kind == "sprop":   # đồ vật đặt trong bối cảnh: target = số thứ tự trong shot, "+" = thêm mới
+        _put_scene_prop(sh, asset, target)
     elif kind == "prop":   # đạo cụ cầm tay của 1 nhân vật, chỉ trong shot này (đạo cụ khác giữ nguyên)
         if asset not in lib.prop_ids():
             raise ValueError(f"Kho không có đạo cụ '{asset}'")
@@ -370,6 +373,61 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
 
 
 _GENERIC_SLOTS = ("center", "left", "right", "far_left", "far_right")
+MAX_SCENE_PROPS = 8
+
+
+def _scene_props_view(sh, plab: dict) -> list[dict]:
+    """Đồ vật trong bối cảnh của shot cho UI: tên Việt + ảnh thu nhỏ (đồ vẽ sẵn: ảnh tạo theo yêu cầu)."""
+    from .render import furniture as F
+
+    def one(k: str) -> dict:
+        r = F.resolve(k) or k
+        if F.is_ai(r):
+            return {"kind": r, "label": plab.get(r, {}).get("label", r), "thumb": plab.get(r, {}).get("thumb")}
+        return {"kind": r, "label": F.NAMES_VI.get(r, r), "thumb": f"/api/scene-prop-thumb/{r}.png"}
+
+    return [{**one(p.kind), "i": i, "slot": p.slot, "table": F.is_table(F.resolve(p.kind) or ""),
+             "items": [one(x) for x in p.items]} for i, p in enumerate(sh.props)]
+
+
+def _clean_scene_prop(d: dict):
+    from .render import furniture as F
+    from .schema import ShotProp
+    kind = F.resolve(str(d.get("kind") or ""))
+    if kind is None:
+        raise ValueError(f"Không có đồ vật '{d.get('kind')}'")
+    items = []
+    if F.is_table(kind):
+        for x in d.get("items") or []:
+            k = F.resolve(str(x))
+            if k and not F.is_table(k) and (k not in F.FLOOR_ITEMS):
+                items.append(k)
+    slot = str(d.get("slot") or "") or None
+    return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot)
+
+
+def _set_scene_props(sh, lst: list) -> None:
+    """Thay cả danh sách đồ vật trong bối cảnh: [{kind, items?, slot?}] (tối đa 8)."""
+    if sh.location.startswith("insert:") and lst:
+        raise ValueError("Ảnh chèn không đặt được đồ vật trong cảnh")
+    if len(lst) > MAX_SCENE_PROPS:
+        raise ValueError(f"Mỗi shot tối đa {MAX_SCENE_PROPS} đồ vật trong cảnh")
+    sh.props = [_clean_scene_prop(d) for d in lst if isinstance(d, dict)]
+
+
+def _put_scene_prop(sh, asset: str, target: str | None) -> None:
+    """Đặt đồ vật (thường là đồ Claude vừa vẽ) vào bối cảnh: thay món thứ `target` hoặc thêm mới ("+" / rỗng)."""
+    if sh.location.startswith("insert:"):
+        raise ValueError("Ảnh chèn không đặt được đồ vật trong cảnh")
+    new = _clean_scene_prop({"kind": asset})
+    t = str(target or "+")
+    if t.isdigit() and int(t) < len(sh.props):
+        new.slot = sh.props[int(t)].slot
+        sh.props[int(t)] = new
+    else:
+        if len(sh.props) >= MAX_SCENE_PROPS:
+            raise ValueError(f"Mỗi shot tối đa {MAX_SCENE_PROPS} đồ vật trong cảnh")
+        sh.props.append(new)
 
 
 def add_character(name: str, sid: str, cid: str | None = None, asset: str | None = None,
@@ -485,6 +543,8 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
         sh.ambience = str(changes["ambience"] or "") or None
     if isinstance(changes.get("lines"), list):
         _set_lines(sb, sh, changes["lines"])
+    if isinstance(changes.get("scene_props"), list):
+        _set_scene_props(sh, changes["scene_props"])
     for cid, ch in (changes.get("characters") or {}).items():
         ci = next((c for c in sh.characters if c.id == cid), None)
         if ci is None:

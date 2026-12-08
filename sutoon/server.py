@@ -142,6 +142,7 @@ def files(name: str, path: str):
 
 @app.get("/api/library")
 def library():
+    from .render import furniture
     from .render.handheld import NAMES_VI
     from .schema import Expression
     import typing
@@ -153,7 +154,26 @@ def library():
             "props": [{"id": k, "label": v} for k, v in NAMES_VI.items() if k in (
                 "sword", "spear", "scroll", "fan", "flag", "torch_fire", "hot", "oil_lamp", "cane", "knife")]
                      + cat.get("props", []),
+            # đồ vật đặt trong bối cảnh: loại vẽ sẵn (bàn, chai, bát hương...) + đồ vật do Claude vẽ
+            "scene_props": [{**p, "thumb": f"/api/scene-prop-thumb/{p['id']}.png"} for p in furniture.catalog()]
+                           + [{**p, "group": "ai"} for p in cat.get("props", [])],
             "effects": list(SHOT_EFFECTS)}
+
+
+@app.get("/api/scene-prop-thumb/{kind}.png")
+def scene_prop_thumb(kind: str):
+    """Ảnh thu nhỏ đồ vật vẽ sẵn (tạo lần đầu, lưu ở cache/prop-thumbs)."""
+    from .paths import ROOT
+    from .render import furniture
+    from .render.skutil import save_png
+    k = furniture.resolve(kind)
+    if k is None or furniture.is_ai(k):
+        raise HTTPException(404, "Không có đồ vật này")
+    f = ROOT / "cache" / "prop-thumbs" / f"{k}.png"
+    if not f.exists():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        save_png(furniture.thumb(k), f)
+    return FileResponse(f)
 
 
 @app.get("/api/sample")
@@ -417,6 +437,8 @@ def _ai_hist(name: str) -> dict:
 
 
 def _ai_key(sid: str, kind: str, target: str) -> str:
+    if kind == "sprop":
+        return f"{sid}|sprop|{target or '+'}"
     return f"{sid}|{kind}|{(target or '').split('@')[0] if kind in ('character', 'prop') else ''}"
 
 
@@ -425,7 +447,8 @@ def shot_ai_history(name: str, sid: str):
     """Lịch sử tạo lại của 1 shot (để UI hiện các phương án cũ — vẫn nằm trong kho, bấm để dùng lại)."""
     cat = lib.catalog()
     thumbs = {(k, it["id"]): it for k, key in (("character", "characters"), ("location", "locations"),
-                                                ("insert", "inserts"), ("prop", "props")) for it in cat[key]}
+                                                ("insert", "inserts"), ("prop", "props"), ("sprop", "props"))
+              for it in cat[key]}
     out = {}
     for key, ids in _ai_hist(name).items():
         if not key.startswith(sid + "|"):
@@ -445,12 +468,19 @@ def shot_ai(name: str, sid: str, body: dict = Body(...)):
     from . import ai_assets
     kind, target = str(body.get("kind", "")), str(body.get("target") or "")
     add = bool(body.get("add")) and kind == "character"   # Claude vẽ nhân vật MỚI rồi thêm vào shot
+    # đồ vật đặt trong bối cảnh: scene = số thứ tự món cần vẽ lại, "+" = vẽ món mới rồi đặt vào cảnh
+    scene = str(body["scene"]) if kind == "prop" and body.get("scene") not in (None, "") else None
     if kind not in ai_assets.KINDS:
         raise HTTPException(400, "Loại tài nguyên không hợp lệ")
-    if kind in ("character", "prop") and not target and not add:
+    if kind in ("character", "prop") and not target and not add and scene is None:
         raise HTTPException(400, "Chưa chọn nhân vật cần tạo lại" if kind == "character" else "Chưa chọn người cầm đạo cụ")
-    key = f"{sid}|character|+" if add else _ai_key(sid, kind, target)
+    key = f"{sid}|character|+" if add else _ai_key(sid, "sprop", scene) if scene is not None else _ai_key(sid, kind, target)
     desc_in = str(body.get("desc", ""))[:2000]
+    desc_gen = desc_in
+    if scene is not None:
+        desc_gen = ("Đồ vật ĐẶT TRONG BỐI CẢNH (đứng trên sàn hoặc đặt trên bàn), KHÔNG phải đồ cầm tay: vẽ dựng thẳng, "
+                    "angle 0, grounded false; size = kích thước đồ vật so với người cao 1 (bàn thờ ~0.9, chum ~0.5, "
+                    "bát hương ~0.15). " + desc_in)
     current = str(body.get("current") or "")
     avoid = list(dict.fromkeys(_ai_hist(name).get(key, []) + ([current] if current else [])))
 
@@ -460,9 +490,11 @@ def shot_ai(name: str, sid: str, body: dict = Body(...)):
         P._write_json(_ai_hist_file(name), h)
         if add:
             P.add_character(name, sid, asset=res["id"], label=str(res.get("label") or ""), desc=desc_in)
+        elif scene is not None:
+            P.replace(name, sid, "sprop", res["id"], scene, "shot")
         else:
             P.replace(name, sid, kind, res["id"], target or None, "shot")
-        verb = "thêm" if add else "thay"
+        verb = "thêm" if add or scene == "+" else "thay"
         try:
             _start(name, [sid])
         except HTTPException as e:
@@ -470,7 +502,7 @@ def shot_ai(name: str, sid: str, body: dict = Body(...)):
         return f"đã {verb} vào shot {sid}, đang dựng lại"
 
     try:
-        return ai_assets.start(kind, desc_in, str(body.get("era", "")),
+        return ai_assets.start(kind, desc_gen, str(body.get("era", "")),
                                str(body.get("feedback", ""))[:1000], avoid, after=after,
                                meta={"project": name, "sid": sid, "key": key, "target": target})
     except Exception as e:  # noqa: BLE001
