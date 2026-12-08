@@ -1,0 +1,293 @@
+"""Dựng kho âm thanh: assets/sfx (hiệu ứng + không khí) và assets/music (nhạc nền theo tâm trạng).
+
+    runtime/python/python.exe -X utf8 tools/build_audio.py [--src <thư mục gói CC0 đã tải>]
+
+- Nguồn ngoài: chỉ các gói CC0 trên OpenGameArt (xem SOURCES, ghi lại vào assets/sfx/CREDITS.md).
+  Không có --src thì bỏ qua phần ngoài, chỉ dựng phần tự tổng hợp (sutoon/gen/hist_audio.py).
+- Mọi tệp: mono 48 kHz, chuẩn hoá (sfx theo đỉnh, không khí/nhạc theo RMS), mã hoá .ogg (vorbis).
+- Ghi catalog.json cho từng thư mục: app đọc catalog để biết nhãn, loại, tâm trạng, biến thể.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from sutoon.audio import audio_io  # noqa: E402
+from sutoon.gen import hist_audio as H  # noqa: E402
+from sutoon.paths import MUSIC, SFX  # noqa: E402
+
+SR = H.SR
+OGA = "https://opengameart.org/"
+SOURCES = {
+    "rpg": ("RPG Sound Pack — artisticdude", OGA + "content/rpg-sound-pack"),
+    "kenney": ("50 RPG sound effects — Kenney", OGA + "content/50-rpg-sound-effects"),
+    "sword": ("20 Sword Sound Effects (Attacks and Clashes) — StarNinjas", OGA + "node/122900"),
+    "combat": ("150 Combat Sound Effects — untamedpixels", OGA + "node/195932"),
+    "park": ("Park ambiences", OGA + "content/park-ambiences"),
+    "crowd": ("Crowd Shouting/Speaking Ambience", OGA + "content/crowd-shoutingspeaking-ambience"),
+    "fire": ("Fire Crackling", OGA + "content/fire-crackling"),
+    "rain": ("rain and thunders", OGA + "content/rain-and-thunders"),
+    "waves": ("Sea and river wave sounds", OGA + "node/92680"),
+    "horde": ("Horde War Drums loop — William Hector", OGA + "node/176112"),
+    "massive": ("Massive Battle", OGA + "node/158915"),
+    "asian1": ("Asianoriental1", OGA + "content/asianoriental1"),
+    "asian2": ("Asianoriental2", OGA + "content/asianoriental2"),
+    "oriental": ("Oriental — Shadowfire452", OGA + "node/15485"),
+    "manganda": ("March of Manganda", OGA + "content/march-of-manganda"),
+    "horns": ("War Horns", OGA + "node/153572"),
+    "battlefield": ("The Battlefield", OGA + "node/150479"),
+    "synth": ("SửToon — tự tổng hợp (sutoon/gen/hist_audio.py)", ""),
+}
+
+RPG = "ex/rpg_sound_pack/RPG Sound Pack/"
+KEN = "ex/RPGsounds_Kenney/OGG/"
+SW = "ex/sword_-_starninjas_1/sword - StarNinjas/sword.{}.ogg"
+CL = "ex/sword_clash_-_starninjas_0/sword_clash.{}.ogg"
+CMB = "ex/150gameeffectsounds/"
+
+
+class Src:
+    def __init__(self, root: Path | None) -> None:
+        self.root = root
+        self.used: set[str] = set()
+
+    def ok(self) -> bool:
+        return bool(self.root and self.root.is_dir())
+
+    def load(self, rel: str, key: str, start: float = 0.0, dur: float | None = None) -> np.ndarray:
+        assert self.root
+        x = audio_io.decode(self.root / rel, sr=SR, channels=1)[:, 0].astype(np.float64)
+        a = int(start * SR)
+        x = x[a: a + int(dur * SR)] if dur else x[a:]
+        self.used.add(key)
+        return x
+
+
+def trim(x: np.ndarray, thr: float = 0.004, pad: float = 0.01) -> np.ndarray:
+    """Cắt khoảng lặng đầu/cuối."""
+    idx = np.nonzero(np.abs(x) > thr * max(np.max(np.abs(x)), 1e-9) * 10)[0]
+    if not len(idx):
+        return x
+    a, b = max(0, idx[0] - int(pad * SR)), min(len(x), idx[-1] + int(pad * 4 * SR))
+    return x[a:b]
+
+
+def rms_db(x: np.ndarray) -> float:
+    return 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-12)
+
+
+def to_rms(x: np.ndarray, db: float, peak: float = 0.95) -> np.ndarray:
+    y = x * 10 ** ((db - rms_db(x)) / 20)
+    m = np.max(np.abs(y))
+    if m > peak:   # giới hạn mềm: nén đỉnh thay vì hạ cả bài
+        y = np.tanh(y / peak * 1.2) * peak / np.tanh(1.2)
+    return y
+
+
+def save(dst: Path, x: np.ndarray) -> float:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as td:
+        w = audio_io.write_wav(Path(td) / "a.wav", np.asarray(x, dtype=np.float32))
+        tmp = dst.with_name(dst.stem + ".part.ogg")
+        audio_io.run_ffmpeg(["-i", str(w), "-c:a", "libvorbis", "-q:a", "4", str(tmp)])
+        tmp.replace(dst)
+    return round(len(x) / SR, 2)
+
+
+# ------------------------------------------------------------------ hiệu ứng (sfx) + không khí (ambience)
+def build_sfx(src: Src, rng: np.random.Generator) -> dict:
+    cat: dict[str, dict] = {}
+
+    def add(sid: str, label: str, kind: str, tags: list[str], variants: list[np.ndarray], source: str,
+            level: float | None = None) -> None:
+        files, dur = [], 0.0
+        for i, v in enumerate(variants):
+            v = v if kind == "ambience" else H.fades(trim(v), 0.002, 0.04)
+            if level is not None:
+                v = to_rms(v, level)
+            else:   # hiệu ứng: theo đỉnh, nhưng âm dày (tù và, quân hô, trống hồi) không to hơn -21 dB RMS
+                v = H.norm(v, 0.89)
+                if rms_db(v) > -21.0:
+                    v = v * 10 ** ((-21.0 - rms_db(v)) / 20)
+            name = f"{sid}.ogg" if len(variants) == 1 else f"{sid}_{i + 1}.ogg"
+            dur = max(dur, save(SFX / name, v))
+            files.append(name)
+        cat[sid] = {"label": label, "kind": kind, "tags": tags, "files": files, "dur": dur,
+                    "source": source, "license": "CC0"}
+        print(f"  {sid:16} {kind:8} {len(files)} tệp  {dur:5.1f}s  {label}")
+
+    # --- tự tổng hợp
+    add("trong_tran", "Trống trận (một hồi)", "sfx", ["chiến trận", "trống"], [H.war_drums(rng, 6.0)], "synth")
+    add("trong_doi", "Trống dồn (hồi trống thúc)", "sfx", ["chiến trận", "trống", "lệnh"], [H.drum_roll(rng)], "synth")
+    add("trong_danh", "Một tiếng trống lớn", "sfx", ["trống", "nhấn"], [H.drum_hit(rng, 60, 1.3) for _ in range(2)],
+        "synth")
+    add("cong_chieng", "Cồng chiêng", "sfx", ["triều đình", "lễ", "báo hiệu"], [H.gong(rng, 170), H.gong(rng, 150)],
+        "synth")
+    add("chuong_chua", "Chuông chùa", "sfx", ["chùa", "tâm linh", "đêm"], [H.temple_bell(rng, 110)], "synth")
+    add("mo_go", "Mõ gỗ", "sfx", ["chùa", "tụng kinh", "báo canh"], [H.wood_block_seq(rng)], "synth")
+    add("ngua_phi", "Vó ngựa phi", "sfx", ["ngựa", "kỵ binh", "đường"], [H.hoofbeats(rng, 4.0), H.hoofbeats(rng, 4.5)],
+        "synth")
+    add("ngua_di", "Ngựa đi nước kiệu", "sfx", ["ngựa"], [H.hoofbeats(rng, 4.0, gallop=False)], "synth")
+    add("ten_bay", "Tên bay cắm phập", "sfx", ["cung tên", "chiến trận"], [H.arrow(rng) for _ in range(3)], "synth")
+    add("mua_ten", "Mưa tên", "sfx", ["cung tên", "chiến trận"], [H.arrow_volley(rng)], "synth")
+    add("sam_set", "Sấm sét", "sfx", ["mưa", "bão", "điềm"], [H.thunder(rng), H.thunder(rng)], "synth")
+    add("tu_va", "Tù và", "sfx", ["chiến trận", "hiệu lệnh"], [H.horn(rng, 98, 3.6), H.horn(rng, 87, 4.2)], "synth")
+
+    if src.ok():
+        L = src.load
+        add("kiem_rut", "Rút kiếm", "sfx", ["kiếm", "vũ khí"],
+            [L(RPG + f"battle/sword-unsheathe{s}.wav", "rpg") for s in ("", "2", "3", "4", "5")], "rpg")
+        add("kiem_vung", "Vung kiếm (vút gió)", "sfx", ["kiếm", "đánh nhau"],
+            [L(SW.format(i), "sword") for i in (1, 2, 3, 4, 5)] + [L(RPG + f"battle/{f}.wav", "rpg")
+                                                                     for f in ("swing", "swing2", "swing3")], "sword")
+        add("kiem_cham", "Kiếm chạm kiếm", "sfx", ["kiếm", "đánh nhau", "chiến trận"],
+            [L(CL.format(i), "sword") for i in range(1, 11)], "sword")
+        add("chem_trung", "Chém trúng", "sfx", ["kiếm", "đánh nhau"],
+            [L(KEN + "knifeSlice.ogg", "kenney"), L(KEN + "knifeSlice2.ogg", "kenney"), L(KEN + "chop.ogg", "kenney")],
+            "kenney")
+        hv = sorted((src.root / CMB / "01_combat_melee").glob("impact_punch_heavy_*.wav"))
+        add("danh_trung", "Đấm / đánh trúng", "sfx", ["đánh nhau"],
+            [L(str(p.relative_to(src.root)), "combat") for p in hv[:4]], "combat")
+        add("ao_soat", "Sột soạt áo vải", "sfx", ["chuyển động", "áo"],
+            [L(KEN + f"cloth{i}.ogg", "kenney") for i in (1, 2, 3, 4)] + [L(RPG + "inventory/cloth.wav", "rpg")],
+            "kenney")
+        add("giap_sat", "Giáp trụ va lách cách", "sfx", ["quân lính", "giáp"],
+            [L(RPG + f"inventory/{f}.wav", "rpg") for f in ("chainmail1", "chainmail2", "armor-light")], "rpg")
+        add("kim_loai", "Kim khí ngân", "sfx", ["kim loại", "vũ khí"],
+            [L(RPG + "inventory/metal-ringing.wav", "rpg")], "rpg")
+        steps = np.zeros(int(4.2 * SR))
+        for k in range(8):
+            H.place(steps, trim(L(KEN + f"footstep0{k}.ogg", "kenney")), 0.05 + k * 0.5, 0.8 + 0.2 * (k % 2))
+        add("buoc_chan", "Bước chân", "sfx", ["đi bộ"], [steps], "kenney")
+        add("cua_mo", "Cửa gỗ mở", "sfx", ["nhà", "cửa"],
+            [L(KEN + "doorOpen_1.ogg", "kenney"), L(KEN + "doorOpen_2.ogg", "kenney"), L(RPG + "world/door.wav", "rpg")],
+            "kenney")
+        add("cua_dong", "Cửa gỗ đóng", "sfx", ["nhà", "cửa"],
+            [L(KEN + f"doorClose_{i}.ogg", "kenney") for i in (1, 2, 3)], "kenney")
+        add("go_cot_ket", "Gỗ cót két", "sfx", ["nhà", "thuyền"],
+            [L(KEN + f"creak{i}.ogg", "kenney") for i in (1, 2, 3)], "kenney")
+        bl = sorted((src.root / CMB / "03_explosions_destruction").glob("BlastImpact_*.wav"))
+        add("no_lon", "Tiếng nổ (hoả pháo)", "sfx", ["chiến trận", "nổ"],
+            [L(str(p.relative_to(src.root)), "combat") for p in bl[:3]], "combat")
+        add("quan_ho", "Quân sĩ hô vang", "sfx", ["chiến trận", "đám đông"],
+            [H.fades(L("raw/crowd_shouting.ogg", "crowd", s, 4.5), 0.25, 1.0) for s in (2.0, 12.0, 20.0)], "crowd")
+
+    # --- không khí (lặp liền mạch, nhỏ hơn sfx)
+    amb_db = -27.0
+    add("phong_kin", "Trong điện / trong nhà (yên tĩnh)", "ambience", ["trong nhà", "cung điện"],
+        [H.room_tone(rng, 40)], "synth", -38.0)
+    if src.ok():
+        L = src.load
+        add("song_nuoc", "Sông nước, sóng vỗ", "ambience", ["sông", "biển", "bến", "thuyền"],
+            [H.loop_seamless(L("raw/VistulaShort.mp3", "waves", 40, 48), 45)], "waves", amb_db)
+        add("suoi_chay", "Dòng nước chảy", "ambience", ["suối", "sông nhỏ"],
+            [H.loop_seamless(L("raw/park_ambience_river.wav", "park", 60, 50), 45)], "park", amb_db)
+        add("gio_dong", "Gió đồng", "ambience", ["ngoài trời", "núi", "đồng", "đêm"],
+            [H.loop_seamless(L("raw/park_ambience_wind.wav", "park", 30, 50), 45)], "park", amb_db - 2)
+        add("chim_lang", "Làng quê, chim hót", "ambience", ["làng", "rừng", "vườn", "ban ngày"],
+            [H.loop_seamless(L("raw/park_ambience_birds.wav", "park", 60, 50), 45)], "park", amb_db - 1)
+        add("mua_dem", "Mưa đêm", "ambience", ["mưa", "đêm", "bão"],
+            [H.loop_seamless(L("raw/Dark_Rainy_Night(ambience).ogg", "rain", 30, 50), 45)], "rain", amb_db + 1)
+        fire = L("raw/fire-1.wav", "fire")
+        fire = np.concatenate([fire[::1], fire[::-1], fire, fire[::-1]] * 3)   # ghép xuôi/ngược cho đỡ lặp
+        add("lua_trai", "Lửa trại lách tách", "ambience", ["lửa", "doanh trại", "đêm"],
+            [H.loop_seamless(fire, 20, 1.0)], "fire", amb_db)
+        crowd = H.loop_seamless(L("raw/crowd_shouting.ogg", "crowd"), 24, 2.5)
+        bed = np.tile(crowd, 2)
+        for t in np.arange(0.5, 47, 2.7):   # tiếng binh khí xa xa + trống
+            H.place(bed, H.drum_hit(rng, 58, 0.8), t, 0.25 * crowd.std() / 0.1)
+        add("chien_truong", "Chiến trường (quân reo, trống)", "ambience", ["chiến trận", "đám đông"],
+            [H.loop_seamless(bed, 45, 2.0)], "crowd", amb_db + 3)
+    return cat
+
+
+# ------------------------------------------------------------------ nhạc nền
+MOODS = {
+    "hung_trang": "Hùng tráng / xung trận",
+    "cang_thang": "Căng thẳng / hồi hộp",
+    "thanh_binh": "Thanh bình / đồng quê",
+    "bi_thuong": "Bi thương / tiếc thương",
+    "trang_nghiem": "Trang nghiêm / triều đình",
+    "huyen_bi": "Huyền bí / u hoài",
+}
+
+
+def build_music(src: Src) -> dict:
+    tracks: dict[str, dict] = {}
+    lv = -21.0
+
+    def add(tid: str, mood: str, label: str, x: np.ndarray, source: str) -> None:
+        x = H.fades(to_rms(x, lv), 0.01, 0.05)
+        dur = save(MUSIC / f"{tid}.ogg", x)
+        tracks[tid] = {"label": label, "mood": mood, "file": f"{tid}.ogg", "dur": dur, "source": source,
+                       "license": "CC0"}
+        print(f"  {tid:22} {mood:12} {dur:6.1f}s  {label}")
+
+    for mood, seeds in (("thanh_binh", (11, 12)), ("bi_thuong", (21, 22)), ("trang_nghiem", (31,)),
+                        ("cang_thang", (41,)), ("hung_trang", (51,))):
+        for i, s in enumerate(seeds):
+            add(f"st_{mood}_{i + 1}", mood, f"{MOODS[mood].split(' /')[0]} — ngũ cung {i + 1}", H.piece(mood, s),
+                "synth")
+    if src.ok():
+        L = src.load
+        add("march_of_manganda", "hung_trang", "March of Manganda", L("raw/march_of_manganda.mp3", "manganda"),
+            "manganda")
+        add("massive_battle", "hung_trang", "Massive Battle", L("raw/massive_hunt.mp3", "massive"), "massive")
+        add("the_battlefield", "hung_trang", "The Battlefield", L("raw/the_battlefield.wav", "battlefield"),
+            "battlefield")
+        add("war_horns", "cang_thang", "War Horns", L("raw/war_horns.wav", "horns"), "horns")
+        add("horde_war_drums", "cang_thang", "Horde War Drums",
+            np.tile(L("raw/horde_war_drums_by_william_hector.wav", "horde"), 3), "horde")
+        add("asianoriental1", "thanh_binh", "Asianoriental 1", L("raw/asianoriental1.ogg", "asian1"), "asian1")
+        add("oriental", "thanh_binh", "Oriental", L("raw/Oriental.mp3", "oriental"), "oriental")
+        add("asianoriental2", "huyen_bi", "Asianoriental 2", L("raw/asianoriental2.ogg", "asian2"), "asian2")
+    return {"moods": MOODS, "tracks": tracks}
+
+
+def credits(used: set[str]) -> str:
+    rows = ["# Nguồn âm thanh", "",
+            "Mọi tệp trong `assets/sfx` và `assets/music` là **CC0 (public domain)** hoặc do SửToon tự tổng hợp",
+            "bằng mã (`sutoon/gen/hist_audio.py`). Không cần ghi công, nhưng chúng tôi vẫn ghi lại để cảm ơn tác giả.", "",
+            "| Gói | Trang gốc | Giấy phép |", "|---|---|---|"]
+    for k in sorted(used | {"synth"}):
+        name, url = SOURCES[k]
+        rows.append(f"| {name} | {url or '—'} | {'CC0' if k != 'synth' else 'Mã nguồn SửToon'} |")
+    return "\n".join(rows) + "\n"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", type=Path, default=None, help="thư mục chứa raw/ và ex/ (gói CC0 đã tải và giải nén)")
+    a = ap.parse_args()
+    src = Src(a.src)
+    if not src.ok():
+        print("Không có --src: chỉ dựng phần tự tổng hợp.")
+    for d in (SFX, MUSIC):
+        d.mkdir(parents=True, exist_ok=True)
+        for f in d.glob("*.ogg"):
+            f.unlink()
+    rng = np.random.default_rng(2024)
+    print("Hiệu ứng + không khí:")
+    sfx = build_sfx(src, rng)
+    print("Nhạc nền:")
+    music = build_music(src)
+    used = src.used | {v["source"] for v in sfx.values()} | {v["source"] for v in music["tracks"].values()}
+    (SFX / "catalog.json").write_text(json.dumps(sfx, ensure_ascii=False, indent=1), encoding="utf-8")
+    (MUSIC / "catalog.json").write_text(json.dumps(music, ensure_ascii=False, indent=1), encoding="utf-8")
+    cr = credits(used)
+    (SFX / "CREDITS.md").write_text(cr, encoding="utf-8")
+    (MUSIC / "CREDITS.md").write_text(cr, encoding="utf-8")
+    size = sum(f.stat().st_size for d in (SFX, MUSIC) for f in d.glob("*.ogg"))
+    print(f"Xong: {len(sfx)} âm, {len(music['tracks'])} bản nhạc, {size / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

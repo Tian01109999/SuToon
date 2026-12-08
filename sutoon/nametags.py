@@ -77,6 +77,92 @@ def role_line(desc: str | None, name: str, limit: int = 32) -> str | None:
     return d[:1].upper() + d[1:]
 
 
+CARD_KINDS = ("chapter_card", "location_card", "nametag")
+
+
+def is_auto(o) -> bool:
+    """Thẻ do máy đặt (được tính lại). Thẻ người dùng sửa / thêm có data.manual, thẻ đã ẩn có data.off."""
+    d = o.data or {}
+    if d.get("manual") or d.get("off"):
+        return False
+    if o.kind == "nametag":
+        return bool(d.get("auto"))
+    return o.kind == "location_card"   # thẻ địa điểm cũ (chưa đánh dấu) coi như tự động
+
+
+def location_cards(sb: Storyboard) -> None:
+    """Thẻ tên địa điểm tự động: chỉ ở lần ĐẦU mỗi nơi xuất hiện (theo tên cảnh), không lặp mỗi lần cắt qua lại.
+    Nơi nào người dùng đã tự đặt hoặc đã ẩn thẻ thì máy không đặt nữa."""
+    from .asset_match import low
+    for sh in sb.shots:
+        sh.overlays = [o for o in sh.overlays if not (o.kind == "location_card" and is_auto(o))]
+    seen: set[str] = set()
+    for sh in sb.shots:
+        for o in sh.overlays:
+            if o.kind == "location_card":
+                ld = sb.location(sh.location) if not sh.location.startswith("insert:") else None
+                seen.add(low((o.data or {}).get("place") or (ld.name if ld else o.title)))
+    from .schema import Overlay as _O
+    tod = {"night": "Đêm", "dusk": "Hoàng hôn", "fog": "Sương sớm"}
+    for sh in sb.shots:
+        if sh.location.startswith("insert:"):
+            continue
+        ld = sb.location(sh.location)
+        if ld is None or low(ld.name) in seen:
+            continue
+        seen.add(low(ld.name))
+        sh.overlays.append(_O(kind="location_card", title=ld.name, subtitle=tod.get(ld.time_of_day), data={"auto": True}))
+
+
+def set_cards(sb: Storyboard, sid: str, items: list[dict]) -> None:
+    """Thay thẻ của một shot theo danh sách từ giao diện: [{kind, title, subtitle, character_id, auto, off}].
+    Thẻ tự động chưa sửa (auto, không off) bỏ qua -> máy tự đặt lại; còn lại lưu thành thẻ tay hoặc dấu ẩn."""
+    from .schema import Overlay as _O
+    sh = next(s for s in sb.shots if s.id == sid)
+    ids = {c.id for c in sh.characters}
+    ld = sb.location(sh.location) if not sh.location.startswith("insert:") else None
+    keep = [o for o in sh.overlays if o.kind not in CARD_KINDS]
+    for it in items[:8]:
+        kind = it.get("kind")
+        if kind not in CARD_KINDS:
+            continue
+        off = bool(it.get("off"))
+        if it.get("auto") and not off:
+            continue
+        title = str(it.get("title") or "").strip()[:200]
+        sub = str(it.get("subtitle") or "").strip()[:80] or None
+        cid = it.get("character_id") if kind == "nametag" else None
+        if kind == "nametag" and cid not in ids:
+            continue
+        heading = it.get("heading")
+        if not title and not off:
+            if kind == "chapter_card":       # thẻ chỉ có dòng lớn (tiêu đề trống) vẫn là thẻ hợp lệ
+                if not str(heading if heading is not None else sb.title or "").strip():
+                    continue
+            elif kind != "nametag":
+                continue
+            cd = sb.character(cid)
+            title = display_name(cd.name) if cd else ""
+        data = {"off": True} if off else {"manual": True}
+        if kind == "chapter_card":   # dòng lớn (mặc định = tên phim; "" = bỏ) + kiểu thẻ
+            if it.get("heading") is not None:
+                data["heading"] = str(it.get("heading")).strip()[:120]
+            if it.get("style") == "text_on_black":
+                data["style"] = "text_on_black"
+        if kind == "location_card" and ld:
+            data["place"] = ld.name
+        keep.append(_O(kind=kind, title=title or ("" if kind == "chapter_card" else "-"), subtitle=sub,
+                       character_id=cid, data=data))
+    sh.overlays = keep
+
+
+def reset_cards(sb: Storyboard, sid: str) -> None:
+    """Bỏ mọi chỉnh tay của thẻ trong shot (thẻ tay, dấu ẩn) -> máy tự đặt lại."""
+    sh = next(s for s in sb.shots if s.id == sid)
+    sh.overlays = [o for o in sh.overlays
+                   if not (o.kind in ("location_card", "nametag") and ((o.data or {}).get("manual") or (o.data or {}).get("off")))]
+
+
 def refresh(sb: Storyboard) -> None:
     for sh in sb.shots:
         sh.overlays = [o for o in sh.overlays if not (o.kind == "nametag" and (o.data or {}).get("auto"))]

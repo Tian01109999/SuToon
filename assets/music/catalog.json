@@ -1,0 +1,132 @@
+{
+ "moods": {
+  "hung_trang": "Hùng tráng / xung trận",
+  "cang_thang": "Căng thẳng / hồi hộp",
+  "thanh_binh": "Thanh bình / đồng quê",
+  "bi_thuong": "Bi thương / tiếc thương",
+  "trang_nghiem": "Trang nghiêm / triều đình",
+  "huyen_bi": "Huyền bí / u hoài"
+ },
+ "tracks": {
+  "st_thanh_binh_1": {
+   "label": "Thanh bình — ngũ cung 1",
+   "mood": "thanh_binh",
+   "file": "st_thanh_binh_1.ogg",
+   "dur": 53.68,
+   "source": "synth",
+   "license": "CC0"
+  },
+  "st_thanh_binh_2": {
+   "label": "Thanh bình — ngũ cung 2",
+   "mood": "thanh_binh",
+   "file": "st_thanh_binh_2.ogg",
+   "dur": 53.68,
+   "source": "synth",
+   "license": "CC0"
+  },
+  "st_bi_thuong_1": {
+   "label": "Bi thương — ngũ cung 1",
+   "mood": "bi_thuong",
+   "file": "st_bi_thuong_1.ogg",
+   "dur": 53.79,
+   "source": "synth",
+   "license": "CC0"
+  },
+  "st_bi_thuong_2": {
+   "label": "Bi thương — ngũ cung 2",
+   "mood": "bi_thuong",
+   "file": "st_bi_thuong_2.ogg",
+   "dur": 53.79,
+   "source": "synth",
+   "license": "CC0"
+  },
+  "st_trang_nghiem_1": {
+   "label": "Trang nghiêm — ngũ cung 1",
+   "mood": "trang_nghiem",
+   "file": "st_trang_nghiem_1.ogg",
+   "dur": 53.33,
+   "source": "synth",
+   "license": "CC0"
+  },
+  "st_cang_thang_1": {
+   "label": "Căng thẳng — ngũ cung 1",
+   "mood": "cang_thang",
+   "file": "st_cang_thang_1.ogg",
+   "dur": 54.29,
+   "source": "synth",
+   "license": "CC0"
+  },
+  "st_hung_trang_1": {
+   "label": "Hùng tráng — ngũ cung 1",
+   "mood": "hung_trang",
+   "file": "st_hung_trang_1.ogg",
+   "dur": 55.38,
+   "source": "synth",
+   "license": "CC0"
+  },
+  "march_of_manganda": {
+   "label": "March of Manganda",
+   "mood": "hung_trang",
+   "file": "march_of_manganda.ogg",
+   "dur": 33.05,
+   "source": "manganda",
+   "license": "CC0"
+  },
+  "massive_battle": {
+   "label": "Massive Battle",
+   "mood": "hung_trang",
+   "file": "massive_battle.ogg",
+   "dur": 31.49,
+   "source": "massive",
+   "license": "CC0"
+  },
+  "the_battlefield": {
+   "label": "The Battlefield",
+   "mood": "hung_trang",
+   "file": "the_battlefield.ogg",
+   "dur": 112.0,
+   "source": "battlefield",
+   "license": "CC0"
+  },
+  "war_horns": {
+   "label": "War Horns",
+   "mood": "cang_thang",
+   "file": "war_horns.ogg",
+   "dur": 49.0,
+   "source": "horns",
+   "license": "CC0"
+  },
+  "horde_war_drums": {
+   "label": "Horde War Drums",
+   "mood": "cang_thang",
+   "file": "horde_war_drums.ogg",
+   "dur": 44.31,
+   "source": "horde",
+   "license": "CC0"
+  },
+  "asianoriental1": {
+   "label": "Asianoriental 1",
+   "mood": "thanh_binh",
+   "file": "asianoriental1.ogg",
+   "dur": 103.37,
+   "source": "asian1",
+   "license": "CC0"
+  },
+  "oriental": {
+   "label": "Oriental",
+   "mood": "thanh_binh",
+   "file": "oriental.ogg",
+   "dur": 22.5,
+   "source": "oriental",
+   "license": "CC0"
+  },
+  "asianoriental2": {
+   "label": "Asianoriental 2",
+   "mood": "huyen_bi",
+   "file": "asianoriental2.ogg",
+   "dur": 192.48,
+   "source": "asian2",
+   "license": "CC0"
+  }
+ }
+}

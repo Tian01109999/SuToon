@@ -57,6 +57,9 @@ def collect(exe: Path) -> list[tuple[Path, str]]:
             rel = path.relative_to(ROOT).as_posix()
             if "__pycache__" in rel or path.suffix in (".pyc", ".pyo", ".updating", ".old"):
                 continue
+            if tree == "assets" and any(part.startswith("ai_") for part in path.relative_to(ROOT / tree).parts):
+                continue   # tài nguyên ChatGPT tạo trên máy người dùng: không đóng gói
+
             if path.name.lower() in SECRETS:
                 raise RuntimeError(f"Dữ liệu riêng tư trong gói: {rel}")
             files.append((path, rel))

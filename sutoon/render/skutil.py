@@ -299,6 +299,59 @@ def _join(units: list[str], text: str) -> str:
     return lang.join_units(units, text)
 
 
+# ---------------------------------------------------------------- chỗ ngắt dòng hợp lý (tiếng Việt)
+_PUNCT = (",", ".", "…", "!", "?", ":", ";", "—", "–", ")", "\"", "”", "»")
+# từ mở đầu vế/câu: ngắt TRƯỚC chúng là tự nhiên
+_LEAD = {"và", "nhưng", "mà", "thì", "rồi", "khi", "vì", "nên", "để", "còn", "song", "hay", "hoặc", "nếu",
+         "dù", "tuy", "bởi", "cho", "nhưng", "lúc", "sau", "trước", "từ", "tại", "ở", "với", "cùng", "theo"}
+# từ cần vế sau đi liền: ngắt SAU chúng là gãy câu
+_GLUE = {"của", "các", "những", "một", "mọi", "mấy", "với", "cho", "là", "và", "mà", "thì", "đã", "đang",
+         "sẽ", "không", "chẳng", "chưa", "rất", "bị", "được", "phải", "vào", "ra", "lên", "xuống", "tới", "đến",
+         "ở", "tại", "từ", "về", "theo", "cùng", "nhà", "người", "con", "cái", "chiếc", "ngôi", "vị", "đức",
+         "vua", "chúa", "ông", "bà", "quan", "tướng", "quận", "sông", "núi", "thành", "làng", "phủ", "chùa",
+         "đền", "điện", "cung", "cửa", "bến", "họ", "thái", "hoàng", "nhà", "đất", "xứ", "trấn", "đồn"}
+
+
+# từ bám vào từ đứng trước (bổ ngữ hướng/kết quả, trợ từ): ngắt TRƯỚC chúng là gãy cụm động từ
+_TAIL = {"lại", "ra", "đi", "lên", "xuống", "vào", "về", "đến", "tới", "xong", "hết", "nữa", "được", "mất",
+         "rồi", "thôi", "chứ", "nhé", "ạ", "à", "ư", "sao", "đâu", "này", "kia", "ấy", "đó", "nọ"}
+
+
+def _word(w: str) -> str:
+    return w.strip("\"“”'‘’()[]«»").rstrip(",.…!?:;—–").lower()
+
+
+def _cap(w: str) -> bool:
+    w = w.lstrip("\"“'‘([«")
+    return bool(w) and w[0].isupper()
+
+
+def break_cost(words: list[str], j: int, caps: bool = True) -> float:
+    """Phạt khi ngắt dòng giữa words[j-1] và words[j] (0 = chỗ ngắt đẹp). Giữ nguyên tên riêng (các tiếng viết
+    hoa liền nhau, vd "Lê Trang Tôn", "sông Tất Mã"), không ngắt sau giới từ/danh xưng; ưu tiên ngắt ở dấu câu
+    và trước liên từ. caps=False khi cả chuỗi viết HOA (không dùng được dấu hiệu tên riêng)."""
+    if j <= 0 or j >= len(words):
+        return 0.0
+    a, b = words[j - 1], words[j]
+    if a.endswith(_PUNCT):
+        return 0.0
+    cost = 6.0
+    wa, wb = _word(a), _word(b)
+    if caps and _cap(b):
+        cost += 200.0 if _cap(a) else 60.0        # cắt ngang tên riêng / tách danh xưng khỏi tên
+    if wa in _GLUE:
+        cost += 25.0
+    if wb in _TAIL and not _cap(b):
+        cost += 20.0
+    elif wb in _LEAD:
+        cost -= 4.0
+    return cost
+
+
+def has_lower(text: str) -> bool:
+    return any(ch.islower() for ch in text)
+
+
 def wrap_text(text: str, f: skia.Font, max_w: float, max_lines: int | None = None) -> list[str]:
     words, src = _wrap_units(text)
     lines: list[list[str]] = []
@@ -327,11 +380,14 @@ def balanced_wrap(text: str, f: skia.Font, max_w: float) -> list[str]:
     if measure(f, whole) <= max_w:
         return [whole]
     best, best_score = None, 1e18
+    viet = not _has_thai(src)
+    caps = has_lower(src)
     for i in range(1, len(words)):
         a, b = _join(words[:i], src), _join(words[i:], src)
         wa, wb = measure(f, a), measure(f, b)
         over = max(0.0, wa - max_w) + max(0.0, wb - max_w)
-        score = over * 1000 + abs(wa - wb)
+        # lệch độ dài 2 dòng tính theo px; chỗ ngắt xấu (cắt tên, sau giới từ) quy ra px theo cỡ chữ
+        score = over * 1000 + abs(wa - wb) + (break_cost(words, i, caps) * f.getSize() * 0.12 if viet else 0)
         if score < best_score:
             best, best_score = [a, b], score
     return best or [whole]

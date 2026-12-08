@@ -9,10 +9,13 @@ của nhân vật, gồm cả lật trái/phải), tỉ lệ theo chiều cao pu
 """
 from __future__ import annotations
 
+import json
 import math
+from functools import lru_cache
 
 import skia
 
+from ..paths import PROPS
 from .skutil import color, fill, rrect
 
 HELD = ("flashlight", "oil_lamp", "phone", "cane", "knife", "cigarette",
@@ -41,8 +44,49 @@ def resolve(name: str | None) -> str | None:
     if not name:
         return None
     n = str(name).strip().lower().replace(" ", "_").replace("-", "_")
+    if n.startswith("ai_"):              # đạo cụ do Claude thiết kế (assets/props)
+        return n if (PROPS / f"{n}.json").exists() else None
     n = ALIASES.get(n, n)
     return n if n in HELD else None
+
+
+def ai_prop(aid: str):
+    """(ảnh, meta) của đạo cụ AI; đọc lại khi tệp đổi."""
+    f = PROPS / f"{aid}.json"
+    try:
+        return _ai_prop(aid, f.stat().st_mtime)
+    except OSError:
+        return None
+
+
+@lru_cache(maxsize=32)
+def _ai_prop(aid: str, _mt: float):
+    meta = json.loads((PROPS / f"{aid}.json").read_text(encoding="utf-8"))
+    img = skia.Image.open(str(PROPS / meta.get("image", f"{aid}.png")))
+    return img, meta
+
+
+def draw_ai_prop(c, aid: str, x: float, y: float, H: float, floor_y: float) -> None:
+    """Đạo cụ AI: hộp vuông `size` x chiều cao người, điểm cầm (grip) đặt đúng tay; chống đất thì kéo cho chạm sàn."""
+    got = ai_prop(aid)
+    if got is None:
+        return
+    img, m = got
+    size = float(m.get("size", 0.45)) * H
+    gx, gy = (m.get("grip") or [0.5, 0.7])[:2]
+    angle = float(m.get("angle", 0) or 0)
+    if m.get("grounded"):
+        bottom = float((m.get("box") or [0, 0, 1, 1])[3])
+        if bottom - gy > 0.05 and floor_y > y:
+            size = max(size * 0.5, min(size * 2.0, (floor_y - y) / (bottom - gy)))
+        angle = 0.0
+    c.save()
+    c.translate(x, y)
+    if angle:
+        c.rotate(angle)
+    c.drawImageRect(img, skia.Rect.MakeLTRB(-gx * size, -gy * size, (1 - gx) * size, (1 - gy) * size),
+                    skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear))
+    c.restore()
 
 
 def grip_point(rig, bm) -> tuple[float, float]:
@@ -284,7 +328,7 @@ def draw_hot(c, x, y, H) -> None:
 
 def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True) -> None:
     """Vẽ đồ cầm ở tay phải. `base` = ma trận puppet -> canvas (đã gồm camera / lật hướng)."""
-    if "hand_r" not in rig.bones or kind not in HELD:
+    if "hand_r" not in rig.bones or (kind not in HELD and not kind.startswith("ai_")):
         return
     bm, _ = rig.solve(pose)
     if kind == "phone":
@@ -293,7 +337,9 @@ def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True) -> 
     gx, gy = grip_point(rig, bm)
     c.save()
     c.concat(base)
-    if kind == "flashlight":
+    if kind.startswith("ai_"):
+        draw_ai_prop(c, kind, gx, gy, rig.height, rig.root_pivot[1])
+    elif kind == "flashlight":
         draw_flashlight(c, gx, gy, rig.height, beam)
     elif kind == "cane":
         draw_cane(c, gx, gy, rig.height, rig.root_pivot[1])

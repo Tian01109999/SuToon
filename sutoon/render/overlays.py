@@ -23,7 +23,7 @@ from typing import Any, Callable
 import skia
 
 from ..schema import Overlay, Shot, Storyboard
-from .skutil import (balanced_wrap, circle, color, draw_string, fill, font, make_blob, measure, mix, nfc, poly,
+from .skutil import (balanced_wrap, break_cost, has_lower, circle, color, draw_string, fill, font, make_blob, measure, mix, nfc, poly,
                      rrect, shade, stroke, wrap_text)
 from .timing import TimedLine
 
@@ -374,12 +374,14 @@ def split_subtitle_chunks(text_: str, W: int, H: int) -> list[str]:
         return [" ".join(words)]
     n = len(words)
     target = 6.0
+    caps = has_lower(" ".join(words))
     INF = float("inf")
     best = [INF] * (n + 1)
     prev = [0] * (n + 1)
     best[0] = 0.0
     for j in range(1, n + 1):
-        for i in range(max(0, j - SUB_MAX_WORDS), j):
+        # cho phép cụm dài hơn chút (tối đa +3 tiếng) để không phải cắt ngang tên riêng
+        for i in range(max(0, j - SUB_MAX_WORDS - 3), j):
             if best[i] == INF:
                 continue
             chunk = " ".join(words[i:j])
@@ -387,10 +389,12 @@ def split_subtitle_chunks(text_: str, W: int, H: int) -> list[str]:
                 continue
             ln = j - i
             cost = (ln - target) ** 2
+            if ln > SUB_MAX_WORDS:
+                cost += 12 * (ln - SUB_MAX_WORDS)
             if ln == 1 and n > 1:
                 cost += 30
-            if j < n and not words[j - 1].endswith(_PUNCT_END):
-                cost += 6
+            if j < n:
+                cost += break_cost(words, j, caps)    # cắt tên riêng / sau giới từ -> phạt nặng
             # ngắt ngay sau dấu câu giữa cụm (vd "…đó, tôi") -> phạt
             cost += sum(4 for w in words[i:j - 1] if w.endswith(_PUNCT_END))
             if best[i] + cost < best[j]:
@@ -543,19 +547,23 @@ def render_place_card(title: str, subtitle: str | None, H: int, kind: str = "loc
 
 # ====================================================================== chapter card
 def render_chapter_card(film_title: str, chapter: str, subtitle: str | None, W: int, H: int) -> skia.Image:
-    film_title, chapter, subtitle = nfc(film_title), nfc(chapter), nfc(subtitle or "")
+    film_title, chapter, subtitle = nfc(film_title or ""), nfc(chapter or ""), nfc(subtitle or "")
     f_title = font(0.075 * H, "extrabold")
     f_ch = font(0.038 * H, "bold")
     f_sub = font(0.034 * H, "semibold")
-    title_lines = balanced_wrap(film_title.upper(), f_title, W * 0.62)
+    title_lines = [t for part in film_title.upper().split("\n") if part.strip()
+                   for t in balanced_wrap(part.strip(), f_title, W * 0.62)]
+    ch_lines = [x.strip() for x in chapter.split("\n") if x.strip()]
     pad = 0.04 * H
     gap = 0.022 * H
-    chw = measure(f_ch, chapter) + 0.05 * H
+    chw = max([measure(f_ch, x) for x in ch_lines] + [0]) + 0.05 * H
     chh = 0.062 * H
+    chgap = 0.012 * H
     tw = max([measure(f_title, t) for t in title_lines] + [chw, measure(f_sub, subtitle) if subtitle else 0])
     w = max(tw + pad * 2.4, W * 0.42)
     th = len(title_lines) * 0.075 * H * 1.12
-    h = pad * 2 + th + gap + chh + (gap + 0.034 * H * 1.2 if subtitle else 0)
+    chs = len(ch_lines) * chh + max(0, len(ch_lines) - 1) * chgap
+    h = pad * 2 + th + (gap if title_lines and ch_lines else 0) + chs + (gap + 0.034 * H * 1.2 if subtitle else 0)
     sh = 0.02 * H
     s, c = _surface(w + sh * 2, h + sh * 2)
     box = rrect(sh, sh, sh + w, sh + h, 0.012 * H)
@@ -572,13 +580,16 @@ def render_chapter_card(film_title: str, chapter: str, subtitle: str | None, W: 
         y += 0.075 * H
         outlined_text(c, t, sh + (w - lw) / 2, y, f_title, "#ffffff", "#000000", 0.004 * H, 0.5)
         y += 0.075 * H * 0.12
-    y += gap
+    if title_lines and ch_lines:
+        y += gap
     bx = sh + (w - chw) / 2
-    c.drawPath(rrect(bx, y, bx + chw, y + chh, 0.006 * H), fill("#b3261e"))
-    c.drawPath(rrect(bx, y, bx + chw, y + chh, 0.006 * H), stroke("#f0c060", 0.0015 * H, 0.8))
-    draw_string(c, chapter, bx + (chw - measure(f_ch, chapter)) / 2, y + chh * 0.5 + 0.038 * H * 0.36, f_ch,
-                 fill("#ffffff"))
-    y += chh + gap
+    for k, line in enumerate(ch_lines):
+        c.drawPath(rrect(bx, y, bx + chw, y + chh, 0.006 * H), fill("#b3261e"))
+        c.drawPath(rrect(bx, y, bx + chw, y + chh, 0.006 * H), stroke("#f0c060", 0.0015 * H, 0.8))
+        draw_string(c, line, bx + (chw - measure(f_ch, line)) / 2, y + chh * 0.5 + 0.038 * H * 0.36, f_ch,
+                     fill("#ffffff"))
+        y += chh + (chgap if k + 1 < len(ch_lines) else 0)
+    y += gap
     if subtitle:
         draw_string(c, subtitle, sh + (w - measure(f_sub, subtitle)) / 2, y + 0.034 * H * 0.95, f_sub, fill(YELLOW))
     return s.makeImageSnapshot()
@@ -589,7 +600,7 @@ def render_black_title(title: str, subtitle: str | None, W: int, H: int) -> skia
     s, c = _surface(W, H)
     c.clear(color("#050506"))
     f = font(0.062 * H, "extrabold")
-    lines = balanced_wrap(nfc(title), f, W * 0.78)
+    lines = [x for part in nfc(title).split("\n") if part.strip() for x in balanced_wrap(part.strip(), f, W * 0.78)]
     lh = 0.062 * H * 1.25
     y = H * 0.5 - lh * (len(lines) - 1) / 2 + 0.062 * H * 0.35 - (0.03 * H if subtitle else 0)
     for ln in lines:
@@ -2539,6 +2550,8 @@ def build_overlays(shot: Shot, sb: Storyboard, tls: list[TimedLine], duration: f
                    nametag_anchor: Callable[[str, float, int, int], tuple[float, float] | None],
                    watermark: str | None = "StoryToon", seed: int = 0) -> OverlaySet:
     """`nametag_anchor(character_id, t, w, h)` -> góc trên-trái cho nametag (hoặc None nếu nhân vật không có mặt)."""
+    if any((o.data or {}).get("off") for o in shot.overlays):   # thẻ người dùng đã ẩn: giữ làm dấu, không vẽ
+        shot = shot.model_copy(update={"overlays": [o for o in shot.overlays if not (o.data or {}).get("off")]})
     layers: list[Layer] = []
     full: list[Layer] = []            # overlay toàn khung (vẽ trước thẻ nhỏ)
     badges: list[BadgeSpec] = []
@@ -2561,10 +2574,10 @@ def build_overlays(shot: Shot, sb: Storyboard, tls: list[TimedLine], duration: f
                 continue          # thẻ luật: vẫn giữ trong storyboard (logic chia cảnh) nhưng không hiển thị
             elif ov.kind == "chapter_card":
                 if d.get("style") == "text_on_black":
-                    img = render_black_title(ov.title, ov.subtitle, W, H)
+                    img = render_black_title("\n".join(x for x in (d.get("heading"), ov.title) if x), ov.subtitle, W, H)
                     full.append(Layer(img, 0.0, end + 0.5, 0.35, 0.0, (0.0, 0.0), kind="chapter_card"))
                 else:
-                    img = render_chapter_card(sb.title, ov.title, ov.subtitle, W, H)
+                    img = render_chapter_card(d["heading"] if "heading" in d else sb.title, ov.title, ov.subtitle, W, H)
                     layers.append(Layer(img, 0.0, end, 0.5, 0.45, ((W - img.width()) / 2, (H - img.height()) / 2 - 0.04 * H),
                                         kind="chapter_card", scale_in=0.06))
             elif ov.kind == "nametag":

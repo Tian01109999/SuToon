@@ -1,0 +1,538 @@
+{
+ "trong_tran": {
+  "label": "Trống trận (một hồi)",
+  "kind": "sfx",
+  "tags": [
+   "chiến trận",
+   "trống"
+  ],
+  "files": [
+   "trong_tran.ogg"
+  ],
+  "dur": 6.78,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_doi": {
+  "label": "Trống dồn (hồi trống thúc)",
+  "kind": "sfx",
+  "tags": [
+   "chiến trận",
+   "trống",
+   "lệnh"
+  ],
+  "files": [
+   "trong_doi.ogg"
+  ],
+  "dur": 4.32,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_danh": {
+  "label": "Một tiếng trống lớn",
+  "kind": "sfx",
+  "tags": [
+   "trống",
+   "nhấn"
+  ],
+  "files": [
+   "trong_danh_1.ogg",
+   "trong_danh_2.ogg"
+  ],
+  "dur": 1.74,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "cong_chieng": {
+  "label": "Cồng chiêng",
+  "kind": "sfx",
+  "tags": [
+   "triều đình",
+   "lễ",
+   "báo hiệu"
+  ],
+  "files": [
+   "cong_chieng_1.ogg",
+   "cong_chieng_2.ogg"
+  ],
+  "dur": 5.35,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "chuong_chua": {
+  "label": "Chuông chùa",
+  "kind": "sfx",
+  "tags": [
+   "chùa",
+   "tâm linh",
+   "đêm"
+  ],
+  "files": [
+   "chuong_chua.ogg"
+  ],
+  "dur": 8.89,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "mo_go": {
+  "label": "Mõ gỗ",
+  "kind": "sfx",
+  "tags": [
+   "chùa",
+   "tụng kinh",
+   "báo canh"
+  ],
+  "files": [
+   "mo_go.ogg"
+  ],
+  "dur": 2.61,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "ngua_phi": {
+  "label": "Vó ngựa phi",
+  "kind": "sfx",
+  "tags": [
+   "ngựa",
+   "kỵ binh",
+   "đường"
+  ],
+  "files": [
+   "ngua_phi_1.ogg",
+   "ngua_phi_2.ogg"
+  ],
+  "dur": 4.56,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "ngua_di": {
+  "label": "Ngựa đi nước kiệu",
+  "kind": "sfx",
+  "tags": [
+   "ngựa"
+  ],
+  "files": [
+   "ngua_di.ogg"
+  ],
+  "dur": 4.07,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "ten_bay": {
+  "label": "Tên bay cắm phập",
+  "kind": "sfx",
+  "tags": [
+   "cung tên",
+   "chiến trận"
+  ],
+  "files": [
+   "ten_bay_1.ogg",
+   "ten_bay_2.ogg",
+   "ten_bay_3.ogg"
+  ],
+  "dur": 0.6,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "mua_ten": {
+  "label": "Mưa tên",
+  "kind": "sfx",
+  "tags": [
+   "cung tên",
+   "chiến trận"
+  ],
+  "files": [
+   "mua_ten.ogg"
+  ],
+  "dur": 1.42,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "sam_set": {
+  "label": "Sấm sét",
+  "kind": "sfx",
+  "tags": [
+   "mưa",
+   "bão",
+   "điềm"
+  ],
+  "files": [
+   "sam_set_1.ogg",
+   "sam_set_2.ogg"
+  ],
+  "dur": 4.08,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "tu_va": {
+  "label": "Tù và",
+  "kind": "sfx",
+  "tags": [
+   "chiến trận",
+   "hiệu lệnh"
+  ],
+  "files": [
+   "tu_va_1.ogg",
+   "tu_va_2.ogg"
+  ],
+  "dur": 4.15,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "kiem_rut": {
+  "label": "Rút kiếm",
+  "kind": "sfx",
+  "tags": [
+   "kiếm",
+   "vũ khí"
+  ],
+  "files": [
+   "kiem_rut_1.ogg",
+   "kiem_rut_2.ogg",
+   "kiem_rut_3.ogg",
+   "kiem_rut_4.ogg",
+   "kiem_rut_5.ogg"
+  ],
+  "dur": 0.33,
+  "source": "rpg",
+  "license": "CC0"
+ },
+ "kiem_vung": {
+  "label": "Vung kiếm (vút gió)",
+  "kind": "sfx",
+  "tags": [
+   "kiếm",
+   "đánh nhau"
+  ],
+  "files": [
+   "kiem_vung_1.ogg",
+   "kiem_vung_2.ogg",
+   "kiem_vung_3.ogg",
+   "kiem_vung_4.ogg",
+   "kiem_vung_5.ogg",
+   "kiem_vung_6.ogg",
+   "kiem_vung_7.ogg",
+   "kiem_vung_8.ogg"
+  ],
+  "dur": 0.35,
+  "source": "sword",
+  "license": "CC0"
+ },
+ "kiem_cham": {
+  "label": "Kiếm chạm kiếm",
+  "kind": "sfx",
+  "tags": [
+   "kiếm",
+   "đánh nhau",
+   "chiến trận"
+  ],
+  "files": [
+   "kiem_cham_1.ogg",
+   "kiem_cham_2.ogg",
+   "kiem_cham_3.ogg",
+   "kiem_cham_4.ogg",
+   "kiem_cham_5.ogg",
+   "kiem_cham_6.ogg",
+   "kiem_cham_7.ogg",
+   "kiem_cham_8.ogg",
+   "kiem_cham_9.ogg",
+   "kiem_cham_10.ogg"
+  ],
+  "dur": 0.44,
+  "source": "sword",
+  "license": "CC0"
+ },
+ "chem_trung": {
+  "label": "Chém trúng",
+  "kind": "sfx",
+  "tags": [
+   "kiếm",
+   "đánh nhau"
+  ],
+  "files": [
+   "chem_trung_1.ogg",
+   "chem_trung_2.ogg",
+   "chem_trung_3.ogg"
+  ],
+  "dur": 0.41,
+  "source": "kenney",
+  "license": "CC0"
+ },
+ "danh_trung": {
+  "label": "Đấm / đánh trúng",
+  "kind": "sfx",
+  "tags": [
+   "đánh nhau"
+  ],
+  "files": [
+   "danh_trung_1.ogg",
+   "danh_trung_2.ogg",
+   "danh_trung_3.ogg",
+   "danh_trung_4.ogg"
+  ],
+  "dur": 0.31,
+  "source": "combat",
+  "license": "CC0"
+ },
+ "ao_soat": {
+  "label": "Sột soạt áo vải",
+  "kind": "sfx",
+  "tags": [
+   "chuyển động",
+   "áo"
+  ],
+  "files": [
+   "ao_soat_1.ogg",
+   "ao_soat_2.ogg",
+   "ao_soat_3.ogg",
+   "ao_soat_4.ogg",
+   "ao_soat_5.ogg"
+  ],
+  "dur": 0.48,
+  "source": "kenney",
+  "license": "CC0"
+ },
+ "giap_sat": {
+  "label": "Giáp trụ va lách cách",
+  "kind": "sfx",
+  "tags": [
+   "quân lính",
+   "giáp"
+  ],
+  "files": [
+   "giap_sat_1.ogg",
+   "giap_sat_2.ogg",
+   "giap_sat_3.ogg"
+  ],
+  "dur": 0.41,
+  "source": "rpg",
+  "license": "CC0"
+ },
+ "kim_loai": {
+  "label": "Kim khí ngân",
+  "kind": "sfx",
+  "tags": [
+   "kim loại",
+   "vũ khí"
+  ],
+  "files": [
+   "kim_loai.ogg"
+  ],
+  "dur": 0.46,
+  "source": "rpg",
+  "license": "CC0"
+ },
+ "buoc_chan": {
+  "label": "Bước chân",
+  "kind": "sfx",
+  "tags": [
+   "đi bộ"
+  ],
+  "files": [
+   "buoc_chan.ogg"
+  ],
+  "dur": 3.64,
+  "source": "kenney",
+  "license": "CC0"
+ },
+ "cua_mo": {
+  "label": "Cửa gỗ mở",
+  "kind": "sfx",
+  "tags": [
+   "nhà",
+   "cửa"
+  ],
+  "files": [
+   "cua_mo_1.ogg",
+   "cua_mo_2.ogg",
+   "cua_mo_3.ogg"
+  ],
+  "dur": 1.29,
+  "source": "kenney",
+  "license": "CC0"
+ },
+ "cua_dong": {
+  "label": "Cửa gỗ đóng",
+  "kind": "sfx",
+  "tags": [
+   "nhà",
+   "cửa"
+  ],
+  "files": [
+   "cua_dong_1.ogg",
+   "cua_dong_2.ogg",
+   "cua_dong_3.ogg"
+  ],
+  "dur": 0.67,
+  "source": "kenney",
+  "license": "CC0"
+ },
+ "go_cot_ket": {
+  "label": "Gỗ cót két",
+  "kind": "sfx",
+  "tags": [
+   "nhà",
+   "thuyền"
+  ],
+  "files": [
+   "go_cot_ket_1.ogg",
+   "go_cot_ket_2.ogg",
+   "go_cot_ket_3.ogg"
+  ],
+  "dur": 0.71,
+  "source": "kenney",
+  "license": "CC0"
+ },
+ "no_lon": {
+  "label": "Tiếng nổ (hoả pháo)",
+  "kind": "sfx",
+  "tags": [
+   "chiến trận",
+   "nổ"
+  ],
+  "files": [
+   "no_lon_1.ogg",
+   "no_lon_2.ogg",
+   "no_lon_3.ogg"
+  ],
+  "dur": 0.39,
+  "source": "combat",
+  "license": "CC0"
+ },
+ "quan_ho": {
+  "label": "Quân sĩ hô vang",
+  "kind": "sfx",
+  "tags": [
+   "chiến trận",
+   "đám đông"
+  ],
+  "files": [
+   "quan_ho_1.ogg",
+   "quan_ho_2.ogg",
+   "quan_ho_3.ogg"
+  ],
+  "dur": 4.48,
+  "source": "crowd",
+  "license": "CC0"
+ },
+ "phong_kin": {
+  "label": "Trong điện / trong nhà (yên tĩnh)",
+  "kind": "ambience",
+  "tags": [
+   "trong nhà",
+   "cung điện"
+  ],
+  "files": [
+   "phong_kin.ogg"
+  ],
+  "dur": 40.0,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "song_nuoc": {
+  "label": "Sông nước, sóng vỗ",
+  "kind": "ambience",
+  "tags": [
+   "sông",
+   "biển",
+   "bến",
+   "thuyền"
+  ],
+  "files": [
+   "song_nuoc.ogg"
+  ],
+  "dur": 45.0,
+  "source": "waves",
+  "license": "CC0"
+ },
+ "suoi_chay": {
+  "label": "Dòng nước chảy",
+  "kind": "ambience",
+  "tags": [
+   "suối",
+   "sông nhỏ"
+  ],
+  "files": [
+   "suoi_chay.ogg"
+  ],
+  "dur": 45.0,
+  "source": "park",
+  "license": "CC0"
+ },
+ "gio_dong": {
+  "label": "Gió đồng",
+  "kind": "ambience",
+  "tags": [
+   "ngoài trời",
+   "núi",
+   "đồng",
+   "đêm"
+  ],
+  "files": [
+   "gio_dong.ogg"
+  ],
+  "dur": 45.0,
+  "source": "park",
+  "license": "CC0"
+ },
+ "chim_lang": {
+  "label": "Làng quê, chim hót",
+  "kind": "ambience",
+  "tags": [
+   "làng",
+   "rừng",
+   "vườn",
+   "ban ngày"
+  ],
+  "files": [
+   "chim_lang.ogg"
+  ],
+  "dur": 45.0,
+  "source": "park",
+  "license": "CC0"
+ },
+ "mua_dem": {
+  "label": "Mưa đêm",
+  "kind": "ambience",
+  "tags": [
+   "mưa",
+   "đêm",
+   "bão"
+  ],
+  "files": [
+   "mua_dem.ogg"
+  ],
+  "dur": 45.0,
+  "source": "rain",
+  "license": "CC0"
+ },
+ "lua_trai": {
+  "label": "Lửa trại lách tách",
+  "kind": "ambience",
+  "tags": [
+   "lửa",
+   "doanh trại",
+   "đêm"
+  ],
+  "files": [
+   "lua_trai.ogg"
+  ],
+  "dur": 20.0,
+  "source": "fire",
+  "license": "CC0"
+ },
+ "chien_truong": {
+  "label": "Chiến trường (quân reo, trống)",
+  "kind": "ambience",
+  "tags": [
+   "chiến trận",
+   "đám đông"
+  ],
+  "files": [
+   "chien_truong.ogg"
+  ],
+  "dur": 45.0,
+  "source": "crowd",
+  "license": "CC0"
+ }
+}

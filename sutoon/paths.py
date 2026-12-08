@@ -8,6 +8,7 @@ CHARACTERS = ASSETS / "characters"
 ACTIONS = ASSETS / "actions"
 LOCATIONS = ASSETS / "locations"
 INSERTS = ASSETS / "inserts"
+PROPS = ASSETS / "props"            # đạo cụ cầm tay do Claude thiết kế (ai_*.png + .json)
 FONTS = ASSETS / "fonts"
 SFX = ASSETS / "sfx"
 MUSIC = ASSETS / "music"

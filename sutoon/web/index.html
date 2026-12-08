@@ -11,6 +11,8 @@
   <div class="brand">Sử<b>Toon</b></div>
   <select id="projSel" title="Chọn dự án"></select>
   <button id="btnNew" class="ghost">+ Dự án mới</button>
+  <button id="btnEpisode" class="ghost" title="Tạo tập tiếp theo — dùng chung nhân vật (ngoại hình, giọng) và bối cảnh với các tập trước">+ Tập mới</button>
+  <button id="btnSeries" class="ghost" hidden>📚 Bộ phim</button>
   <nav>
     <button data-tab="script" class="tab on">Kịch bản</button>
     <button data-tab="shots" class="tab">Shot</button>
@@ -35,12 +37,13 @@
           <select id="gptStyle" class="style-sel" title="Cách ChatGPT chuyển thể kịch bản thành phim">
             <option value="film">🎬 Chuyển thể phim — ít lời dẫn</option>
             <option value="balanced">⚖ Cân bằng lời dẫn và lời thoại</option>
-            <option value="faithful">📜 Giữ nguyên văn kịch bản</option>
+            <option value="faithful">📜 Giữ nguyên văn kịch bản</option><option value="screenplay">🎞 Kịch bản phân cảnh (CẢNH / DIỄN BIẾN / LỜI DẪN)</option>
           </select>
           <button id="btnGpt" class="primary" title="ChatGPT đọc kịch bản, chuyển thể thành phim và chia shot bằng tài nguyên trong kho">✨ Chuyển thể bằng ChatGPT</button>
         </div>
         <textarea id="script" spellcheck="false" placeholder="Dán hoặc mở tệp kịch bản của bạn ở đây — truyện kể, văn xuôi hay kịch bản có thoại đều được.&#10;&#10;Bấm “Chuyển thể bằng ChatGPT” để GPT chuyển thể thành phim, tự chia shot, chọn nhân vật / bối cảnh / động tác từ kho."></textarea>
         <div id="analyzeBox" class="analyze" hidden><span class="spin"></span><span id="analyzeMsg"></span></div>
+        <div id="chunkList" class="chunk-list" hidden></div>
         <div class="foot"><span id="parseMsg" class="muted"></span><span class="muted" id="charCount"></span></div>
         <ul id="warnings" class="warnings"></ul>
       </div>
@@ -66,6 +69,8 @@
       <button id="btnRenderAll" class="ghost">Dựng lại tất cả</button>
       <button id="btnExport" class="primary">Xuất phim</button>
       <button id="btnCancel" class="ghost danger">Huỷ</button>
+      <button id="btnSound" title="Nhạc nền theo tâm trạng, tiếng nền theo bối cảnh của dự án (tập) này">🎵 Âm thanh dự án</button>
+      <button id="btnAiPlan" title="Claude đọc kịch bản, đề xuất và tạo nhân vật / bối cảnh / đạo cụ riêng cho phim này">✨ Tài nguyên riêng cho dự án</button>
       <a id="finalLink" class="final" target="_blank" hidden>▶ Xem phim hoàn chỉnh</a>
       <button id="btnPlay" class="final-btn" hidden>▶ Xem phim</button>
       <button id="btnSave" class="ghost" hidden>Lưu phim ra…</button>
@@ -104,12 +109,15 @@
         <option value="characters">Nhân vật</option>
         <option value="locations">Bối cảnh</option>
         <option value="inserts">Ảnh chèn</option>
+        <option value="props">Đạo cụ cầm tay</option>
       </select>
       <select id="libEra">
         <option value="">Mọi triều đại</option>
         <option value="viet">Việt Nam</option>
         <option value="trung">Trung Quốc</option>
       </select>
+      <span class="spacer"></span>
+      <button id="libAi" class="primary" title="Kho chưa có thứ bạn cần? Claude thiết kế, app vẽ theo đúng phong cách kho">✨ Tạo bằng Claude</button>
     </div>
     <div id="libGrid" class="lib-grid"></div>
   </section>
@@ -118,7 +126,13 @@
   <section id="tab-settings" class="pane">
     <div class="settings">
       <div class="card-box">
-        <h3>Tài khoản ChatGPT</h3>
+        <h3>Tài khoản 24Media <span class="muted small">— đăng nhập dùng app</span></h3>
+        <div class="row"><span id="accEmail" class="gpt-state">…</span>
+          <button id="accLogout" class="ghost danger">Đăng xuất</button></div>
+        <p class="muted small">Đăng xuất sẽ xoá đăng nhập đã ghi nhớ trên máy này; lần sau mở app cần nhập lại mật khẩu.</p>
+      </div>
+      <div class="card-box">
+        <h3>Tài khoản ChatGPT <span class="muted small">— chuyển thể kịch bản, chia shot</span></h3>
         <p class="muted">Đăng nhập bằng tài khoản ChatGPT trên trang chính thức của OpenAI (trình duyệt sẽ mở ra).
           Phiên đăng nhập do bộ kết nối Codex của OpenAI lưu trên máy này; SửToon không đọc mật khẩu hay token.</p>
         <div id="gptState" class="gpt-state">Đang kiểm tra…</div>
@@ -137,10 +151,52 @@
           <div class="vrow"><select id="gptStyle2" class="voice-sel">
             <option value="film">🎬 Chuyển thể phim — ít lời dẫn</option>
             <option value="balanced">⚖ Cân bằng lời dẫn và lời thoại</option>
-            <option value="faithful">📜 Giữ nguyên văn kịch bản</option>
+            <option value="faithful">📜 Giữ nguyên văn kịch bản</option><option value="screenplay">🎞 Kịch bản phân cảnh (CẢNH / DIỄN BIẾN / LỜI DẪN)</option>
           </select></div>
         </div>
         <p id="gptModelDesc" class="muted small"></p>
+      </div>
+      <div class="card-box" id="sndCard">
+        <h3>Âm thanh <span class="muted small">— hiệu ứng, tiếng nền, nhạc nền</span></h3>
+        <p class="muted">Kho âm thanh CC0 (OpenGameArt) và âm SửToon tự tổng hợp (trống trận, cồng chiêng, chuông chùa, nhạc ngũ cung).
+          Hiệu ứng và tiếng nền trộn vào từng shot; nhạc nền trộn khi xuất phim và tự nhỏ lại lúc có lời.</p>
+        <div class="grid2 gpt-opts">
+          <span><label><input type="checkbox" id="auSfx"> Hiệu ứng</label></span>
+          <div class="vrow"><input type="range" id="auSfxVol" min="0" max="2" step="0.1"> <label class="small"><input type="checkbox" id="auAuto"> tự thêm theo động tác</label></div>
+          <span><label><input type="checkbox" id="auAmb"> Tiếng nền</label></span>
+          <div class="vrow"><input type="range" id="auAmbVol" min="0" max="2" step="0.1"></div>
+          <span><label><input type="checkbox" id="auMusic"> Nhạc nền</label></span>
+          <div class="vrow"><input type="range" id="auMusicVol" min="0" max="2" step="0.1"></div>
+        </div>
+      </div>
+      <div class="card-box" id="aiCard">
+        <h3>Tài khoản Claude <span class="muted small">— tạo nhân vật, bối cảnh, đạo cụ mới</span></h3>
+        <p class="muted">Đăng nhập bằng tài khoản Claude trên trang chính thức của Anthropic (trình duyệt sẽ mở ra).
+          SửToon dùng Claude Code chính thức của Anthropic; phiên đăng nhập do Claude Code lưu trên máy này, SửToon không đọc
+          mật khẩu hay token. Claude chỉ trả về công thức, app tự vẽ theo phong cách kho.</p>
+        <div id="aiEngState" class="gpt-state">Đang kiểm tra…</div>
+        <div class="row">
+          <button id="clInstall" class="primary" hidden>Cài Claude Code</button>
+          <button id="clLogin" class="primary">Đăng nhập Claude</button>
+          <button id="clLogout" class="ghost danger">Đăng xuất</button>
+          <button id="aiEngRefresh" class="ghost">Kiểm tra lại</button>
+        </div>
+        <div class="grid2 gpt-opts">
+          <span>Mô hình</span>
+          <div class="vrow"><select id="aiClaudeModel" class="voice-sel">
+            <option value="">Mặc định của tài khoản</option>
+            <option value="sonnet">Sonnet — nhanh, tiết kiệm lượt</option>
+            <option value="opus">Opus — kỹ nhất</option>
+            <option value="haiku">Haiku — nhanh nhất</option>
+          </select></div>
+          <span>Mức suy luận</span>
+          <div class="vrow"><select id="aiClaudeEffort" class="voice-sel">
+            <option value="">Mặc định</option><option value="low">Nhanh</option><option value="medium">Vừa</option>
+            <option value="high">Kỹ</option><option value="xhigh">Rất kỹ</option>
+          </select></div>
+          <span>Đường dẫn claude.exe</span>
+          <div class="vrow"><input id="aiClaudePath" class="voice-sel" placeholder="Để trống để app tự tìm"></div>
+        </div>
       </div>
       <div class="card-box">
         <h3>Giọng đọc mặc định</h3>
@@ -160,7 +216,7 @@
       <div class="card-box" id="updCard">
         <h3>Cập nhật SửToon</h3>
         <p class="muted">Phiên bản đang dùng: <b id="updCurrent">…</b>. App tự kiểm tra bản mới khi mở và mỗi 4 giờ.
-          Khi cập nhật, app tự tải, kiểm tra, cài đặt rồi khởi động lại. Dự án, cài đặt và tài khoản ChatGPT được giữ nguyên.</p>
+          Khi cập nhật, app tự tải, kiểm tra, cài đặt rồi khởi động lại. Dự án, cài đặt và tài khoản được giữ nguyên.</p>
         <div id="updState" class="gpt-state">Chưa kiểm tra.</div>
         <div id="updNotesWrap" hidden><h4 class="upd-h">Nội dung thay đổi</h4><div id="updNotes" class="upd-notes"></div></div>
         <div id="updProgress" hidden><div class="upd-bar"><div id="updFill"></div></div><p id="updLabel" class="muted small"></p></div>
@@ -191,11 +247,122 @@
       <label><input type="radio" name="scope" value="shot" checked> Chỉ shot này</label>
       <label><input type="radio" name="scope" value="all"> Mọi shot dùng tài nguyên này</label>
       <span class="spacer"></span>
+      <button id="pickAi" title="Kho chưa có tài nguyên hợp? Để Claude tạo mới theo đúng phong cách">✨ Tạo mới bằng Claude</button>
       <button id="pickOk" class="primary" disabled>Thay & dựng lại</button>
     </div>
   </div>
 </div>
 
+<div id="aiBox" class="modal" hidden>
+  <div class="modal-box ai-box">
+    <div class="modal-head">
+      <h3 id="aiTitle">✨ Tạo tài nguyên bằng Claude</h3>
+      <button id="aiClose" class="ghost">✕</button>
+    </div>
+    <div class="ai-body">
+      <div class="ai-form">
+        <label class="ai-only-shot">Tạo lại phần nào của shot?<select id="aiTarget"></select></label>
+        <div id="aiAll" class="ai-all" hidden></div>
+        <div class="ai-row">
+          <label class="ai-only-lib">Loại<select id="aiKind">
+            <option value="character">Nhân vật</option>
+            <option value="location">Bối cảnh</option>
+            <option value="insert">Ảnh chèn (đạo cụ cận cảnh)</option>
+            <option value="prop">Đạo cụ cầm tay (kiếm, giáo, cờ…)</option>
+          </select></label>
+          <label>Triều đại<select id="aiEra">
+            <option value="">Tự chọn</option>
+            <option value="viet">Việt Nam</option>
+            <option value="trung">Trung Quốc</option>
+          </select></label>
+        </div>
+        <label id="aiDescWrap">Mô tả
+          <textarea id="aiDesc" rows="5" placeholder="VD: Nhà sư thời Lý, áo cà sa nâu vàng, đầu trọc, hiền từ, lớn tuổi"></textarea></label>
+        <label id="aiFbWrap" hidden>Chưa ưng chỗ nào? Góp ý cho lần tạo sau (tuỳ chọn)
+          <textarea id="aiFeedback" rows="2" placeholder="VD: áo màu sẫm hơn, thêm râu dài"></textarea></label>
+        <p class="muted small">Claude chỉ chọn bộ phận, màu và bố cục; app tự vẽ bằng bộ vẽ của kho nên tài nguyên mới cùng phong cách,
+          không chạy mã nào do AI viết. Mất khoảng 1–3 phút, tính vào lượt dùng tài khoản Claude của bạn.</p>
+        <div id="aiState" class="ai-state"></div>
+      </div>
+      <div class="ai-preview">
+        <div id="aiImg" class="ai-img empty">Kết quả sẽ hiện ở đây</div>
+        <div id="aiLabel" class="ai-label"></div>
+        <div id="aiHist" class="ai-hist"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="aiDelete" class="ghost" hidden>🗑 Xoá</button>
+      <span class="spacer"></span>
+      <button id="aiRedo" hidden>↻ Làm lại</button>
+      <button id="aiGo" class="primary">✨ Tạo</button>
+      <button id="aiUse" class="primary" hidden>Dùng tài nguyên này</button>
+    </div>
+  </div>
+</div>
+
+<div id="serBox" class="modal" hidden>
+  <div class="modal-box plan-box">
+    <div class="modal-head">
+      <h3>📚 Bộ phim nhiều tập</h3>
+      <button id="serClose" class="ghost">✕</button>
+    </div>
+    <div id="serBody"></div>
+    <div class="modal-foot">
+      <button id="serLeave" class="ghost danger">Tách dự án này khỏi bộ phim</button>
+      <span class="spacer"></span>
+      <button id="serSync" class="primary" title="Ghi nhân vật / bối cảnh của tập đang mở vào sổ chung và áp cho mọi tập khác">Đồng bộ các tập theo tập này</button>
+    </div>
+  </div>
+</div>
+
+<div id="sndBox" class="modal" hidden>
+  <div class="modal-box plan-box">
+    <div class="modal-head">
+      <h3>🎵 Âm thanh dự án</h3>
+      <button id="sndClose" class="ghost">✕</button>
+    </div>
+    <div id="sndBody"></div>
+    <div class="modal-foot">
+      <span class="muted small">Âm thanh: kho CC0 (OpenGameArt) + âm SửToon tự tổng hợp — xem assets/sfx/CREDITS.md</span>
+      <span class="spacer"></span>
+      <button id="sndSave" class="primary">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<div id="planBox" class="modal" hidden>
+  <div class="modal-box plan-box">
+    <div class="modal-head">
+      <h3>✨ Tài nguyên riêng cho dự án</h3>
+      <button id="planClose" class="ghost">✕</button>
+    </div>
+    <p class="muted small plan-intro">Claude đọc kịch bản, danh sách nhân vật, bối cảnh và kho hiện có, rồi đề xuất những tài nguyên nên tạo
+      riêng cho phim này. Sửa mô tả nếu muốn, bỏ chọn mục không cần, rồi bấm Tạo. Tài nguyên mới được gắn vào mọi shot liên quan
+      và giữ cùng phong cách với các tài nguyên đã tạo cho dự án.</p>
+    <div id="planState" class="ai-state"></div>
+    <div id="planList" class="plan-list"></div>
+    <div class="modal-foot">
+      <button id="planAnalyze" class="ghost">↻ Phân tích lại</button>
+      <span class="spacer"></span>
+      <button id="planGo" class="primary" disabled>Tạo các mục đã chọn</button>
+    </div>
+  </div>
+</div>
+
+<!-- ĐĂNG NHẬP TÀI KHOẢN 24MEDIA (chặn toàn bộ app tới khi đăng nhập) -->
+<div id="loginGate" class="login-gate" hidden>
+  <form id="loginForm" class="login-box" autocomplete="on">
+    <div class="brand">Sử<b>Toon</b></div>
+    <p class="muted">Đăng nhập bằng tài khoản <b>24Media</b> do quản trị viên cấp (cùng tài khoản với 24Media SRT Translator).</p>
+    <div id="loginSaved" class="login-saved" hidden></div>
+    <label>Email<input id="loginEmail" type="email" autocomplete="username" required></label>
+    <label>Mật khẩu<input id="loginPass" type="password" autocomplete="current-password" required></label>
+    <label class="chk"><input id="loginRemember" type="checkbox" checked> Ghi nhớ đăng nhập trên máy này</label>
+    <div id="loginErr" class="login-err"></div>
+    <button id="loginGo" class="primary" type="submit">Đăng nhập</button>
+    <p class="muted small">Mỗi tài khoản dùng trên một PC. Cần Internet để đăng nhập. Chưa có tài khoản hoặc cần chuyển PC: liên hệ quản trị viên.</p>
+  </form>
+</div>
 <script src="/static/app.js"></script>
 </body>
 </html>

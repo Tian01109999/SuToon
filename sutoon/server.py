@@ -26,6 +26,38 @@ _procs: dict[str, subprocess.Popen] = {}
 ASSETS.mkdir(parents=True, exist_ok=True)
 PROJECTS.mkdir(parents=True, exist_ok=True)
 app.mount("/assets", StaticFiles(directory=str(ASSETS)), name="assets")
+
+
+# ------------------------------------------------------------------ đăng nhập tài khoản 24Media (sutoon/auth.py)
+@app.middleware("http")
+async def _login_gate(request, call_next):
+    """Chưa đăng nhập (hoặc bị thu hồi quyền) thì mọi API / tệp dự án đều bị chặn, trừ /api/auth/*."""
+    from . import auth
+    path = request.url.path
+    if (path.startswith("/api/") or path.startswith("/files/")) and not path.startswith("/api/auth/") and not auth.ok():
+        return JSONResponse({"error": "Cần đăng nhập tài khoản 24Media.", "auth": True}, status_code=401)
+    return await call_next(request)
+
+
+@app.get("/api/auth/status")
+def auth_status():
+    from . import auth
+    return auth.status()
+
+
+@app.post("/api/auth/login")
+def auth_login(body: dict = Body(...)):
+    from . import auth
+    try:
+        return auth.login(str(body.get("email") or ""), str(body.get("password") or ""), bool(body.get("remember", True)))
+    except auth.AuthError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/auth/logout")
+def auth_logout():
+    from . import auth
+    return auth.logout(forget=True)
 app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
 
 
@@ -113,11 +145,14 @@ def library():
     from .render.handheld import NAMES_VI
     from .schema import Expression
     import typing
-    return {**lib.catalog(),
+    cat = lib.catalog()
+    return {**cat,
             "actions": [{"id": k, "label": v} for k, v in hist_actions.LABELS.items()],
             "expressions": list(typing.get_args(Expression)),
+            # đồ cầm tay: loại vẽ sẵn + đạo cụ do Claude thiết kế (có ảnh, mã ai_*)
             "props": [{"id": k, "label": v} for k, v in NAMES_VI.items() if k in (
-                "sword", "spear", "scroll", "fan", "flag", "torch_fire", "hot", "oil_lamp", "cane", "knife")],
+                "sword", "spear", "scroll", "fan", "flag", "torch_fire", "hot", "oil_lamp", "cane", "knife")]
+                     + cat.get("props", []),
             "effects": list(SHOT_EFFECTS)}
 
 
@@ -182,6 +217,17 @@ def analyze(name: str, body: dict = Body(...)):
     return _summary(name)
 
 
+@app.post("/api/projects/{name}/analyze/chunk")
+def analyze_chunk(name: str, body: dict = Body(...)):
+    """Chuyển thể lại riêng một đoạn kịch bản (đoạn lỗi / chưa ưng); các đoạn khác giữ nguyên."""
+    from . import gpt_script
+    try:
+        gpt_script.retry_chunk(name, int(body.get("index", -1)))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _summary(name)
+
+
 @app.post("/api/projects/{name}/characters/{cid}")
 def set_character(name: str, cid: str, body: dict = Body(...)):
     try:
@@ -238,13 +284,68 @@ def put_settings(body: dict = Body(...)):
             raise HTTPException(400, "Tốc độ đọc phải từ -50% đến +100%")
         tts["rate"] = f"{int(m.group(1)):+d}%"
     gpt = body.get("gpt") or {}
-    if "style" in gpt and gpt["style"] not in ("film", "balanced", "faithful"):
+    if "style" in gpt and gpt["style"] not in ("film", "balanced", "faithful", "screenplay"):
         raise HTTPException(400, "Cách chuyển thể không hợp lệ")
     if "effort" in gpt and gpt["effort"] not in ("", "minimal", "low", "medium", "high", "xhigh", "max"):
         raise HTTPException(400, "Mức suy luận không hợp lệ")
     if "model" in gpt:
         gpt["model"] = str(gpt["model"] or "").strip()[:80]
+    ai = body.get("ai") or {}
+    if "engine" in ai and ai["engine"] not in ("auto", "claude", "codex"):
+        raise HTTPException(400, "Bộ AI không hợp lệ")
+    if "claude_effort" in ai and ai["claude_effort"] not in ("", "low", "medium", "high", "xhigh", "max"):
+        raise HTTPException(400, "Mức suy luận không hợp lệ")
+    for k in ("claude_model", "claude_path"):
+        if k in ai:
+            ai[k] = str(ai[k] or "").strip()[:260]
+    au = body.get("audio") or {}
+    for k in ("sfx_vol", "amb_vol", "music_vol"):
+        if k in au:
+            try:
+                au[k] = max(0.0, min(2.0, float(au[k])))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Âm lượng không hợp lệ")
+    for k in ("sfx", "auto_sfx", "ambience", "music"):
+        if k in au:
+            au[k] = bool(au[k])
     return settings.save(body)
+
+
+# ------------------------------------------------------------------ bộ AI tạo tài nguyên (Claude Code / ChatGPT)
+@app.get("/api/ai")
+def ai_state(refresh: bool = False):
+    """Tài khoản Claude (tạo tài nguyên): cài chưa, đăng nhập chưa, đang đăng nhập / đang cài."""
+    from . import claude_code
+    from . import settings
+    return {"setting": settings.ai(), "claude": {**claude_code.state(refresh), **claude_code.login_info()},
+            "install": claude_code.install_info()}
+
+
+@app.post("/api/claude/login")
+def claude_login():
+    from . import claude_code
+    try:
+        claude_code.start_login()
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return ai_state(True)
+
+
+@app.post("/api/claude/logout")
+def claude_logout():
+    from . import claude_code
+    try:
+        claude_code.logout()
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return ai_state(True)
+
+
+@app.post("/api/claude/install")
+def claude_install():
+    from . import claude_code
+    claude_code.start_install()
+    return ai_state(False)
 
 
 # ------------------------------------------------------------------ ChatGPT
@@ -286,6 +387,199 @@ def gpt_logout():
     return chatgpt.state()
 
 
+# ------------------------------------------------------------------ tạo tài nguyên còn thiếu bằng ChatGPT
+@app.get("/api/ai-assets/job")
+def ai_job():
+    from . import ai_assets
+    return ai_assets.job()
+
+
+@app.post("/api/ai-assets")
+def ai_create(body: dict = Body(...)):
+    """Bắt đầu tạo 1 tài nguyên: {kind, desc, era?, feedback?, replace?} — chạy nền, hỏi tiến độ ở /api/ai-assets/job."""
+    from . import ai_assets
+    try:
+        return ai_assets.start(str(body.get("kind", "")), str(body.get("desc", ""))[:2000], str(body.get("era", "")),
+                               str(body.get("feedback", ""))[:1000], [str(a) for a in body.get("avoid") or []][:20],
+                               project=str(body.get("project") or ""))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+def _ai_hist_file(name: str) -> Path:
+    return P.pdir(name) / "ai_history.json"
+
+
+def _ai_hist(name: str) -> dict:
+    """Các phương án ChatGPT đã tạo cho từng shot: {"<sid>|<kind>|<nhân vật>": [mã tài nguyên, ...]}."""
+    d = P._read(_ai_hist_file(name))
+    return d if isinstance(d, dict) else {}
+
+
+def _ai_key(sid: str, kind: str, target: str) -> str:
+    return f"{sid}|{kind}|{(target or '').split('@')[0] if kind in ('character', 'prop') else ''}"
+
+
+@app.get("/api/projects/{name}/shots/{sid}/ai")
+def shot_ai_history(name: str, sid: str):
+    """Lịch sử tạo lại của 1 shot (để UI hiện các phương án cũ — vẫn nằm trong kho, bấm để dùng lại)."""
+    cat = lib.catalog()
+    thumbs = {(k, it["id"]): it for k, key in (("character", "characters"), ("location", "locations"),
+                                                ("insert", "inserts"), ("prop", "props")) for it in cat[key]}
+    out = {}
+    for key, ids in _ai_hist(name).items():
+        if not key.startswith(sid + "|"):
+            continue
+        kind = key.split("|")[1]
+        out[key] = [{"id": a, "label": thumbs[(kind, a)]["label"], "thumb": thumbs[(kind, a)]["thumb"]}
+                    for a in ids if (kind, a) in thumbs]
+    return out
+
+
+@app.post("/api/projects/{name}/shots/{sid}/ai")
+def shot_ai(name: str, sid: str, body: dict = Body(...)):
+    """Tạo lại 1 tài nguyên của shot bằng ChatGPT: {kind: location|insert|character, target?, desc, feedback?, current?, era?}.
+
+    Mỗi lần ra MÃ MỚI, khác các phương án trước của shot này (gửi kèm để ChatGPT tránh lặp); tạo xong tự thay vào shot
+    (chỉ shot này) rồi dựng lại. Mọi phương án đều được giữ trong kho của máy."""
+    from . import ai_assets
+    kind, target = str(body.get("kind", "")), str(body.get("target") or "")
+    add = bool(body.get("add")) and kind == "character"   # Claude vẽ nhân vật MỚI rồi thêm vào shot
+    if kind not in ai_assets.KINDS:
+        raise HTTPException(400, "Loại tài nguyên không hợp lệ")
+    if kind in ("character", "prop") and not target and not add:
+        raise HTTPException(400, "Chưa chọn nhân vật cần tạo lại" if kind == "character" else "Chưa chọn người cầm đạo cụ")
+    key = f"{sid}|character|+" if add else _ai_key(sid, kind, target)
+    desc_in = str(body.get("desc", ""))[:2000]
+    current = str(body.get("current") or "")
+    avoid = list(dict.fromkeys(_ai_hist(name).get(key, []) + ([current] if current else [])))
+
+    def after(res: dict) -> str:
+        h = _ai_hist(name)
+        h[key] = list(dict.fromkeys(h.get(key, []) + [res["id"]]))
+        P._write_json(_ai_hist_file(name), h)
+        if add:
+            P.add_character(name, sid, asset=res["id"], label=str(res.get("label") or ""), desc=desc_in)
+        else:
+            P.replace(name, sid, kind, res["id"], target or None, "shot")
+        verb = "thêm" if add else "thay"
+        try:
+            _start(name, [sid])
+        except HTTPException as e:
+            return f"đã {verb} vào shot {sid}, chưa dựng được ({e.detail})"
+        return f"đã {verb} vào shot {sid}, đang dựng lại"
+
+    try:
+        return ai_assets.start(kind, desc_in, str(body.get("era", "")),
+                               str(body.get("feedback", ""))[:1000], avoid, after=after,
+                               meta={"project": name, "sid": sid, "key": key, "target": target})
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.post("/api/projects/{name}/shots/{sid}/ai-all")
+def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
+    """Tạo lại cả shot bằng Claude: {items: [{kind, target, desc}], feedback?, era?} — bối cảnh / ảnh chèn, từng nhân
+    vật, từng đạo cụ. Mỗi mục xong được gắn ngay vào riêng shot này; hết lượt dựng lại shot một lần."""
+    from . import ai_assets
+    sb = P.load_sb(name)
+    sh = next((s for s in sb.shots if s.id == sid), None) if sb else None
+    if sh is None:
+        raise HTTPException(404, f"Không có shot {sid}")
+    hist = _ai_hist(name)
+    order = {"location": 0, "insert": 0, "character": 1, "prop": 2}
+    items = []
+    for it in body.get("items") or []:
+        kind, target = str(it.get("kind", "")), str(it.get("target") or "")
+        if kind not in ai_assets.KINDS or not str(it.get("desc") or "").strip():
+            continue
+        ci = next((c for c in sh.characters if c.id == target), None) or \
+            next((c for c in sh.characters if target and c.id.split("@")[0] == target.split("@")[0]), None)
+        target = ci.id if ci else target
+        cd = sb.character(target) if ci else None
+        if kind in ("character", "prop") and ci is None:
+            continue
+        if kind == "prop" and not ci.prop:
+            continue
+        if kind == "character":
+            cur, nm = (cd.asset_id if cd else "") or "", f"nhân vật {cd.name if cd else target}"
+        elif kind == "prop":
+            cur, nm = ci.prop or "", f"đạo cụ của {cd.name if cd else target}"
+        elif kind == "insert":
+            cur, nm = sh.location[7:] if sh.location.startswith("insert:") else "", "ảnh chèn"
+        else:
+            ld = sb.location(sh.location)
+            cur, nm = ((ld.asset_id or "") if ld else ""), "bối cảnh"
+        key = _ai_key(sid, kind, target)
+        ld = sb.location(sh.location) if kind == "location" else None
+        items.append({"kind": kind, "target": target, "name": nm, "desc": str(it["desc"])[:2000], "key": key,
+                      "avoid": list(dict.fromkeys(hist.get(key, []) + ([cur] if cur else []))),
+                      "tod": ld.time_of_day if ld else ""})
+    items.sort(key=lambda i: order.get(i["kind"], 9))
+
+    def apply_one(it: dict, res: dict) -> str:
+        h = _ai_hist(name)
+        h[it["key"]] = list(dict.fromkeys(h.get(it["key"], []) + [res["id"]]))
+        P._write_json(_ai_hist_file(name), h)
+        aid = res["id"]
+        if it["kind"] == "location":   # biến thể đúng thời điểm của cảnh (đêm, hoàng hôn…)
+            variants = [l for l in lib.catalog()["locations"] if l["base"] == aid]
+            aid = next((l["id"] for l in variants if l["time_of_day"] == (it.get("tod") or "day")), aid)
+        P.replace(name, sid, it["kind"], aid, it["target"] or None, "shot")
+        return "đã gắn vào shot"
+
+    def on_done() -> str:
+        try:
+            _start(name, [sid])
+        except HTTPException as e:
+            return f"Chưa dựng lại được ({e.detail})."
+        return "Đang dựng lại shot."
+
+    try:
+        return ai_assets.start_shot_all(name, sid, items, str(body.get("era", "")), str(body.get("feedback", ""))[:1000],
+                                        apply_one, on_done)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.post("/api/projects/{name}/ai-plan")
+def project_ai_plan(name: str):
+    """AI đọc kịch bản + storyboard + kho, đề xuất tài nguyên nên tạo riêng cho dự án (kết quả ở /api/ai-assets/job)."""
+    from . import ai_assets
+    try:
+        return ai_assets.start_plan(name)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.post("/api/projects/{name}/ai-batch")
+def project_ai_batch(name: str, body: dict = Body(...)):
+    """Tạo lần lượt các mục đã chọn {items:[{kind,target,name,era,desc,current}]}, gắn vào dự án rồi dựng shot thay đổi."""
+    from . import ai_assets
+
+    def on_done() -> str:
+        try:
+            _start(name, None)
+        except HTTPException as e:
+            return f"Chưa dựng lại được ({e.detail}) — bấm Dựng các shot chưa dựng."
+        return "Đang dựng lại các shot thay đổi."
+
+    try:
+        return ai_assets.start_batch(name, list(body.get("items") or []), on_done)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.post("/api/ai-assets/delete")
+def ai_delete(body: dict = Body(...)):
+    from . import ai_assets
+    try:
+        ai_assets.delete(str(body.get("kind", "")), str(body.get("id", "")))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return library()
+
+
 @app.post("/api/projects/{name}/shots/{sid}/replace")
 def replace(name: str, sid: str, body: dict = Body(...)):
     try:
@@ -297,14 +591,98 @@ def replace(name: str, sid: str, body: dict = Body(...)):
     return _summary(name)
 
 
+@app.post("/api/projects/{name}/shots/{sid}/add-character")
+def add_character(name: str, sid: str, body: dict = Body(...)):
+    """Thêm nhân vật vào shot: {character: id nhân vật trong phim} hoặc {asset: mã nhân vật trong kho}."""
+    try:
+        P.add_character(name, sid, cid=str(body.get("character") or "") or None, asset=str(body.get("asset") or "") or None)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    _start_soon(name, [sid])
+    return _summary(name)
+
+
+@app.post("/api/projects/{name}/shots/{sid}/remove-character")
+def remove_character(name: str, sid: str, body: dict = Body(...)):
+    try:
+        P.remove_character(name, sid, str(body.get("target") or ""))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    _start_soon(name, [sid])
+    return _summary(name)
+
+
 @app.post("/api/projects/{name}/shots/{sid}/edit")
 def edit(name: str, sid: str, body: dict = Body(...)):
+    """Lưu chỉnh sửa shot. {revoice: true}: đọc lại giọng mọi câu của shot (bỏ cache) dù lời có sửa hay không."""
     try:
         P.edit_shot(name, sid, body)
     except Exception as e:  # noqa: BLE001
         raise _err(e)
+    if body.get("revoice"):
+        _start_soon(name, [sid], force=True, revoice=True)
+    elif body.get("rerender", True):
+        _start_soon(name, [sid])
+    return _summary(name)
+
+
+# ------------------------------------------------------------------ bộ phim nhiều tập
+@app.post("/api/projects/{name}/episode")
+def new_episode(name: str):
+    """Tạo tập tiếp theo (dùng chung nhân vật + tài nguyên). Dự án chưa thuộc bộ nào -> thành Tập 1 của bộ mới."""
+    from . import series
+    try:
+        new = series.new_episode(name)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return {"name": new}
+
+
+@app.get("/api/projects/{name}/series")
+def series_overview(name: str):
+    from . import series
+    return series.overview(name) or {"name": None, "all_series": series.list_all()}
+
+
+@app.post("/api/projects/{name}/series")
+def series_action(name: str, body: dict = Body(...)):
+    """{action: sync | join (series) | leave | forget (kind, item)}"""
+    from . import series
+    act = body.get("action")
+    try:
+        if act == "sync":
+            n = series.publish(name)
+        elif act == "join":
+            series.join(name, str(body.get("series") or ""))
+            n = series.publish(name)
+        elif act == "leave":
+            series.leave(name)
+            n = 0
+        elif act == "forget":
+            series.forget(name, str(body.get("kind") or ""), str(body.get("item") or ""))
+            n = 0
+        else:
+            raise ValueError("Thao tác không hợp lệ")
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return {**_summary(name), "synced": n, "overview": series.overview(name)}
+
+
+@app.get("/api/sound")
+def sound_library():
+    from .audio import sound
+    return sound.library()
+
+
+@app.post("/api/projects/{name}/audio")
+def project_audio(name: str, body: dict = Body(...)):
+    """Nhạc nền theo tâm trạng + tiếng nền theo bối cảnh cho cả dự án (hoặc chép từ dự án / tập khác)."""
+    try:
+        P.set_audio(name, body)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
     if body.get("rerender", True):
-        _start(name, [sid])
+        _start(name, None)   # tiếng nền đổi -> các shot liên quan tự thành "cần dựng lại" qua shot_hash
     return _summary(name)
 
 
@@ -335,7 +713,7 @@ def _refresh_job(name: str) -> None:
         P._write_json(f, job)
 
 
-def _start(name: str, shots: list[str] | None, force: bool = False, export: bool = False) -> None:
+def _start(name: str, shots: list[str] | None, force: bool = False, export: bool = False, revoice: bool = False) -> None:
     pr = _procs.get(name)
     if pr and pr.poll() is None:
         raise HTTPException(409, "Dự án đang dựng — chờ xong rồi thử lại")
@@ -348,11 +726,33 @@ def _start(name: str, shots: list[str] | None, force: bool = False, export: bool
         cmd.append("--force")
     if export:
         cmd.append("--export")
+    if revoice:
+        cmd.append("--revoice")
     LOGS.mkdir(parents=True, exist_ok=True)
     P._write_json(P.pdir(name) / "job.json", {"state": "running", "done": 0, "total": 0, "message": "Đang khởi động…",
                                               "started": time.time()})
     _procs[name] = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def _start_soon(name: str, shots: list[str], **kw) -> None:
+    """Dựng lại shot; nếu dự án đang dựng dở thì chờ xong rồi dựng (thay đổi đã lưu, không báo lỗi)."""
+    try:
+        _start(name, shots, **kw)
+    except HTTPException as e:
+        if e.status_code != 409:
+            raise
+        pr = _procs.get(name)
+
+        def later() -> None:
+            if pr:
+                pr.wait()
+            try:
+                _start(name, shots, **kw)
+            except HTTPException:
+                pass
+        import threading
+        threading.Thread(target=later, daemon=True).start()
 
 
 @app.exception_handler(HTTPException)

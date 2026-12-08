@@ -41,7 +41,8 @@ class Job:
 
 
 # ------------------------------------------------------------------ lồng tiếng
-def voice_shot(name: str, sb: Storyboard, sh: Shot, job: "Job | None" = None) -> tuple[Shot, list[tuple[Path, float]]]:
+def voice_shot(name: str, sb: Storyboard, sh: Shot, job: "Job | None" = None,
+               fresh: bool = False) -> tuple[Shot, list[tuple[Path, float]]]:
     """Tạo giọng từng câu (cache), gắn start/duration (+ viseme nhép miệng) -> shot dài đúng theo tiếng."""
     from . import settings
     st = settings.tts()
@@ -54,7 +55,7 @@ def voice_shot(name: str, sb: Storyboard, sh: Shot, job: "Job | None" = None) ->
         if job:
             job.set(message=f"Lồng tiếng {sh.id} ({i + 1}/{len(sh.lines)})")
         voice, gender = cast.voice_for(sb, ln.speaker, st)
-        wav = tts.synth(ln.text, voice, str(st.get("rate", "+0%")), gender)
+        wav = tts.synth(ln.text, voice, str(st.get("rate", "+0%")), gender, fresh=fresh)
         dur = max(0.4, audio_io.wav_duration(wav))
         ln.start, ln.duration = cur, dur
         if st.get("lipsync", True) and ln.speaker != "narrator":
@@ -84,6 +85,15 @@ def _mix(clips: list[tuple[Path, float]], length: float):
     return out
 
 
+def _limit(x, ceiling: float = 0.97):
+    """Giới hạn đỉnh mềm (lời + hiệu ứng cộng lại có thể vượt 1.0)."""
+    import numpy as np
+    m = float(np.max(np.abs(x))) if len(x) else 0.0
+    if m <= ceiling:
+        return x
+    return (np.tanh(x / ceiling) * ceiling).astype(np.float32)
+
+
 def _mux(video: Path, wav: Path) -> None:
     from .audio import audio_io
     tmp = video.with_suffix(".mux.mp4")
@@ -93,7 +103,7 @@ def _mux(video: Path, wav: Path) -> None:
 
 
 # ------------------------------------------------------------------ dựng
-def render_shots(name: str, ids: list[str] | None, force: bool, job: Job) -> None:
+def render_shots(name: str, ids: list[str] | None, force: bool, job: Job, revoice: bool = False) -> None:
     from .render import render_shot
     from .render.timing import shot_duration
     sb = P.load_sb(name)
@@ -106,7 +116,7 @@ def render_shots(name: str, ids: list[str] | None, force: bool, job: Job) -> Non
     sd.mkdir(exist_ok=True)
     for k, sh in enumerate(todo):
         job.set(current=sh.id, message=f"Đang dựng {sh.id} ({k + 1}/{len(todo)})")
-        voiced, clips = voice_shot(name, sb, sh, job)
+        voiced, clips = voice_shot(name, sb, sh, job, fresh=revoice)
         job.set(message=f"Đang dựng {sh.id} ({k + 1}/{len(todo)})")
         dur = shot_duration(voiced)
         n = max(1, round(dur * pr["fps"]))
@@ -115,15 +125,25 @@ def render_shots(name: str, ids: list[str] | None, force: bool, job: Job) -> Non
                     stills={n // 2: sd / f"{sh.id}.png"}, watermark=pr["wm"] or None)
         audio = None
         wav = sd / f"{sh.id}.wav"
-        if clips:
+        length = n / pr["fps"]
+        track = _mix(clips, length) if clips else None
+        try:   # hiệu ứng + tiếng nền (lỗi âm thanh không làm hỏng cả shot)
+            from .audio import sound
+            bed = sound.shot_bed(sb, voiced, length)
+            if bed.any():
+                track = bed[:len(track)] + track[:len(bed)] if track is not None else bed
+        except Exception:  # noqa: BLE001
+            log.warning("Không trộn được hiệu ứng âm thanh cho %s", sh.id, exc_info=True)
+        if track is not None and track.any():
             from .audio import audio_io
-            audio_io.write_wav(wav, _mix(clips, n / pr["fps"]))
+            audio_io.write_wav(wav, _limit(track))
             _mux(out, wav)
             audio = wav.name
         else:
             wav.unlink(missing_ok=True)
-        P._write_json(sd / f"{sh.id}.json", {"hash": P.shot_hash(sb, sh.id), "duration": n / pr["fps"], "audio": audio,
-                                             "rendered": time.strftime("%H:%M:%S")})
+        voice = [[ln.start, ln.start + ln.duration] for ln in voiced.lines if ln.start is not None and ln.duration]
+        P._write_json(sd / f"{sh.id}.json", {"hash": P.shot_hash(sb, sh.id), "duration": length, "audio": audio,
+                                             "voice": voice, "rendered": time.strftime("%H:%M:%S")})
         job.set(done=k + 1)
 
 
@@ -133,7 +153,7 @@ def export(name: str, job: Job) -> Path:
     from .render.encode import concat_videos
     sb = P.load_sb(name)
     d = P.pdir(name)
-    parts, pieces, total = [], [], 0.0
+    parts, pieces, durs, voice, total = [], [], [], [], 0.0
     for sh in sb.shots:
         meta = P._read(d / "shots" / f"{sh.id}.json")
         parts.append(d / "shots" / f"{sh.id}.mp4")
@@ -146,11 +166,21 @@ def export(name: str, job: Job) -> Path:
         else:
             data = np.zeros(n, dtype=np.float32)
         pieces.append(data)
+        durs.append(dur)
+        voice += [(total + float(a), total + float(b)) for a, b in meta.get("voice") or []]
         total += dur
     job.set(message="Đang ghép phim…", current="final")
     soundtrack = None
-    if any(np.any(p) for p in pieces):
-        soundtrack = audio_io.write_wav(d / "soundtrack.wav", np.concatenate(pieces))
+    mix = np.concatenate(pieces) if pieces else np.zeros(0, dtype=np.float32)
+    try:   # nhạc nền theo tâm trạng (chung cả dự án), tự hạ nhỏ khi có lời
+        from .audio import sound
+        music = sound.music_bed(sb, [len(p) / audio_io.SR for p in pieces], voice)
+        if music is not None:
+            mix = mix + np.pad(music, (0, max(0, len(mix) - len(music))))[:len(mix)]
+    except Exception:  # noqa: BLE001
+        log.warning("Không trộn được nhạc nền", exc_info=True)
+    if mix.any():
+        soundtrack = audio_io.write_wav(d / "soundtrack.wav", _limit(mix))
     out = concat_videos(parts, d / "final.mp4", soundtrack)
     if soundtrack:
         soundtrack.unlink(missing_ok=True)
@@ -168,6 +198,7 @@ def main() -> None:
     ap.add_argument("--shots", nargs="*")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--export", action="store_true")
+    ap.add_argument("--revoice", action="store_true")   # đọc lại giọng các shot chỉ định (bỏ cache)
     a = ap.parse_args()
     from .paths import LOGS
     LOGS.mkdir(parents=True, exist_ok=True)
@@ -177,7 +208,7 @@ def main() -> None:
     hist_chars.register()
     job = Job(a.project)
     try:
-        render_shots(a.project, a.shots, a.force, job)
+        render_shots(a.project, a.shots, a.force, job, revoice=a.revoice)
         if a.export:
             export(a.project, job)
         job.set(state="done", message="Xong" if not a.export else "Đã xuất phim", current="", ended=time.time())

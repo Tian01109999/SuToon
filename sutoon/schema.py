@@ -74,8 +74,11 @@ class Shot(BaseModel):
     lines: list[Line] = Field(default_factory=list)
     subtitle: str | None = None
     overlays: list[Overlay] = Field(default_factory=list)
-    sfx: list[str] = Field(default_factory=list)
-    music_mood: str | None = None
+    sfx: list[str] = Field(default_factory=list)      # id trong assets/sfx/catalog.json (kind sfx), có thể "id@giây"
+    music_mood: str | None = None                       # tâm trạng nhạc (assets/music/catalog.json > moods);
+                                                        # None = giữ nhạc shot trước, "none" = tắt nhạc
+    ambience: str | None = None                         # tiếng nền (kind ambience); None = tự chọn theo bối cảnh,
+                                                        # "none" = không có
     min_duration: float = 2.5
     duration: float | None = None
     effects: list[str] = Field(default_factory=list)   # tên trong SHOT_EFFECTS
@@ -112,6 +115,9 @@ class Storyboard(BaseModel):
     characters: list[CharacterDef] = Field(default_factory=list)
     locations: list[LocationDef] = Field(default_factory=list)
     shots: list[Shot] = Field(default_factory=list)
+    # âm thanh chung cả dự án (mọi tập/đoạn dùng chung): {"music": {mood: track_id}, "ambience": {location_id: amb_id}}
+    # — chọn một lần rồi giữ nguyên để cùng tâm trạng / cùng bối cảnh luôn cùng nhạc, cùng tiếng nền.
+    audio: dict[str, dict[str, str]] = Field(default_factory=dict)
     # ngôn ngữ của project (projects/<p>/project.json), gán khi nạp — None = tiếng Việt. Không gửi cho AI.
     language: str | None = None
 

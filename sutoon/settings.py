@@ -29,6 +29,21 @@ DEFAULTS = {
         "effort": "medium",                               # mức suy luận (low/medium/high...), trống = mặc định mô hình
         "style": "film",                                  # film: chuyển thể ít lời dẫn · balanced · faithful: giữ nguyên văn
     },
+    "ai": {                                               # tạo tài nguyên mới (nhân vật / bối cảnh / đạo cụ)
+        "engine": "claude",                               # tạo tài nguyên chỉ dùng Claude Code (GPT chỉ chuyển thể kịch bản)
+        "claude_model": "",                               # trống = mặc định của tài khoản Claude (vd: sonnet, opus)
+        "claude_effort": "",
+        "claude_path": "",                                # trống = tự tìm claude.exe
+    },
+    "audio": {                                            # hiệu ứng âm thanh / tiếng nền / nhạc nền (assets/sfx, music)
+        "sfx": True,
+        "auto_sfx": True,                                 # tự thêm tiếng theo động tác (vung kiếm, bước chân...)
+        "ambience": True,
+        "music": True,
+        "sfx_vol": 1.0,
+        "amb_vol": 1.0,
+        "music_vol": 1.0,
+    },
 }
 
 
@@ -66,3 +81,11 @@ def tts() -> dict:
 
 def gpt() -> dict:
     return load()["gpt"]
+
+
+def audio() -> dict:
+    return load()["audio"]
+
+
+def ai() -> dict:
+    return load()["ai"]

@@ -22,3 +22,15 @@ credentials.json
 *.exe
 *.dll
 *.zip
+
+# tài nguyên do ChatGPT tạo trên máy (riêng từng máy)
+/assets/characters/ai_*/
+/assets/locations/ai_*/
+/assets/inserts/ai_*
+/assets/inserts/thumbs/ai_*
+/projects/
+
+# cấu hình đăng nhập 24Media (Firebase) — chỉ đi trong gói build, không lên repo công khai
+/sutoon/auth_config.json
+/assets/props/ai_*
+/assets/props/thumbs/ai_*

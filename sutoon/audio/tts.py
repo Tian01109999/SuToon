@@ -60,8 +60,9 @@ def _edge(text: str, voice: str, mp3: Path) -> None:
         raise TTSError("Edge TTS trả về tệp rỗng.")
 
 
-def synth(text: str, voice: str, rate: str = "+0%", gender: str = "male") -> Path:
-    """Trả về wav đã cache. CapCut lỗi -> thử giọng Edge cùng giới (ghi log), để việc dựng không dừng giữa chừng."""
+def synth(text: str, voice: str, rate: str = "+0%", gender: str = "male", fresh: bool = False) -> Path:
+    """Trả về wav đã cache. CapCut lỗi -> thử giọng Edge cùng giới (ghi log), để việc dựng không dừng giữa chừng.
+    fresh=True: bỏ bản cache, đọc lại từ đầu (nút "Lồng lại tiếng")."""
     text = " ".join((text or "").split())
     if not text:
         raise TTSError("Câu đọc rỗng.")
@@ -69,11 +70,13 @@ def synth(text: str, voice: str, rate: str = "+0%", gender: str = "male") -> Pat
         voice = voices.fallback(gender)
     key = hashlib.sha1(f"{voice}|{rate}|{text}".encode("utf-8")).hexdigest()[:20]
     wav = CACHE / f"{key}.wav"
-    if wav.is_file():
+    if wav.is_file() and not fresh:
         return wav
     with _locks_guard:
         lock = _locks.setdefault(key, threading.Lock())
     with lock:
+        if fresh:
+            wav.unlink(missing_ok=True)
         if wav.is_file():
             return wav
         CACHE.mkdir(parents=True, exist_ok=True)

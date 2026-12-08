@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import time
@@ -18,8 +19,8 @@ from pathlib import Path
 
 from . import asset_library as lib
 from .config import get
-from .paths import ACTIONS, CHARACTERS, INSERTS, LOCATIONS, PROJECTS
-from .schema import CharacterDef, LocationDef, Storyboard
+from .paths import ACTIONS, CHARACTERS, INSERTS, LOCATIONS, PROJECTS, PROPS
+from .schema import CharacterDef, CharacterInShot, LocationDef, Storyboard
 
 RENDER_VERSION = "sutoon-1"
 _BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -52,7 +53,9 @@ def list_projects() -> list[dict]:
     out = []
     for d in sorted(PROJECTS.iterdir(), key=lambda p: -p.stat().st_mtime):
         if d.is_dir() and (d / "project.json").exists():
-            out.append({"name": d.name, "title": _read(d / "project.json").get("title", d.name)})
+            m = _read(d / "project.json")
+            out.append({"name": d.name, "title": m.get("title", d.name), "series": m.get("series"),
+                        "episode": m.get("episode")})
     return out
 
 
@@ -103,14 +106,32 @@ def finish_storyboard(name: str, sb: Storyboard, old: Storyboard | None) -> Stor
     from . import settings
     from .audio.cast import auto_cast
     from . import nametags
-    auto_cast(sb, settings.tts(), _keep_from(old)[1])
+    from . import series
+    auto_cast(sb, settings.tts(), {**_keep_from(old)[1], **series.keep_for(name)[1]})
     nametags.refresh(sb)
+    if old is not None and old.audio and not sb.audio:   # tách lại kịch bản: giữ nhạc / tiếng nền đã chọn
+        sb.audio = {k: dict(v) for k, v in old.audio.items()}
+    try:
+        from .audio import sound
+        sound.ensure_project_audio(sb)
+    except Exception:  # noqa: BLE001
+        pass
     save_sb(name, sb)
     d = pdir(name)
     meta = _read(d / "project.json")
     meta["title"] = sb.title
     _write_json(d / "project.json", meta)
+    _publish(name)
     return sb
+
+
+def _publish(name: str) -> None:
+    """Dự án là một tập của bộ phim nhiều tập: ghi nhân vật / bối cảnh vào sổ chung và áp cho các tập khác."""
+    try:
+        from . import series
+        series.publish(name)
+    except Exception:  # noqa: BLE001 — lỗi đồng bộ không làm hỏng thao tác chính
+        logging.getLogger("sutoon.series").warning("Không đồng bộ được bộ phim của %s", name, exc_info=True)
 
 
 
@@ -132,6 +153,8 @@ def set_character(name: str, cid: str, changes: dict) -> Storyboard:
             if c.id == cid or (c.id.startswith(cid + "@") and c.gender == cd.gender):
                 c.voice = v
     save_sb(name, sb)
+    if "voice" in changes and "@" not in cid:
+        _publish(name)
     return sb
 
 
@@ -167,8 +190,18 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
         assets["loc"] = _mtime_tree(LOCATIONS / ((ld.asset_id or sh.location) if ld else sh.location))
     for c in sh.characters:
         assets["act:" + c.action] = _mtime_tree(ACTIONS / f"{c.action}.json")
+        if (c.prop or "").startswith("ai_"):          # đạo cụ do Claude vẽ: vẽ lại thì dựng lại shot
+            assets["prop:" + c.prop] = _mtime_tree(PROPS / f"{c.prop}.png")
+    try:   # âm thanh trộn vào shot: đổi hiệu ứng / tiếng nền / kho âm thanh / âm lượng thì dựng lại
+        from .audio import sound
+        from . import settings
+        st = settings.audio()
+        assets["snd"] = {"amb": sound.shot_ambience(sb, sh), "files": sound.asset_mtimes(sound.bed_ids(sb, sh)),
+                         "st": {k: v for k, v in st.items() if k != "music" and k != "music_vol"}}
+    except Exception:  # noqa: BLE001
+        pass
     nxt = sb.shots[idx + 1].transition if idx + 1 < len(sb.shots) else "cut"
-    payload = {"v": RENDER_VERSION, "shot": sh.model_dump(mode="json"), "chars": chars, "loc": loc, "assets": assets,
+    payload = {"v": RENDER_VERSION, "shot": sh.model_dump(mode="json", exclude={"music_mood"}), "chars": chars, "loc": loc, "assets": assets,
                "title": sb.title, "next": nxt, "p": _render_params()}
     return hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
@@ -190,6 +223,8 @@ def summary(name: str) -> dict:
         clab = {c["id"]: c for c in cat["characters"]}
         llab = {l["id"]: l for l in cat["locations"]}
         ilab = {i["id"]: i for i in cat["inserts"]}
+        from .render.handheld import NAMES_VI as _HELD_VI
+        plab = {p["id"]: p for p in cat.get("props", [])}
         for sh in sb.shots:
             st = shot_state(name, sb, sh.id)
             meta = _read(d / "shots" / f"{sh.id}.json")
@@ -200,28 +235,48 @@ def summary(name: str) -> dict:
             else:
                 ld = sb.location(sh.location)
                 aid = ld.asset_id if ld else sh.location
-                loc = {"kind": "location", "asset": aid, "name": ld.name if ld else "", "label": llab.get(aid, {}).get("label", aid),
+                loc = {"kind": "location", "asset": aid, "name": ld.name if ld else "", "desc": ld.description if ld else "", "label": llab.get(aid, {}).get("label", aid),
                        "thumb": llab.get(aid, {}).get("thumb"), "slots": llab.get(aid, {}).get("slots", [])}
             chars = []
             for ci in sh.characters:
                 cd = sb.character(ci.id)
                 aid = cd.asset_id if cd else ci.id
-                chars.append({"id": ci.id, "name": cd.name if cd else ci.id, "asset": aid,
+                chars.append({"id": ci.id, "name": cd.name if cd else ci.id, "asset": aid, "desc": cd.description if cd else "",
+                              "role": cd.role if cd else "", "gender": cd.gender if cd else "male",
+                              "age": cd.age if cd else "adult",
                               "label": clab.get(aid, {}).get("label", aid), "thumb": clab.get(aid, {}).get("thumb"),
                               "action": ci.action, "expression": ci.expression, "slot": ci.slot, "facing": ci.facing,
-                              "prop": ci.prop, "per_shot": "@" in ci.id})
+                              "prop": ci.prop, "per_shot": "@" in ci.id,
+                              "prop_label": (plab.get(ci.prop or "", {}).get("label") or _HELD_VI.get(ci.prop or "", ci.prop or "")),
+                              "prop_thumb": plab.get(ci.prop or "", {}).get("thumb")})
             text = " ".join(l.text for l in sh.lines)
             speaker = next((l.speaker for l in sh.lines), None)
             sp = sb.character(speaker) if speaker else None
             v = meta.get("hash", "")
-            shots.append({"id": sh.id, "state": st, "framing": sh.framing, "camera": sh.camera, "text": text,
+            try:
+                from .audio import sound
+                amb_now = sound.shot_ambience(sb, sh)
+            except Exception:  # noqa: BLE001
+                amb_now = ""
+            shots.append({"lines": [{"speaker": ln.speaker, "text": ln.text} for ln in sh.lines],
+                          "sfx": list(sh.sfx), "music_mood": sh.music_mood, "ambience": sh.ambience,
+                          "ambience_now": amb_now, "loc_id": sh.location,
+                          "id": sh.id, "state": st, "framing": sh.framing, "camera": sh.camera, "text": text,
                           "speaker": sp.name if sp else ("Người kể" if text else ""), "location": loc, "characters": chars,
-                          "overlays": [o.kind for o in sh.overlays],
+                          "overlays": [o.kind for o in sh.overlays if not (o.data or {}).get("off")],
+                          "cards": [{"kind": o.kind, "title": o.title, "subtitle": o.subtitle,
+                                     "character_id": o.character_id, "auto": _card_auto(o),
+                                     "heading": (o.data or {}).get("heading"), "style": (o.data or {}).get("style") or "",
+                                     "off": bool((o.data or {}).get("off"))}
+                                    for o in sh.overlays if o.kind in ("chapter_card", "location_card", "nametag")],
                           "video": f"/files/{name}/shots/{sh.id}.mp4?v={v}" if st != "new" else None,
                           "thumb": f"/files/{name}/shots/{sh.id}.png?v={v}" if st != "new" else None})
     final = d / "final.mp4"
     return {"name": name, "title": sb.title if sb else name, "script": script, "shots": shots,
             "characters": [c.model_dump(mode="json") for c in (sb.characters if sb else []) if "@" not in c.id],
+            "audio": (sb.audio if sb else {}) or {},
+            "series": _series_info(name),
+            "locations": [{"id": l.id, "name": l.name} for l in (sb.locations if sb else [])],
             "final": f"/files/{name}/final.mp4?v={int(final.stat().st_mtime)}" if final.exists() else None,
             "job": _read(d / "job.json")}
 
@@ -296,13 +351,123 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
                     ln.speaker = new_id
             if sh.focus == old_id:
                 sh.focus = new_id
+    elif kind == "prop":   # đạo cụ cầm tay của 1 nhân vật, chỉ trong shot này (đạo cụ khác giữ nguyên)
+        if asset not in lib.prop_ids():
+            raise ValueError(f"Kho không có đạo cụ '{asset}'")
+        ci = next((c for c in sh.characters if c.id == target), None) or             next((c for c in sh.characters if c.id.split("@")[0] == (target or "").split("@")[0]), None)
+        if ci is None:
+            raise ValueError(f"Shot {sid} không có nhân vật {target}")
+        ci.prop = asset
     else:
         raise ValueError(f"Loại tài nguyên không hỗ trợ: {kind}")
     _gc(sb)
     from . import nametags
     nametags.refresh(sb)      # thẻ tên theo id mới của nhân vật / chuyển sang shot khác nếu shot cũ thành ảnh chèn
     save_sb(name, sb)
+    if scope == "all" and kind in ("character", "location"):
+        _publish(name)
     return sb
+
+
+_GENERIC_SLOTS = ("center", "left", "right", "far_left", "far_right")
+
+
+def add_character(name: str, sid: str, cid: str | None = None, asset: str | None = None,
+                  label: str = "", desc: str = "") -> str:
+    """Thêm 1 nhân vật vào shot: nhân vật đã có trong phim (cid) hoặc nhân vật trong kho (asset — tạo nhân vật mới
+    của dự án nếu phim chưa có ai dùng asset đó). Máy tự chọn vị trí còn trống và hướng nhìn vào giữa cảnh."""
+    sb = load_sb(name)
+    if sb is None:
+        raise ValueError("Dự án chưa có storyboard")
+    sh = next((s for s in sb.shots if s.id == sid), None)
+    if sh is None:
+        raise ValueError(f"Không có shot {sid}")
+    if sh.location.startswith("insert:"):
+        raise ValueError("Shot đang là ảnh chèn toàn khung — đổi về bối cảnh trước khi thêm nhân vật")
+    if len(sh.characters) >= 6:
+        raise ValueError("Shot đã có 6 nhân vật — bỏ bớt trước khi thêm")
+    in_shot = {c.id.split("@")[0] for c in sh.characters}
+    if cid:
+        cd = sb.character(cid.split("@")[0])
+        if cd is None:
+            raise ValueError(f"Phim không có nhân vật '{cid}'")
+    else:
+        if asset not in lib.character_ids():
+            raise ValueError(f"Kho không có nhân vật '{asset}'")
+        meta = next(c for c in lib.catalog()["characters"] if c["id"] == asset)
+        cd = next((c for c in sb.characters if "@" not in c.id and c.asset_id == asset and c.id not in in_shot), None)
+        if cd is None:
+            base = re.sub(r"[^a-z0-9_]+", "_", asset.lower()).strip("_") or "nv"
+            nid, i = base, 2
+            while sb.character(nid) is not None:
+                nid, i = f"{base}_{i}", i + 1
+            age = meta.get("age") if meta.get("age") in ("child", "young", "adult", "old") else "adult"
+            cd = CharacterDef(id=nid, name=((label or meta["label"]).split("(")[0].strip() or meta["label"])[:60], description=desc[:500],
+                              gender=meta.get("gender") if meta.get("gender") in ("male", "female") else "male",
+                              age=age, asset_id=asset, asset_manual=True, tags=list(meta.get("tags") or [])[:8])
+            sb.characters.append(cd)
+    if cd.id in in_shot:
+        raise ValueError(f"{cd.name} đã có trong shot này")
+    ld = sb.location(sh.location)
+    lmeta = next((l for l in lib.catalog()["locations"] if ld and l["id"] == ld.asset_id), {})
+    used = {c.slot for c in sh.characters}
+    order = list(_GENERIC_SLOTS) if sh.characters else ["center", *_GENERIC_SLOTS]
+    slot = next((s for s in order if s not in used), "center")
+    if slot in ("left", "far_left"):
+        facing = "right"
+    elif slot in ("right", "far_right"):
+        facing = "left"
+    else:   # ở giữa: quay về phía đông người hơn
+        lefts = sum(c.slot in ("left", "far_left") for c in sh.characters)
+        rights = sum(c.slot in ("right", "far_right") for c in sh.characters)
+        facing = "left" if lefts > rights else "right"
+    if lmeta and slot not in _GENERIC_SLOTS and slot not in lmeta.get("slots", []):
+        slot = "center"
+    sh.characters.append(CharacterInShot(id=cd.id, slot=slot, facing=facing))
+    from . import nametags
+    nametags.refresh(sb)
+    save_sb(name, sb)
+    return cd.id
+
+
+def remove_character(name: str, sid: str, target: str) -> Storyboard:
+    """Bỏ 1 nhân vật khỏi shot (nhân vật đang nói thoại trong shot thì không bỏ được)."""
+    sb = load_sb(name)
+    sh = next((s for s in sb.shots if s.id == sid), None) if sb else None
+    if sh is None:
+        raise ValueError(f"Không có shot {sid}")
+    ci = next((c for c in sh.characters if c.id == target), None)
+    if ci is None:
+        raise ValueError(f"Shot {sid} không có nhân vật {target}")
+    if any(ln.speaker == ci.id for ln in sh.lines):
+        cd = sb.character(ci.id)
+        raise ValueError(f"{cd.name if cd else ci.id} đang nói thoại trong shot này — không bỏ được")
+    sh.characters.remove(ci)
+    if sh.focus == ci.id:
+        sh.focus = None
+    sh.overlays = [o for o in sh.overlays if not (o.kind == "nametag" and o.character_id == ci.id)]
+    _gc(sb)
+    from . import nametags
+    nametags.refresh(sb)
+    save_sb(name, sb)
+    return sb
+
+
+def _set_lines(sb: Storyboard, sh, lines: list) -> None:
+    """Lời đọc của shot: [{speaker, text}] — người đọc là người kể hoặc nhân vật của phim; câu rỗng bị bỏ."""
+    from .schema import Line
+    ok = {"narrator"} | {c.id for c in sb.characters}
+    out = []
+    for it in lines[:12]:
+        text = " ".join(str((it or {}).get("text") or "").split())[:600]
+        if not text:
+            continue
+        spk = str(it.get("speaker") or "narrator")
+        if spk not in ok:
+            spk = next((c.id for c in sh.characters if c.id.split("@")[0] == spk.split("@")[0]), "narrator")
+        old = next((ln for ln in sh.lines if ln.speaker == spk and ln.text == text), None)
+        out.append(old if old else Line(speaker=spk, text=text))
+    sh.lines = out
 
 
 def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
@@ -312,6 +477,14 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
     for k in ("framing", "camera"):
         if changes.get(k):
             setattr(sh, k, changes[k])
+    if "sfx" in changes:          # hiệu ứng âm thanh: danh sách id (có thể "id@giây")
+        sh.sfx = [str(x)[:40] for x in changes.get("sfx") or []][:8]
+    if "music_mood" in changes:   # "" / None = giữ nhạc shot trước, "none" = tắt
+        sh.music_mood = str(changes["music_mood"] or "") or None
+    if "ambience" in changes:     # "" / None = tự chọn theo bối cảnh, "none" = không có
+        sh.ambience = str(changes["ambience"] or "") or None
+    if isinstance(changes.get("lines"), list):
+        _set_lines(sb, sh, changes["lines"])
     for cid, ch in (changes.get("characters") or {}).items():
         ci = next((c for c in sh.characters if c.id == cid), None)
         if ci is None:
@@ -322,10 +495,69 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
         if "prop" in ch:
             ci.prop = ch["prop"] or None
     from . import nametags
+    if changes.get("cards_reset"):
+        nametags.reset_cards(sb, sid)
+    elif "cards" in changes:   # thẻ trên shot: tiêu đề cảnh / địa điểm / tên nhân vật
+        nametags.set_cards(sb, sid, list(changes.get("cards") or []))
+    nametags.location_cards(sb)
     nametags.refresh(sb)      # đổi khung hình có thể đổi shot giới thiệu nhân vật
     sb = Storyboard.model_validate(sb.model_dump())   # kiểm tra giá trị hợp lệ
     save_sb(name, sb)
     return sb
+
+
+def set_audio(name: str, changes: dict) -> Storyboard:
+    """Âm thanh chung cả dự án: {"music": {mood: track|""}, "ambience": {location_id: amb|"none"|""}}.
+    "" = bỏ lựa chọn (tự chọn lại). {"from": "<dự án khác>"}: chép nhạc + tiếng nền (khớp theo tên bối cảnh)
+    để các tập / phần của cùng bộ phim nghe đồng bộ."""
+    from .audio import sound
+    sb = load_sb(name)
+    a = {"music": dict((sb.audio or {}).get("music") or {}), "ambience": dict((sb.audio or {}).get("ambience") or {})}
+    src = changes.get("from")
+    if src:
+        other = load_sb(str(src))
+        if other is None:
+            raise ValueError("Không tìm thấy dự án nguồn")
+        oa = other.audio or {}
+        a["music"].update(oa.get("music") or {})
+        by_name = {low_name(l.name): oa.get("ambience", {}).get(l.id) for l in other.locations}
+        for l in sb.locations:
+            v = by_name.get(low_name(l.name))
+            if v:
+                a["ambience"][l.id] = v
+    lib_ = sound.library()
+    tracks, ambs = {t["id"] for t in lib_["tracks"]}, {x["id"] for x in lib_["ambience"]}
+    for mood, tid in (changes.get("music") or {}).items():
+        if not tid:
+            a["music"].pop(mood, None)
+        elif tid in tracks:
+            a["music"][str(mood)] = tid
+    for lid, amb in (changes.get("ambience") or {}).items():
+        if not amb:
+            a["ambience"].pop(lid, None)
+        elif amb in ambs or amb == "none":
+            a["ambience"][str(lid)] = amb
+    sb.audio = a
+    sound.ensure_project_audio(sb)
+    save_sb(name, sb)
+    return sb
+
+
+def _card_auto(o) -> bool:
+    from . import nametags
+    return nametags.is_auto(o)
+
+
+def _series_info(name: str) -> dict | None:
+    try:
+        from . import series
+        return series.info(name)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def low_name(s: str) -> str:
+    return " ".join(str(s).lower().split())
 
 
 def _gc(sb: Storyboard) -> None:
