@@ -178,7 +178,7 @@ button.danger-solid:hover{background:#c94c38;border-color:#c94c38}
 .grid2 .vrow{min-width:0}
 .grid2 .voice-sel{flex:1 1 auto;min-width:0;max-width:100%;width:100%;text-overflow:ellipsis}
 .card-box{min-width:0;overflow:hidden}
-.settings{grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))}
+.settings{grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));grid-auto-rows:max-content}
 
 /* tạo tài nguyên bằng ChatGPT */
 .ai-box{width:min(920px,94vw);height:auto;max-height:90vh}
