@@ -1007,7 +1007,7 @@ function drawPick() {
 $("#pickSearch").oninput = drawPick;
 $("#pickEra").onchange = drawPick;
 // ------------------------------------------------------------------ đặt vị trí bằng chuột
-const PE = {sid: null, info: null, focus: null, seq: 0};
+const PE = {sid: null, info: null, focus: null, seq: 0, wheelT: null};
 async function posOpen(focus) {
   if (S.autoFlush) { const f = S.autoFlush; S.autoFlush = null; await f(); }
   PE.sid = S.sel; PE.focus = focus || null; PE.info = null;
@@ -1049,21 +1049,54 @@ function posDraw() {
     it.vy = Math.min(H, Math.max(Math.min(it.h, H) * 0.35, it.y));
     it.out = Math.abs(it.vx - it.x) > 1 || Math.abs(it.vy - it.y) > 1;
   });
+  const keyOf = it => it.type === "char" ? it.id : "sp:" + it.i;
+  if (!items.some(it => keyOf(it) === PE.focus)) PE.focus = items[0] ? keyOf(items[0]) : null;
   lay.innerHTML = items.map((it, k) => {
-    const key = it.type === "char" ? it.id : "sp:" + it.i;
-    return `<div class="pos-it ${key === PE.focus ? "sel" : ""} ${it.out ? "out" : ""}" data-k="${k}" style="${posBoxStyle(it, it.vx, it.vy, it.size)}">
-      <span class="lb">${esc(posName(it))}${it.out ? " (ngoài khung)" : ""}${it.manual ? ` <button class="ghost" data-rs="${k}" title="Bỏ vị trí đặt tay, để máy tự đặt">↺</button>` : ""}</span>
+    it.cur = it.size || 1;
+    return `<div class="pos-it ${keyOf(it) === PE.focus ? "sel" : ""} ${it.out ? "out" : ""}" data-k="${k}" style="${posBoxStyle(it, it.vx, it.vy, it.size)}">
+      <span class="lb">${esc(posName(it))}${it.out ? " (ngoài khung)" : ""}
+        <button class="ghost" data-sz="${k}|-1" title="Thu nhỏ">−</button><span class="pct">${Math.round(it.cur * 100)}%</span><button class="ghost" data-sz="${k}|1" title="Phóng to">+</button>
+        ${it.manual ? `<button class="ghost" data-rs="${k}" title="Bỏ vị trí đặt tay, để máy tự đặt">↺</button>` : ""}</span>
       <span class="ft"></span></div>`;
   }).join("");
+  const elOf = it => lay.querySelector(`.pos-it[data-k="${items.indexOf(it)}"]`);
+  const select = it => {
+    PE.focus = keyOf(it);
+    $$(".pos-it", lay).forEach(e => e.classList.toggle("sel", e === elOf(it)));
+  };
+  // phóng to / thu nhỏ 1 món: vẽ khung ngay, lưu sau khi ngừng lăn 0.6 giây
+  const zoom = (it, dir) => {
+    const el = elOf(it);
+    it.cur = Math.min(3, Math.max(0.3, it.cur * (dir > 0 ? 1.08 : 1 / 1.08)));
+    el.style.cssText = posBoxStyle(it, it.vx, it.vy, it.cur);
+    $(".pct", el).textContent = Math.round(it.cur * 100) + "%";
+    clearTimeout(PE.wheelT);
+    PE.wheelT = setTimeout(() => posSave(it, [it.vx, it.vy, it.cur]), 600);
+  };
+  $$("[data-sz]", lay).forEach(b => {
+    b.onpointerdown = e => e.stopPropagation();
+    b.onclick = e => { e.stopPropagation(); const [k, d] = b.dataset.sz.split("|"); select(items[+k]); zoom(items[+k], +d); };
+  });
+  // lăn chuột ở bất kỳ đâu trong khung: món dưới con trỏ, không thì món đang chọn
+  $("#posStage").onwheel = e => {
+    if (!items.length) return;
+    e.preventDefault();
+    const hit = e.target.closest?.(".pos-it");
+    const it = hit ? items[+hit.dataset.k] : items.find(x => keyOf(x) === PE.focus);
+    if (!it) return;
+    select(it);
+    zoom(it, e.deltaY < 0 ? 1 : -1);
+  };
   $$("[data-rs]", lay).forEach(b => {
     b.onpointerdown = e => e.stopPropagation();
     b.onclick = e => { e.stopPropagation(); posSave(items[+b.dataset.rs], null); };
   });
   $$(".pos-it", lay).forEach(el => {
     const it = items[+el.dataset.k];
-    let st = null, size = it.size || 1, wheelT = null;
+    let st = null;
     el.onpointerdown = e => {
       if (e.button !== 0) return;
+      select(it);
       const r = $("#posStage").getBoundingClientRect();
       st = {cx: e.clientX, cy: e.clientY, sx: PE.info.W / r.width, sy: PE.info.H / r.height, moved: false};
       el.setPointerCapture(e.pointerId);
@@ -1073,21 +1106,14 @@ function posDraw() {
       if (!st) return;
       const dx = (e.clientX - st.cx) * st.sx, dy = (e.clientY - st.cy) * st.sy;
       if (Math.abs(dx) + Math.abs(dy) > 2) st.moved = true;
-      el.style.cssText = posBoxStyle(it, it.vx + dx, it.vy + dy, size);
+      el.style.cssText = posBoxStyle(it, it.vx + dx, it.vy + dy, it.cur);
     };
     el.onpointerup = e => {
       if (!st) return;
       const dx = (e.clientX - st.cx) * st.sx, dy = (e.clientY - st.cy) * st.sy, moved = st.moved;
       st = null;
       el.classList.remove("drag");
-      if (moved) posSave(it, [it.vx + dx, Math.min(PE.info.H * 1.02, it.vy + dy), size]);
-    };
-    el.onwheel = e => {
-      e.preventDefault();
-      size = Math.min(3, Math.max(0.3, size * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
-      el.style.cssText = posBoxStyle(it, it.vx, it.vy, size);
-      clearTimeout(wheelT);
-      wheelT = setTimeout(() => posSave(it, [it.vx, it.vy, size]), 600);
+      if (moved) posSave(it, [it.vx + dx, Math.min(PE.info.H * 1.02, it.vy + dy), it.cur]);
     };
   });
 }

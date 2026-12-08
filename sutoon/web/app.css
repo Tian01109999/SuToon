@@ -113,7 +113,10 @@ textarea#script{flex:1;resize:none;background:#15110e;border:1px solid var(--lin
 .pos-it.drag{cursor:grabbing;background:#f0c76633;border-style:solid}
 .pos-it .lb{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000c;color:var(--gold);font-size:12px;
   padding:1px 6px;border-radius:4px;white-space:nowrap;display:flex;gap:4px;align-items:center}
-.pos-it .lb button{padding:0 4px;font-size:12px;line-height:16px}
+.pos-it .lb button{padding:0 5px;font-size:13px;line-height:16px;min-width:18px}
+.pos-it .lb .pct{min-width:34px;text-align:center;color:#fff}
+.pos-it:not(.sel) .lb button[data-sz],.pos-it:not(.sel) .lb .pct{display:none}
+.pos-it.sel{z-index:2}
 .pos-it .ft{position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--gold);border:2px solid #000}
 .pos-busy{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#000c;color:var(--gold);padding:4px 12px;border-radius:6px;font-size:13px}
 button.pos-btn{padding:3px 8px;font-size:12px;white-space:nowrap}

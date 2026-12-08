@@ -48,6 +48,11 @@ def _build(shot: Shot, sb: Storyboard, project_dir: Path | None, width: int, hei
         top = hy - (a.subject.head_y - a.subject.top_y)
         h = max(20.0, a.slot.y - top)
         w = 0.42 * a.rig.height * a.k
+        lr = a.anim.lie_root
+        if lr is not None:   # nằm: khung ngang dài bằng thân, cao bằng bề dày thân
+            hx, _ = a.head_at(t)
+            w = max(2 * abs(hx - foot_x) + 0.12 * lr["len"] * a.k, lr["len"] * a.k * 0.9)
+            h = max(20.0, lr["thick"] * a.k * 1.05)
         if a.anim.mount:
             w = max(w, mounts.spec(a.anim.mount)["length"] * a.rig.height * a.k)
         items.append({"type": "char", "id": a.cis.id, "name": names.get(a.cis.id.split("@")[0], a.cis.id),
