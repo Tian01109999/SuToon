@@ -142,7 +142,7 @@ def files(name: str, path: str):
 
 @app.get("/api/library")
 def library():
-    from .render import furniture
+    from .render import furniture, mounts
     from .render.handheld import NAMES_VI
     from .schema import Expression
     import typing
@@ -157,6 +157,7 @@ def library():
             # đồ vật đặt trong bối cảnh: loại vẽ sẵn (bàn, chai, bát hương...) + đồ vật do Claude vẽ
             "scene_props": [{**p, "thumb": f"/api/scene-prop-thumb/{p['id']}.png"} for p in furniture.catalog()]
                            + [{**p, "group": "ai"} for p in cat.get("props", [])],
+            "mounts": mounts.catalog(),      # thú cưỡi: voi chiến, ngựa...
             "effects": list(SHOT_EFFECTS)}
 
 

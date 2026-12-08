@@ -205,6 +205,9 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
     for k in ("amb_vol", "sfx_vol"):
         if shot_d.get(k) == 1.0:
             shot_d.pop(k)
+    for c in shot_d.get("characters") or []:   # trường mới để trống -> giữ nguyên hash các shot đã dựng
+        if c.get("mount") is None:
+            c.pop("mount", None)
     payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
                "title": sb.title, "next": nxt, "p": _render_params()}
     return hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
@@ -250,7 +253,7 @@ def summary(name: str) -> dict:
                               "age": cd.age if cd else "adult",
                               "label": clab.get(aid, {}).get("label", aid), "thumb": clab.get(aid, {}).get("thumb"),
                               "action": ci.action, "expression": ci.expression, "slot": ci.slot, "facing": ci.facing,
-                              "prop": ci.prop, "per_shot": "@" in ci.id,
+                              "prop": ci.prop, "mount": ci.mount or "", "per_shot": "@" in ci.id,
                               "prop_label": (plab.get(ci.prop or "", {}).get("label") or _HELD_VI.get(ci.prop or "", ci.prop or "")),
                               "prop_thumb": plab.get(ci.prop or "", {}).get("thumb")})
             text = " ".join(l.text for l in sh.lines)
@@ -562,6 +565,9 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
                 setattr(ci, k, ch[k])
         if "prop" in ch:
             ci.prop = ch["prop"] or None
+        if "mount" in ch:          # thú cưỡi: "" = đi bộ
+            from .render import mounts
+            ci.mount = mounts.resolve(ch["mount"])
     from . import nametags
     if changes.get("cards_reset"):
         nametags.reset_cards(sb, sid)

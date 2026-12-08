@@ -46,6 +46,7 @@ class CharacterInShot(BaseModel):
     pose: str | None = None           # tư thế tĩnh tuỳ chọn (vd "hands_on_glass", "peek_over_counter")
     view: View = "front"              # back = sau gáy / qua vai (over-shoulder), side = nghiêng
     seat: str | None = None           # ghế dưới nhân vật đang ngồi (render/seats.py); "none" = không vẽ ghế
+    mount: str | None = None          # thú cưỡi (render/mounts.py): "elephant", "horse"...; None = đi bộ
 
 
 class Line(BaseModel):

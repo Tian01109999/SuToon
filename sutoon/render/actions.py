@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..paths import ACTIONS
 from ..schema import CharacterInShot
+from . import mounts
 from .rig import BonePose, Pose, Rig
 from .timing import TimedLine
 
@@ -279,6 +280,20 @@ class Animator:
         self.rig = rig
         self.cis = cis
         self.action = load_action(cis.action or "idle")
+        # thú cưỡi: chân ép tư thế cưỡi, hông nâng lên mặt yên; động tác đi / chạy -> thú bước, người giữ thân trên
+        self.mount = mounts.resolve(getattr(cis, "mount", None)) if not self.action.lie else None
+        self.gait, self.move_x, self.ride_lift = "idle", self.action.move_x_per_s, 0.0
+        if self.mount:
+            self.gait = mounts.gait_for(self.action.move_x_per_s)
+            self.move_x = self.action.move_x_per_s * mounts.spec(self.mount)["speed"].get(self.gait, 1.0)
+            if self.action.name in mounts.LOWER_BODY or self.action.sit or self.action.ground or self.action.move_x_per_s:
+                self.action = load_action("idle")
+            hb = rig.bones.get("hip")
+            if hb is None:
+                self.mount = None
+            else:
+                ry = rig.root_pivot[1]
+                self.ride_lift = (ry - mounts.spec(self.mount)["saddle"] * rig.height / 1000.0) - hb.pivot[1]
         self.lie_root: dict[str, float] | None = None
         if self.action.lie and lie_mode == "flat" and "root" in rig.bones:
             self.lie_root = lying_root(rig, sample_action(self.action, 0.0))
@@ -390,6 +405,9 @@ class Animator:
                     d["r"] = d.get("r", 0.0) * (1 - w) + r * w
         if self.lie_root is not None:
             ch["root"] = {k: self.lie_root[k] for k in ("r", "x", "y")}
+        if self.mount:
+            for bone, r in mounts.RIDE_LEGS.items():
+                ch[bone] = {"r": r}
         pose: Pose = {}
         for bone, d in ch.items():
             pose[bone] = BonePose(d.get("r", 0.0), d.get("x", 0.0), d.get("y", 0.0), d.get("sx", 1.0), d.get("sy", 1.0))
@@ -404,9 +422,11 @@ class Animator:
             hp.r += (0.25 if self.action.lie else 0.6) * math.sin(t * math.tau / 5.3 + self.phase * 1.7)
         if self.sit_drop:
             pose.setdefault("hip", BonePose()).y += self.sit_drop
+        if self.mount:
+            pose.setdefault("hip", BonePose()).y += self.ride_lift - mounts.bob(self.mount, t, self.gait, self.phase)                 * self.rig.height / 1000.0
         slots = {"eyes": self.eyes(t), "brows": self.base_brows, "mouth": self.mouth(t), "view": self.view}
         slots.update(self.fx_slots)
         if not self.lifeless:
             slots.update(self.action.slots)
-        dx = self.action.move_x_per_s * t
+        dx = self.move_x * t
         return FrameState(pose, slots, dx)

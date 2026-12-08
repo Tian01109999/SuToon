@@ -128,6 +128,12 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 
 **Tạo lại cho từng shot.** Chưa ưng bối cảnh, đạo cụ hay nhân vật trong một shot? Mở shot đó và bấm **✨ Tạo lại** ngay cạnh tài nguyên, hoặc **✨ Tạo lại bằng Claude…** rồi chọn phần cần tạo lại: bối cảnh, một nhân vật, một **đạo cụ nhân vật đang cầm** (kiếm, giáo, cờ, hốt…), hoặc đổi cả shot thành ảnh chèn cận cảnh. Tạo xong, app tự thay vào **riêng shot đó** và dựng lại. Các shot khác không đổi.
 
+**Thú cưỡi (voi, ngựa).** Mỗi nhân vật trong shot có ô **Cưỡi**: *(đi bộ)*, **Voi chiến**, **Voi trắng**, **Ngựa nâu**, **Ngựa trắng**, **Ngựa ô**.
+- Nhân vật ngồi trên lưng thú, chân buông hai bên sườn. Người và thú được thu nhỏ một chút (như đứng lùi ra sau) cho vừa khung.
+- Động tác **đi** hoặc **chạy**: con thú bước đi hoặc phi (chân, vòi, đuôi chuyển động), người nhún theo nhịp. Động tác thân trên (chỉ tay, giơ tay, cầm vũ khí, nói…) thì thú đứng yên, vẫy tai, đung đưa vòi hoặc đuôi, còn người làm động tác đó trên lưng thú.
+- Khi kịch bản nói rõ cưỡi voi, cưỡi ngựa, ChatGPT tự gắn thú cưỡi lúc chuyển thể.
+- Vai đám đông (quân lính) không cưỡi được: ô Cưỡi của vai này không có tác dụng.
+
 **Lời đọc của shot.** Dưới video có hộp **Lời đọc**: sửa từng câu, đổi người đọc (người kể hoặc nhân vật trong shot), thêm hoặc bỏ câu. Phụ đề đi theo lời mới. Khi dựng lại, chỉ những câu có sửa được đọc lại (câu cũ dùng lại giọng đã có). Nút **🎙 Lồng lại tiếng** lưu lời (nếu có sửa) rồi đọc lại **mọi** câu của shot từ đầu, kể cả câu không sửa, và dựng lại shot.
 
 **Tài nguyên trong shot.** Bảng bên phải luôn có đủ 4 mục: **Bối cảnh · Nhân vật · Đạo cụ · Ảnh chèn**. Mục nào trống vẫn hiện, kèm nút thêm. Nhân vật: thêm người đã có trong phim, chọn từ kho, hoặc **✨ Claude vẽ nhân vật mới**; máy tự đặt vào chỗ trống và quay mặt vào giữa cảnh, nút ✕ Bỏ để bớt người (người đang nói thoại thì không bỏ được). Đạo cụ: chọn người cầm rồi chọn đạo cụ trong kho, hoặc **✨ Claude vẽ đạo cụ** để tự gắn vào tay. Ảnh chèn: thay cả shot bằng cận cảnh một vật (chọn từ kho hoặc Claude vẽ); shot ảnh chèn có nút đổi về bối cảnh. Mỗi lần thêm hay bỏ, shot được dựng lại; nếu dự án đang dựng dở thì shot được dựng ngay sau khi việc đó xong.

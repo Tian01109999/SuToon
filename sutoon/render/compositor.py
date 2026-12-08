@@ -33,7 +33,7 @@ from .encode import FrameWriter
 from .location import LocationAsset, Slot, load_location
 from .overlays import OverlaySet, build_overlays
 from .post import PostFX, graded_paint, grade_filter, lifeless_paint
-from . import contact, crowd, furniture, handheld, lie_pair, lie_spots, seats, together, troops
+from . import contact, crowd, furniture, handheld, lie_pair, lie_spots, mounts, seats, together, troops
 from .rig import Rig
 from .skutil import SAMPLING, SAMPLING_FAST, color, save_png
 from .timing import TimedLine, shot_duration, timed_lines
@@ -325,7 +325,10 @@ class ShotRenderer:
     def _make_actors(self) -> list[Actor]:
         out: list[Actor] = []
         used: dict[str, int] = {}
+        crowd = set(troops.crowd_ids(self.shot, self.sb))
         for cis in self.shot.characters:
+            if cis.mount and cis.id in crowd:   # đội hình đám đông: không cưỡi (hàng lính sẽ che người cưỡi)
+                cis = cis.model_copy(update={"mount": None})
             out.append(self._build_actor(cis, used))
         out = self._apply_lie_pairs(out)
         out = self._apply_walk_groups(out)
@@ -350,7 +353,8 @@ class ShotRenderer:
             cx = sum(a.slot.x for a in grp) / len(grp)
             y = sum(a.slot.y for a in grp) / len(grp)
             scale = sum(a.slot.scale for a in grp) / len(grp)
-            gap = together.GAP * h
+            gap = together.GAP * h * max([1.0] + [mounts.spec(a.anim.mount)["length"] / together.GAP * 0.8
+                                                  for a in grp if a.anim.mount])
             x0 = cx - gap * (len(grp) - 1) / 2
             for j, a in enumerate(grp):
                 slot = Slot(x0 + j * gap, y - (j % 2) * together.STAGGER * h, scale, None, None)
@@ -442,6 +446,9 @@ class ShotRenderer:
             slot = Slot(slot.x + (1 if n % 2 else -1) * 260 * ((n + 1) // 2) * slot.scale, slot.y, slot.scale,
                         slot.clip_bottom, slot.pose)
         k = slot.scale * self.loc.char_px_per_unit
+        mk = mounts.resolve(getattr(cis, "mount", None)) if not act.lie else None
+        if mk:   # người + thú cao gấp đôi: thu nhỏ (như lùi ra sau) cho vừa khung
+            k *= mounts.spec(mk)["scale"]
         flip = 1.0 if cis.facing == "right" else -1.0
         rx, ry = rig.root_pivot
         hx, hy = rig.head_center()
@@ -793,7 +800,7 @@ class ShotRenderer:
         s = self.W / r.w
 
         def walk_dx(x: Actor) -> float:  # nhân vật đang đi (walk) dịch root theo thời gian -> nametag đi theo đầu
-            return x.anim.action.move_x_per_s * t * x.k * x.flip
+            return x.anim.move_x * t * x.k * x.flip
 
         hx = (a.subject.head_x + walk_dx(a) - r.x) * s
         hy = (a.subject.head_y - r.y) * s
@@ -942,7 +949,7 @@ class ShotRenderer:
         c.concat(cam)
         if a.slot.clip_bottom is not None:
             c.clipRect(skia.Rect.MakeLTRB(-1e5, -1e5, 1e5, a.slot.clip_bottom), skia.ClipOp.kIntersect, True)
-        else:  # bóng đổ dưới chân (người nằm: bóng dài theo thân)
+        elif not a.anim.mount:  # bóng đổ dưới chân (người nằm: bóng dài theo thân); thú cưỡi tự vẽ bóng
             fx = a.slot.x + st.dx * a.k * a.flip
             if a.anim.lie_root is not None:
                 w = 0.47 * a.anim.lie_root["len"] * a.k
@@ -951,6 +958,14 @@ class ShotRenderer:
             self.shadow_paint.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 10 * a.k))
             c.drawOval(skia.Rect.MakeLTRB(fx - w, a.slot.y - 16 * a.k, fx + w, a.slot.y + 14 * a.k), self.shadow_paint)
         c.restore()
+        if a.anim.mount and a.slot.clip_bottom is None:
+            rx, ry = a.rig.root_pivot
+            hb = a.rig.bones.get("hip")
+            c.save()
+            c.concat(base)
+            mounts.draw(c, a.anim.mount, hb.pivot[0] if hb else rx, ry, a.rig.height / 1000.0, t, a.anim.gait,
+                        a.anim.phase)
+            c.restore()
         if a.seat and a.anim.action.sit and a.cis.view != "back":
             rig = a.rig
             hb = rig.bones.get("hip") or rig.bones.get("leg_l_up")
@@ -1124,7 +1139,7 @@ def _draw_hold(c: skia.Canvas, rig: Rig, base: skia.Matrix, pose, kind: str) -> 
 def _seat_for(cis: CharacterInShot, anim: Animator, slot: Slot, slot_exists: bool = True) -> str | None:
     """Ghế cho nhân vật đang ngồi: seat chỉ định > tự động (trừ slot bối cảnh đã có chỗ ngồi) > không.
     `slot_exists` = bối cảnh thật sự có slot tên đó (tên "sofa" mà bối cảnh không có -> không coi là ghế vẽ sẵn)."""
-    if not anim.action.sit:
+    if not anim.action.sit or anim.mount:
         return None
     baked = slot.pose == "sit" or slot.clip_bottom is not None or (
         slot_exists and not seats.wants_auto_seat(cis.slot, None))

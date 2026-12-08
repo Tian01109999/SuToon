@@ -429,6 +429,7 @@ function renderDetail() {
           <label>Biểu cảm<select data-f="expression">${opts(L.expressions, c.expression, EXPR_VI)}</select></label>
           <label>Hướng<select data-f="facing">${opts(["left", "right"], c.facing, {left: "← trái", right: "phải →"})}</select></label>
           <label>Vị trí<select data-f="slot">${opts(loc.slots?.length ? loc.slots : ["left", "center", "right"], c.slot, SLOT_VI)}</select></label>
+          <label title="Ngồi trên lưng thú. Động tác “đi” / “chạy” thì con thú bước đi, người giữ động tác thân trên">Cưỡi<select data-f="mount">${opts([{id: "", label: "(đi bộ)"}, ...(L.mounts || [])], c.mount || "")}</select></label>
         </div>
         <div class="sub">🎙 Giọng: ${esc(voiceName(base(c.id)?.voice))} — đổi ở tab Lồng tiếng</div></div>
       <div class="btns"><button data-pick="character" data-target="${esc(c.id)}">Đổi</button>

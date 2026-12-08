@@ -19,6 +19,7 @@ from .asset_match import guess_era, guess_gender, low, pick_character, pick_inse
 
 log = logging.getLogger("sutoon.gpt")
 PROPS = ["sword", "spear", "scroll", "fan", "flag", "torch_fire", "hot", "oil_lamp", "cane", "knife"]
+MOUNTS = ["elephant", "elephant_white", "horse", "horse_white", "horse_black"]   # render/mounts.py
 PROPS_VI = {"sword": "kiếm", "spear": "giáo", "scroll": "cuộn chiếu chỉ", "fan": "quạt lông", "flag": "cờ",
             "torch_fire": "đuốc", "hot": "hốt (thẻ ngà quan cầm)", "oil_lamp": "đèn dầu", "cane": "gậy", "knife": "dao"}
 EXPRESSIONS = ["neutral", "happy", "sad", "angry", "scared", "evil", "surprised", "nervous", "shocked", "crying", "tired",
@@ -50,6 +51,10 @@ KỸ THUẬT (luôn tuân theo)
 5. Mỗi shot tối đa 4 nhân vật; người nói phải có mặt trong shot. Đặt slot khác nhau; hai người đối thoại thì
    một người "left" (facing right) và một người "right" (facing left). Vua ngồi ngai dùng slot "throne_seat"
    với action "sit" (chỉ có ở bối cảnh điện rồng).
+   Người cưỡi voi / ngựa: "mount" = "elephant" (voi chiến), "elephant_white" (voi trắng), "horse" (ngựa nâu),
+   "horse_white", "horse_black"; không cưỡi thì "". Khi cưỡi, action là động tác thân trên (point, raise_arm,
+   hold_weapon, talk...) hoặc "walk" / "run" để con thú bước đi / phi. Chỉ dùng khi kịch bản nói rõ cưỡi voi,
+   cưỡi ngựa, xuất quân trên lưng voi...; cảnh ngoài trời; mỗi shot tối đa 2 người cưỡi.
 6. Framing: "wide" mở cảnh / đông người / trận đánh; "medium" đối thoại; "close" câu thoại hoặc phản ứng cảm xúc mạnh.
    Camera: "static", "push_in_slow" (nhấn mạnh), "pan_left"/"pan_right" (lướt cảnh rộng), "shake" (chấn động,
    giao chiến), "zoom_in"/"zoom_out".
@@ -204,7 +209,8 @@ def response_schema() -> dict:
                 "camera": enum(["static", "zoom_in", "zoom_out", "pan_left", "pan_right", "push_in_slow", "shake"]),
                 "characters": {"type": "array", "items": {"type": "object", "properties": {
                     "name": s(), "slot": enum(slots), "action": enum(hist_actions.LABELS),
-                    "expression": enum(EXPRESSIONS), "facing": enum(["left", "right"]), "prop": enum([""] + PROPS)}}},
+                    "expression": enum(EXPRESSIONS), "facing": enum(["left", "right"]), "prop": enum([""] + PROPS),
+                    "mount": enum(["", *MOUNTS])}}},
                 "lines": {"type": "array", "items": {"type": "object", "properties": {
                     "speaker": s(), "text": s()}}},
                 **shot_snd,
@@ -389,7 +395,8 @@ def _cast(sb: Storyboard, items: list[dict], lines: list[dict], add_char, loc: d
             prop = "sword"
         out.append(CharacterInShot(id=cid, slot=c.get("slot") or "center", action=act,
                                    expression=c.get("expression") if c.get("expression") in EXPRESSIONS else "neutral",
-                                   facing=c.get("facing") if c.get("facing") in ("left", "right") else "right", prop=prop))
+                                   facing=c.get("facing") if c.get("facing") in ("left", "right") else "right", prop=prop,
+                                   mount=c.get("mount") if c.get("mount") in MOUNTS else None))
     return out
 
 
