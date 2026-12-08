@@ -995,6 +995,7 @@ function drawPick() {
   const [key] = KIND[S.pick.kind];
   const items = filterItems(S.lib[key], $("#pickSearch").value, $("#pickEra").value);
   const g = $("#pickGrid");
+  g.classList.toggle("wide-grid", key !== "characters");
   g.innerHTML = items.map(it => itemHtml(it, key, it.id === S.pick.choice, S.pick.cur)).join("") || `<p class="muted">Không tìm thấy.</p>`;
   $$(".item", g).forEach(el => {
     el.onclick = () => { S.pick.choice = el.dataset.id; $("#pickOk").disabled = S.pick.choice === S.pick.cur && S.pick.kind !== "insert"; drawPick(); };
