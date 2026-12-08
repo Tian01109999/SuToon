@@ -214,6 +214,8 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
             c.pop("prop_size", None)
         if c.get("prop_rot") == 0.0:
             c.pop("prop_rot", None)
+        if c.get("layer") == 0:
+            c.pop("layer", None)
     for p in shot_d.get("props") or []:
         if p.get("pos") is None:
             p.pop("pos", None)
@@ -221,6 +223,8 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
             p.pop("size", None)
         if p.get("rot") == 0.0:
             p.pop("rot", None)
+        if p.get("layer") == 0:
+            p.pop("layer", None)
     for k in ("frame", "center"):
         if shot_d.get(k) is None:
             shot_d.pop(k, None)
@@ -456,15 +460,17 @@ def _clean_size(v) -> float:
 
 
 def _clean_pos(v):
-    """Vị trí đặt bằng chuột [x, y, cỡ] (x, y theo tỉ lệ ảnh nền 0–1); rỗng / sai -> None (theo slot)."""
+    """Vị trí đặt bằng chuột [x, y, cỡ, tỉ lệ gốc] (x, y theo tỉ lệ ảnh nền 0–1); rỗng / sai -> None (theo slot).
+    Tỉ lệ gốc: cỡ cố định khi kéo lên / xuống (không phối cảnh); thiếu = theo độ sâu như bản cũ."""
     if not isinstance(v, (list, tuple)) or len(v) < 2:
         return None
     try:
         x, y = (round(min(1.0, max(0.0, float(a))), 4) for a in v[:2])
         size = round(min(3.0, max(0.3, float(v[2]))), 3) if len(v) > 2 and v[2] else 1.0
+        base = round(min(5.0, max(0.05, float(v[3]))), 4) if len(v) > 3 and v[3] else None
     except (TypeError, ValueError):
         return None
-    return [x, y, size]
+    return [x, y, size] + ([base] if base else [])
 
 
 def _set_scene_props(sh, lst: list) -> None:
@@ -617,10 +623,16 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
         for i, v in changes["prop_pos"].items():
             try:
                 p, pos = sh.props[int(i)], _clean_pos(v)
-                p.pos = pos[:2] if pos else None
+                p.pos = (pos[:2] + [1.0] + pos[3:4] if len(pos) > 3 else pos[:2]) if pos else None
                 if pos and isinstance(v, (list, tuple)) and len(v) > 2:   # lăn chuột trong khung đặt vị trí = cỡ
                     p.size = _clean_size(v[2])
             except (ValueError, IndexError):
+                pass
+    if isinstance(changes.get("prop_layer"), dict):   # {chỉ số đồ vật: lớp vẽ}
+        for i, v in changes["prop_layer"].items():
+            try:
+                sh.props[int(i)].layer = max(-9, min(9, int(v)))
+            except (ValueError, IndexError, TypeError):
                 pass
     if "sfx" in changes:          # hiệu ứng âm thanh: danh sách id (có thể "id@giây")
         sh.sfx = [str(x)[:40] for x in changes.get("sfx") or []][:8]
@@ -650,6 +662,11 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
             ci.prop_rot = _clean_rot(ch["prop_rot"])
         if "pos" in ch:            # đặt bằng chuột; None = về slot
             ci.pos = _clean_pos(ch["pos"])
+        if "layer" in ch:          # lớp vẽ (▲ / ▼ trong khung đặt vị trí)
+            try:
+                ci.layer = max(-9, min(9, int(ch["layer"])))
+            except (TypeError, ValueError):
+                pass
         if "mount" in ch:          # thú cưỡi: "" = đi bộ
             from .render import mounts
             ci.mount = mounts.resolve(ch["mount"])

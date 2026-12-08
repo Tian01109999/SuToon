@@ -49,8 +49,10 @@ class CharacterInShot(BaseModel):
     view: View = "front"              # back = sau gáy / qua vai (over-shoulder), side = nghiêng
     seat: str | None = None           # ghế dưới nhân vật đang ngồi (render/seats.py); "none" = không vẽ ghế
     mount: str | None = None          # thú cưỡi (render/mounts.py): "elephant", "horse"...; None = đi bộ
-    pos: list[float] | None = None    # đặt bằng chuột: [x, y, cỡ] — x, y = điểm chân theo tỉ lệ ảnh nền (0–1),
-                                      # cỡ = hệ số phóng to (1 = theo phối cảnh). None = theo slot
+    pos: list[float] | None = None    # đặt bằng chuột: [x, y, cỡ, tỉ lệ gốc] — x, y = điểm chân theo tỉ lệ ảnh nền
+                                      # (0–1), cỡ = hệ số phóng to; tỉ lệ gốc = cỡ cố định không theo phối cảnh
+                                      # (thiếu = bản cũ: theo độ sâu y). None = theo slot
+    layer: int = 0                    # lớp vẽ (cao = vẽ đè lên trên); cùng lớp: xa trước gần sau, đồ vật sau người
 
 
 class Line(BaseModel):
@@ -67,7 +69,8 @@ class ShotProp(BaseModel):
     kind: str
     items: list[str] = Field(default_factory=list)   # chỉ với bàn: vật đặt trên mặt bàn, trái -> phải
     slot: str | None = None                           # null = tự đặt (giữa hai người / trước mặt người ngồi)
-    pos: list[float] | None = None                    # đặt bằng chuột: [x, y] theo tỉ lệ ảnh nền
+    pos: list[float] | None = None                    # đặt bằng chuột: [x, y, 1, tỉ lệ gốc] theo tỉ lệ ảnh nền
+    layer: int = 0                                    # lớp vẽ như CharacterInShot.layer
     size: float = 1.0                                 # cỡ đồ vật (0.4–3, 1 = theo phối cảnh)
     rot: float = 0.0                                  # xoay quanh tâm (độ, dương = theo chiều kim đồng hồ), tự chạm đất
 

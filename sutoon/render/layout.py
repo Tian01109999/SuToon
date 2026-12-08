@@ -58,13 +58,17 @@ def _build(shot: Shot, sb: Storyboard, project_dir: Path | None, width: int, hei
         items.append({"type": "char", "id": a.cis.id, "name": names.get(a.cis.id.split("@")[0], a.cis.id),
                       "x": fx(foot_x), "y": fy(a.slot.y), "w": round(w * s, 1), "h": round(h * s, 1),
                       "size": (a.cis.pos[2] if a.cis.pos and len(a.cis.pos) > 2 else 1.0),
-                      "manual": bool(a.cis.pos), "lying": a.anim.lie_root is not None})
+                      "manual": bool(a.cis.pos), "lying": a.anim.lie_root is not None,
+                      "layer": int(a.cis.layer or 0)})
+        it = items[-1]
+        it["base"] = round(a.slot.scale / (it["size"] or 1.0), 4)   # tỉ lệ gốc: kéo đi đâu cỡ vẫn giữ
     for (kind, x, y, u, _it, width_px), pi in zip(r.props, getattr(r, "prop_src", [])):
         w = width_px or furniture.item_width(kind) * u
         p = shot.props[pi]
         items.append({"type": "prop", "i": pi, "name": furniture.NAMES_VI.get(kind, kind) if not furniture.is_ai(kind)
                       else kind, "x": fx(x), "y": fy(y), "w": round(w * s, 1), "h": round(min(w, 700 * u) * s * 0.9, 1),
-                      "size": p.size or 1.0, "manual": bool(p.pos)})
+                      "size": p.size or 1.0, "manual": bool(p.pos), "layer": int(p.layer or 0),
+                      "base": round(u / (p.size or 1.0) / r.loc.char_px_per_unit, 4)})
     info = {"insert": False, "W": width, "H": height, "items": items,
             "cam": [cam.x / bw, cam.y / bh, cam.w / bw, cam.h / bh], "locked": bool(shot.frame)}
     return img, info

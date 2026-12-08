@@ -1067,8 +1067,13 @@ function posDraw() {
       <button class="ghost" data-z="-1" title="Thu nhỏ (hoặc lăn chuột xuống)">−</button>
       <span class="pct">${Math.round(it.cur * 100)}%</span>
       <button class="ghost" data-z="1" title="Phóng to (hoặc lăn chuột lên)">+</button>
+      <span class="sep"></span>
+      <button class="ghost" data-ly="1" title="Đưa lên lớp trên: vẽ đè lên các món khác">▲ Lên lớp</button>
+      <button class="ghost" data-ly="-1" title="Đưa xuống lớp dưới: bị các món khác che">▼ Xuống lớp</button>
+      <span class="muted small" title="Lớp vẽ: số lớn hơn nằm trên">lớp ${it.layer || 0}</span>
       ${it.manual ? `<button class="ghost" data-reset title="Bỏ vị trí đặt tay, để máy tự đặt món này">↺ Máy tự đặt</button>` : ""}`;
     $$("[data-z]", bar).forEach(b => b.onclick = () => zoom(it, +b.dataset.z));
+    $$("[data-ly]", bar).forEach(b => b.onclick = () => posLayer(it, +b.dataset.ly));
     const rs = $("[data-reset]", bar);
     if (rs) rs.onclick = () => posSave(it, null);
   };
@@ -1124,10 +1129,21 @@ function posDraw() {
     };
   });
 }
+// đổi lớp vẽ của 1 món (▲ +1 / ▼ -1) — không đổi vị trí, không khoá khung máy quay
+async function posLayer(it, d) {
+  const layer = Math.max(-9, Math.min(9, (it.layer || 0) + d));
+  if (layer === (it.layer || 0)) return;
+  const body = {rerender: false};
+  if (it.type === "char") body.characters = {[it.id]: {layer}};
+  else body.prop_layer = {[it.i]: layer};
+  try { apply(await api(P(`/shots/${enc(PE.sid)}/edit`), body)); }
+  catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
+  await posLoad();
+}
 // vị trí trong ảnh (px) -> tỉ lệ ảnh nền; p = null: bỏ đặt tay của món này
 async function posSave(it, p) {
   const {W, H, cam} = PE.info;
-  const pos = p ? [cam[0] + p[0] / W * cam[2], cam[1] + p[1] / H * cam[3], p[2]] : null;
+  const pos = p ? [cam[0] + p[0] / W * cam[2], cam[1] + p[1] / H * cam[3], p[2], it.base] : null;   // tỉ lệ gốc: cỡ không đổi khi kéo
   const body = {rerender: false};
   if (it.type === "char") body.characters = {[it.id]: {pos}};
   else body.prop_pos = {[it.i]: pos};

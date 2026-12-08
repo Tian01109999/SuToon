@@ -120,6 +120,7 @@ textarea#script{flex:1;resize:none;background:#15110e;border:1px solid var(--lin
 .pos-sel b{color:var(--gold);overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .pos-sel button{padding:2px 9px;font-size:14px;line-height:18px}
 .pos-sel .pct{min-width:42px;text-align:center;font-weight:600}
+.pos-sel .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .pos-box .modal-head h3{flex:none}
 .pos-it .ft{position:absolute;left:50%;bottom:-7px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--gold);border:2px solid #000}
 .pos-busy{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#000c;color:var(--gold);padding:4px 12px;border-radius:6px;font-size:13px}

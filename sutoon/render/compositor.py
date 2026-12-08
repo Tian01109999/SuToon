@@ -533,8 +533,8 @@ class ShotRenderer:
                 h = (a.rig.height * a.k + b.rig.height * b.k) / 2
                 if abs(b.slot.x - a.slot.x) - 0.2 * h <= 1.0 * h:   # đủ gần để ngồi chung 1 bàn
                     pair = (a, b, h)
-            if p.pos and len(p.pos) >= 2:   # đặt bằng chuột
-                s = self._pos_slot(p.pos[:2])
+            if p.pos and len(p.pos) >= 2:   # đặt bằng chuột (cỡ riêng ở p.size)
+                s = self._pos_slot([p.pos[0], p.pos[1], 1.0] + list(p.pos[3:4]))
                 x, y = s.x, s.y
                 h = s.scale * self.loc.char_px_per_unit * 1000
             elif p.slot:
@@ -589,16 +589,26 @@ class ShotRenderer:
         bw, bh = self.loc.size
         x, y = min(1.0, max(0.0, pos[0])) * bw, min(1.0, max(0.0, pos[1])) * bh
         size = pos[2] if len(pos) > 2 and pos[2] else 1.0
-        return Slot(x, y, self._scale_at(y) * max(0.3, min(3.0, size)), None, None)
+        # tỉ lệ gốc có sẵn: cỡ cố định dù kéo lên / xuống (không phối cảnh); bản cũ: theo độ sâu y
+        base = pos[3] if len(pos) > 3 and pos[3] and pos[3] > 0 else self._scale_at(y)
+        return Slot(x, y, base * max(0.3, min(3.0, size)), None, None)
 
-    def _draw_props(self, c: skia.Canvas, cam: skia.Matrix) -> None:
+    def _prop_layer(self, j: int) -> int:
+        src = getattr(self, "prop_src", [])
+        if j < len(src) and src[j] < len(self.shot.props):
+            return int(getattr(self.shot.props[src[j]], "layer", 0) or 0)
+        return 0
+
+    def _draw_props(self, c: skia.Canvas, cam: skia.Matrix, only: set | None = None) -> None:
         if not self.props:
             return
         c.save()
         c.resetMatrix()
         c.concat(cam)
         c.saveLayer(None, self.char_paint)        # cùng chỉnh màu ngày/đêm với nhân vật
-        for (kind, x, y, u, items, width), pi in zip(self.props, getattr(self, "prop_src", [])):
+        for j, ((kind, x, y, u, items, width), pi) in enumerate(zip(self.props, getattr(self, "prop_src", []))):
+            if only is not None and j not in only:
+                continue
             rot = getattr(self.shot.props[pi], "rot", 0.0) if pi < len(self.shot.props) else 0.0
             furniture.draw_prop_rot(c, kind, x, y, u, tuple(items), width, rot)
         c.restore()
@@ -1094,7 +1104,21 @@ class ShotRenderer:
                 c.restore()
             else:
                 self._draw_troop(c, a, t, cam)
-        for a in self.npcs + self.scene_actors:
+        # thứ tự vẽ: lớp (người dùng đổi bằng ▲ / ▼) -> cùng lớp: người (xa trước) rồi đồ vật (bàn che đầu gối)
+        order = [(0 if a in self.npcs else int(getattr(a.cis, "layer", 0) or 0), 0, i, a)
+                 for i, a in enumerate(self.npcs + self.scene_actors)]
+        order += [(self._prop_layer(j), 1, j, None) for j in range(len(self.props))]
+        seq = sorted(order, key=lambda o: o[:3])
+        for n, (_l, kind, i, a) in enumerate(seq):
+            if kind == 1:
+                if n == 0 or seq[n - 1][1] != 1:     # các đồ vật liền nhau vẽ chung 1 lớp màu như trước
+                    run = set()
+                    for o in seq[n:]:
+                        if o[1] != 1:
+                            break
+                        run.add(o[2])
+                    self._draw_props(c, cam, only=run)
+                continue
             if hide and a.cis.id in hide:
                 continue
             if shake_m is not None:
@@ -1104,7 +1128,6 @@ class ShotRenderer:
                 c.restore()
             else:
                 self._draw_actor(c, a, t, cam)
-        self._draw_props(c, cam)       # bàn trước người ngồi: che đầu gối như bàn thật
         if self.work_near:
             if self.static and self.plate_near is not None:
                 c.drawImage(self.plate_near, 0, 0)
