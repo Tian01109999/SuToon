@@ -209,9 +209,14 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
         for k in ("mount", "pos"):
             if c.get(k) is None:
                 c.pop(k, None)
+    for c in shot_d.get("characters") or []:
+        if c.get("prop_size") == 1.0:
+            c.pop("prop_size", None)
     for p in shot_d.get("props") or []:
         if p.get("pos") is None:
             p.pop("pos", None)
+        if p.get("size") == 1.0:
+            p.pop("size", None)
     if shot_d.get("frame") is None:
         shot_d.pop("frame", None)
     payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
@@ -259,7 +264,8 @@ def summary(name: str) -> dict:
                               "age": cd.age if cd else "adult",
                               "label": clab.get(aid, {}).get("label", aid), "thumb": clab.get(aid, {}).get("thumb"),
                               "action": ci.action, "expression": ci.expression, "slot": ci.slot, "facing": ci.facing,
-                              "prop": ci.prop, "mount": ci.mount or "", "pos": ci.pos, "per_shot": "@" in ci.id,
+                              "prop": ci.prop, "prop_size": ci.prop_size, "mount": ci.mount or "", "pos": ci.pos,
+                              "per_shot": "@" in ci.id,
                               "prop_label": (plab.get(ci.prop or "", {}).get("label") or _HELD_VI.get(ci.prop or "", ci.prop or "")),
                               "prop_thumb": plab.get(ci.prop or "", {}).get("thumb")})
             text = " ".join(l.text for l in sh.lines)
@@ -401,7 +407,8 @@ def _scene_props_view(sh, plab: dict) -> list[dict]:
             return {"kind": r, "label": plab.get(r, {}).get("label", r), "thumb": plab.get(r, {}).get("thumb")}
         return {"kind": r, "label": F.NAMES_VI.get(r, r), "thumb": f"/api/scene-prop-thumb/{r}.png"}
 
-    return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "table": F.is_table(F.resolve(p.kind) or ""),
+    return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "size": p.size,
+             "table": F.is_table(F.resolve(p.kind) or ""),
              "items": [one(x) for x in p.items]} for i, p in enumerate(sh.props)]
 
 
@@ -418,7 +425,16 @@ def _clean_scene_prop(d: dict):
             if k and not F.is_table(k) and (k not in F.FLOOR_ITEMS):
                 items.append(k)
     slot = str(d.get("slot") or "") or None
-    return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot, pos=_clean_pos(d.get("pos")))
+    pos = _clean_pos(d.get("pos"))
+    return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot, pos=pos[:2] if pos else None,
+                    size=_clean_size(d.get("size")))
+
+
+def _clean_size(v) -> float:
+    try:
+        return round(min(3.0, max(0.4, float(v))), 2) if v else 1.0
+    except (TypeError, ValueError):
+        return 1.0
 
 
 def _clean_pos(v):
@@ -573,7 +589,10 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
     if isinstance(changes.get("prop_pos"), dict):   # {chỉ số đồ vật: [x, y, cỡ] | None}
         for i, v in changes["prop_pos"].items():
             try:
-                sh.props[int(i)].pos = _clean_pos(v)
+                p, pos = sh.props[int(i)], _clean_pos(v)
+                p.pos = pos[:2] if pos else None
+                if pos and isinstance(v, (list, tuple)) and len(v) > 2:   # lăn chuột trong khung đặt vị trí = cỡ
+                    p.size = _clean_size(v[2])
             except (ValueError, IndexError):
                 pass
     if "sfx" in changes:          # hiệu ứng âm thanh: danh sách id (có thể "id@giây")
@@ -598,6 +617,8 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
                 setattr(ci, k, ch[k])
         if "prop" in ch:
             ci.prop = ch["prop"] or None
+        if ch.get("prop_size"):    # cỡ đồ cầm tay
+            ci.prop_size = _clean_size(ch["prop_size"])
         if "pos" in ch:            # đặt bằng chuột; None = về slot
             ci.pos = _clean_pos(ch["pos"])
         if "mount" in ch:          # thú cưỡi: "" = đi bộ

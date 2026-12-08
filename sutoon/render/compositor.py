@@ -247,7 +247,7 @@ class ShotRenderer:
         self._draw_rig(c, a, base, st, self._troop_paint(a.row))
         held = a.anim.action.hold or handheld.resolve(a.cis.prop)
         if held:
-            _draw_hold(c, a.rig, base, st.pose, held)
+            _draw_hold(c, a.rig, base, st.pose, held, a.cis.prop_size if held == a.cis.prop else 1.0)
 
     def _make_npcs(self) -> list[Actor]:
         """Người qua đường trắng không mặt ở nơi công cộng (render/crowd.py): ít người, luôn đứng sau và tránh
@@ -530,7 +530,7 @@ class ShotRenderer:
                 if abs(b.slot.x - a.slot.x) - 0.2 * h <= 1.0 * h:   # đủ gần để ngồi chung 1 bàn
                     pair = (a, b, h)
             if p.pos and len(p.pos) >= 2:   # đặt bằng chuột
-                s = self._pos_slot(p.pos)
+                s = self._pos_slot(p.pos[:2])
                 x, y = s.x, s.y
                 h = s.scale * self.loc.char_px_per_unit * 1000
             elif p.slot:
@@ -564,7 +564,8 @@ class ShotRenderer:
                 s = self.loc.slot("center")
                 x, y = s.x, s.y
                 h = s.scale * self.loc.char_px_per_unit * 1000
-            out.append((kind, x, y, h / 1000.0, items, width))
+            k = max(0.4, min(3.0, float(getattr(p, "size", 1.0) or 1.0)))
+            out.append((kind, x, y, h * k / 1000.0, items, width * k if width else width))
             self.prop_src.append(pi)
         return out
 
@@ -1015,7 +1016,8 @@ class ShotRenderer:
         self._draw_rig(c, a, base, st, self._troop_paint(0) if a.faceless else self._actor_paint(a))
         held = a.anim.action.hold or handheld.resolve(a.cis.prop)
         if held and a.cis.view != "back":
-            _draw_hold(c, a.rig, base, st.pose, held)
+            _draw_hold(c, a.rig, base, st.pose, held,
+                       a.cis.prop_size if held == handheld.resolve(a.cis.prop) else 1.0)
         if self.badges:
             self._draw_badges(c, a, base, st)
         c.restore()
@@ -1163,9 +1165,9 @@ def _darken(k: float) -> list[float]:
     return [k * 0.95, 0, 0, 0, 0.0, 0, k * 0.98, 0, 0, 0.0, 0, 0, k * 1.06, 0, 0.0, 0, 0, 0, 1, 0]
 
 
-def _draw_hold(c: skia.Canvas, rig: Rig, base: skia.Matrix, pose, kind: str) -> None:
+def _draw_hold(c: skia.Canvas, rig: Rig, base: skia.Matrix, pose, kind: str, size: float = 1.0) -> None:
     """Vật cầm ở tay phải: phone / flashlight (có luồng sáng) / oil_lamp (có quầng sáng) — render/handheld.py."""
-    handheld.draw_held(c, rig, base, pose, kind)
+    handheld.draw_held(c, rig, base, pose, kind, size=size)
 
 
 def _seat_for(cis: CharacterInShot, anim: Animator, slot: Slot, slot_exists: bool = True) -> str | None:

@@ -2,4 +2,4 @@
 
 Engine dựng hình kế thừa từ StoryToon (storytoon.render); kho assets riêng, vẽ bằng code (sutoon.gen).
 """
-__version__ = "1.0.7"
+__version__ = "1.0.8"

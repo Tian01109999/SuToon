@@ -326,8 +326,9 @@ def draw_hot(c, x, y, H) -> None:
     c.restore()
 
 
-def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True) -> None:
-    """Vẽ đồ cầm ở tay phải. `base` = ma trận puppet -> canvas (đã gồm camera / lật hướng)."""
+def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True, size: float = 1.0) -> None:
+    """Vẽ đồ cầm ở tay phải. `base` = ma trận puppet -> canvas (đã gồm camera / lật hướng).
+    `size`: phóng to / thu nhỏ quanh điểm cầm; đồ chống đất (gậy, giáo, cờ...) vẫn chạm sàn."""
     if "hand_r" not in rig.bones or (kind not in HELD and not kind.startswith("ai_")):
         return
     bm, _ = rig.solve(pose)
@@ -335,14 +336,21 @@ def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True) -> 
         draw_phone(c, rig, base, bm)
         return
     gx, gy = grip_point(rig, bm)
+    size = max(0.4, min(3.0, float(size or 1.0)))
     c.save()
     c.concat(base)
+    floor = rig.root_pivot[1]
+    if abs(size - 1.0) > 1e-3:
+        c.translate(gx, gy)
+        c.scale(size, size)
+        c.translate(-gx, -gy)
+        floor = gy + (floor - gy) / size        # sàn thật trong toạ độ đã phóng
     if kind.startswith("ai_"):
-        draw_ai_prop(c, kind, gx, gy, rig.height, rig.root_pivot[1])
+        draw_ai_prop(c, kind, gx, gy, rig.height, floor)
     elif kind == "flashlight":
         draw_flashlight(c, gx, gy, rig.height, beam)
     elif kind == "cane":
-        draw_cane(c, gx, gy, rig.height, rig.root_pivot[1])
+        draw_cane(c, gx, gy, rig.height, floor)
     elif kind == "knife":
         draw_knife(c, gx, gy, rig.height)
     elif kind == "cigarette":
@@ -350,9 +358,9 @@ def draw_held(c, rig, base: skia.Matrix, pose, kind: str, beam: bool = True) -> 
     elif kind == "sword":
         draw_sword(c, gx, gy, rig.height)
     elif kind == "spear":
-        draw_spear(c, gx, gy, rig.height, rig.root_pivot[1])
+        draw_spear(c, gx, gy, rig.height, floor)
     elif kind == "flag":
-        draw_flag(c, gx, gy, rig.height, rig.root_pivot[1])
+        draw_flag(c, gx, gy, rig.height, floor)
     elif kind == "scroll":
         draw_scroll(c, gx, gy, rig.height)
     elif kind == "fan":

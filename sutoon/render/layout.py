@@ -59,7 +59,7 @@ def _build(shot: Shot, sb: Storyboard, project_dir: Path | None, width: int, hei
         p = shot.props[pi]
         items.append({"type": "prop", "i": pi, "name": furniture.NAMES_VI.get(kind, kind) if not furniture.is_ai(kind)
                       else kind, "x": fx(x), "y": fy(y), "w": round(w * s, 1), "h": round(min(w, 700 * u) * s * 0.9, 1),
-                      "size": (p.pos[2] if p.pos and len(p.pos) > 2 else 1.0), "manual": bool(p.pos)})
+                      "size": p.size or 1.0, "manual": bool(p.pos)})
     info = {"insert": False, "W": width, "H": height, "items": items,
             "cam": [cam.x / bw, cam.y / bh, cam.w / bw, cam.h / bh], "locked": bool(shot.frame)}
     return img, info

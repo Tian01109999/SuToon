@@ -128,6 +128,8 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 
 **Tạo lại cho từng shot.** Chưa ưng bối cảnh, đạo cụ hay nhân vật trong một shot? Mở shot đó và bấm **✨ Tạo lại** ngay cạnh tài nguyên, hoặc **✨ Tạo lại bằng Claude…** rồi chọn phần cần tạo lại: bối cảnh, một nhân vật, một **đạo cụ nhân vật đang cầm** (kiếm, giáo, cờ, hốt…), hoặc đổi cả shot thành ảnh chèn cận cảnh. Tạo xong, app tự thay vào **riêng shot đó** và dựng lại. Các shot khác không đổi.
 
+**Cỡ đạo cụ.** Mỗi đạo cụ trong mục **Đạo cụ** của shot có ô **Cỡ** (50% – 250%, 100% là cỡ chuẩn): cả đồ nhân vật cầm tay (kiếm, cờ, quạt…) lẫn đồ đặt trong bối cảnh (bàn, chum, bát hương…). Đồ cầm tay phóng quanh bàn tay; gậy, giáo, cờ vẫn chống xuống đất. Đồ trong bối cảnh còn chỉnh được bằng lăn chuột trong khung **📍 Đặt vị trí**. Tự lưu, dựng lại cùng các shot đã sửa.
+
 **Đặt vị trí bằng chuột.** Ô **Vị trí** của nhân vật và của đồ vật trong bối cảnh là nút **📍**. Bấm vào thì hiện khung giống video của shot, mỗi nhân vật và đồ vật có một khung viền.
 - **Kéo** một món đến chỗ muốn đặt. **Lăn chuột** trên món đó để phóng to hoặc thu nhỏ. Món ở xa (cao hơn trong khung) tự nhỏ đi theo phối cảnh.
 - Khi đã đặt bằng chuột, **khung máy quay giữ nguyên như ảnh trong khung này**, máy không tự bám theo nhân vật nữa. Lia, zoom vẫn chạy quanh khung đó.
