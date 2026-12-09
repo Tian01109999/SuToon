@@ -62,6 +62,7 @@ class Line(BaseModel):
     start: float | None = None
     duration: float | None = None
     visemes: list[tuple[float, str]] | None = None
+    hide_sub: bool = False            # ẩn phụ đề câu này trên hình (vẫn đọc tiếng)
 
 
 class ShotProp(BaseModel):
@@ -94,7 +95,8 @@ class Shot(BaseModel):
     amb_vol: float = 1.0                                # âm lượng tiếng nền riêng shot này (0–2, nhân với mức chung)
     sfx_vol: float = 1.0                                # âm lượng hiệu ứng riêng shot này (0–2, nhân với mức chung)
     min_duration: float = 2.5
-    duration: float | None = None
+    duration: float | None = None                       # độ dài tự đặt (giây); None = theo lời đọc
+    fit_voice: bool = False                             # dài vừa khít lời đọc (bỏ mức tối thiểu min_duration)
     effects: list[str] = Field(default_factory=list)   # tên trong SHOT_EFFECTS
     transition: Transition = "cut"                     # chuyển cảnh VÀO shot này
     props: list[ShotProp] = Field(default_factory=list)   # bàn / chai / cốc vẽ trong cảnh

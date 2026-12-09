@@ -518,12 +518,13 @@ function renderDetail() {
       ${player}
       <h3>Shot ${s.id} <span class="badge ${s.state}">${STATE_VI[s.state]}</span></h3>
       <div class="lines-box" id="dLines">
-        <div class="lh"><b>Lời đọc</b><span class="muted small">Sửa câu hoặc người đọc; phụ đề theo lời mới.</span></div>
+        <div class="lh"><b>Lời đọc</b><span class="muted small">Sửa câu hoặc người đọc; phụ đề theo lời mới. Tích “Ẩn phụ đề”: vẫn đọc tiếng nhưng không hiện chữ.</span></div>
         <div id="dLineList"></div>
         <div class="row">
           <button class="ghost" id="dLineAdd">+ Thêm câu</button>
           <button id="dRevoice" ${busy ? "disabled" : ""} title="Lưu lời (nếu có sửa) rồi đọc lại giọng mọi câu của shot — kể cả câu không sửa — và dựng lại shot">🎙 Lồng lại tiếng</button>
         </div>
+        ${lenBox(s)}
       </div>
       <div class="row">Khung hình <select id="dFraming">${opts(["wide", "medium", "close", "extreme_close"], s.framing, FRAMING_VI)}</select>
         Máy quay <select id="dCamera">${opts(Object.keys(CAMERA_VI), s.camera, CAMERA_VI)}</select>
@@ -552,6 +553,7 @@ function renderDetail() {
   soundWire(s, box);
   cardsWire(s, box);
   linesWire(s, box);
+  lenWire(s, box);
   // thêm / bỏ / đổi tài nguyên: lưu ngay, không dựng lại (shot thành "cần dựng lại")
   const shotCall = async (path, body) => {
     await (S.autoFlush ? S.autoFlush() : null);
@@ -608,7 +610,7 @@ function renderDetail() {
     $$(".res[data-pcid] input[data-f=prop_rot]", box).forEach(x => (characters[x.closest(".res").dataset.pcid] ||= {}).prop_rot = +x.value);
     return {framing: $("#dFraming", box).value, camera: $("#dCamera", box).value, characters,
             ...($("#dFocus", box) ? {center: $("#dFocus", box).value} : {}),
-            ...soundValues(box), ...cardsValues(box), ...linesValues(box)};
+            ...soundValues(box), ...cardsValues(box), ...linesValues(box), ...lenValues(box)};
   };
   let saved = JSON.stringify(soft());
   const sid = s.id, proj = S.proj, mark = t => { const m = $("#dSaved", box); if (m && S.sel === sid) m.textContent = t; };
@@ -658,11 +660,12 @@ function linesWire(s, box) {
       const opts_ = [...who, ...(who.some(w => w.id === l.speaker) ? [] : [{id: l.speaker, name: nameOf(l.speaker)}])];
       return `<div class="line-row" data-i="${i}">
         <select data-f="speaker">${opts_.map(w => `<option value="${esc(w.id)}" ${w.id === l.speaker ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>
+        <label class="hs" title="Câu này vẫn được đọc nhưng không hiện phụ đề trên hình"><input type="checkbox" data-f="hide_sub" ${l.hide_sub ? "checked" : ""}> Ẩn phụ đề</label>
         <textarea data-f="text" rows="${Math.min(5, Math.max(2, Math.ceil(l.text.length / 70)))}" placeholder="Câu đọc…">${esc(l.text)}</textarea>
         <button class="ghost x" data-del="${i}" title="Bỏ câu này">✕</button></div>`;
     }).join("") || `<div class="muted small">(không lời) — bấm “+ Thêm câu” để thêm lời đọc cho shot này.</div>`;
     list.querySelectorAll(".line-row").forEach(r => r.querySelectorAll("[data-f]").forEach(x =>
-      x.oninput = x.onchange = () => { box._lines[+r.dataset.i][x.dataset.f] = x.value; }));
+      x.oninput = x.onchange = () => { box._lines[+r.dataset.i][x.dataset.f] = x.type === "checkbox" ? x.checked : x.value; }));
     list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { box._lines.splice(+b.dataset.del, 1); draw(); });
   };
   draw();
@@ -675,7 +678,36 @@ function linesWire(s, box) {
 }
 function linesValues(box) {
   if (!box._lines || JSON.stringify(box._lines) === box._linesOrig) return {};
-  return {lines: box._lines.map(l => ({speaker: l.speaker, text: l.text.trim()})).filter(l => l.text)};
+  return {lines: box._lines.map(l => ({speaker: l.speaker, text: l.text.trim(), hide_sub: !!l.hide_sub})).filter(l => l.text)};
+}
+// độ dài shot: tự động (ít nhất 2.5 giây) / vừa khít lời đọc / tự đặt số giây
+function lenBox(s) {
+  const L = s.length || {mode: "auto"}, sec = L.sec || (L.rendered ? Math.round(L.rendered * 10) / 10 : 3);
+  const info = [L.rendered ? `bản dựng dài ${L.rendered.toFixed(1)} giây` : "", L.voice_end ? `lời đọc hết ở giây ${L.voice_end.toFixed(1)}` : ""]
+    .filter(Boolean).join(" · ");
+  return `<div class="row len-row">Độ dài shot
+      <select id="dLenMode" title="Tự động: theo lời đọc nhưng ít nhất 2.5 giây. Vừa khít lời đọc: hết câu cuối là sang shot sau (shot không lời vẫn 2.5 giây). Tự đặt: đúng số giây bạn nhập">
+        ${opts([{id: "auto", label: "Tự động (ít nhất 2.5 giây)"}, {id: "voice", label: "Vừa khít lời đọc"}, {id: "manual", label: "Tự đặt"}], L.mode)}</select>
+      <span id="dLenSecBox" ${L.mode === "manual" ? "" : "hidden"}><input type="number" id="dLenSec" min="0.5" max="60" step="0.1" value="${sec}"> giây</span>
+      <span class="muted small" id="dLenInfo">${esc(info)}</span></div>`;
+}
+function lenWire(s, box) {
+  const m = $("#dLenMode", box);
+  if (!m) return;
+  const warn = () => {
+    const L = s.length || {}, sec = +$("#dLenSec", box).value;
+    const cut = m.value === "manual" && L.voice_end && sec < L.voice_end + 0.1;
+    $("#dLenInfo", box).classList.toggle("warn", !!cut);
+    $("#dLenInfo", box).textContent = [L.rendered ? `bản dựng dài ${L.rendered.toFixed(1)} giây` : "",
+      L.voice_end ? `lời đọc hết ở giây ${L.voice_end.toFixed(1)}` : "", cut ? "⚠ ngắn hơn lời đọc — tiếng sẽ bị cắt" : ""].filter(Boolean).join(" · ");
+  };
+  m.addEventListener("change", () => { $("#dLenSecBox", box).hidden = m.value !== "manual"; warn(); });
+  $("#dLenSec", box).addEventListener("input", warn);
+  warn();
+}
+function lenValues(box) {
+  const m = $("#dLenMode", box);
+  return m ? {length: {mode: m.value, sec: +$("#dLenSec", box).value}} : {};
 }
 
 // ------------------------------------------------------------------ thẻ trên shot (tiêu đề cảnh / địa điểm / tên nhân vật)

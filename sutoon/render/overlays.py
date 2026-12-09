@@ -462,7 +462,7 @@ def subtitle_layers(shot: Shot, tls: list[TimedLine], duration: float, W: int, H
         segs.append((shot.subtitle, 0.1, duration - 0.05))
     else:
         for tl in tls:
-            if tl.line.text.strip():
+            if tl.line.text.strip() and not getattr(tl.line, "hide_sub", False):   # câu ẩn phụ đề: chỉ có tiếng
                 segs.append((tl.line.text, tl.start - 0.05, min(duration, tl.end + 0.25)))
     for text_, t0, t1 in segs:
         chunks = split_subtitle_chunks(text_, W, H)

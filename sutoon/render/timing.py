@@ -46,4 +46,6 @@ def shot_duration(shot: Shot) -> float:
         return float(shot.duration)
     tl = timed_lines(shot)
     end = max((t.end for t in tl), default=0.0)
+    if getattr(shot, "fit_voice", False) and tl:     # vừa khít lời đọc: hết câu cuối + chút nghỉ là sang shot sau
+        return max(1.0, end + TAIL)
     return max(float(shot.min_duration), end + TAIL)

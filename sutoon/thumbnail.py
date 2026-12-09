@@ -75,7 +75,7 @@ def suggest(sb: Storyboard) -> dict[str, Any]:
         action = max(good, key=lambda a: (ac[a], a)) if good else "idle"
         mt = mounts_.get(d.id)
         pr = props.get(d.id)
-        chars.append({"id": d.id, "name": d.name, "role": d.role, "lines": lines[d.id], "shots": shots[d.id],
+        chars.append({"id": d.id, "asset": d.asset_id, "name": d.name, "role": d.role, "lines": lines[d.id], "shots": shots[d.id],
                       "action": action, "expression": expr,
                       "mount": mt.most_common(1)[0][0] if mt else None,
                       "prop": pr.most_common(1)[0][0] if pr else None, "on": i < 2})
@@ -228,7 +228,17 @@ def background(sb: Storyboard, project_dir: Path, location: str | None = None,
 
 
 def character(sb: Storyboard, project_dir: Path, sel: dict[str, Any]) -> dict[str, Any]:
-    d = sb.character(str(sel.get("id") or ""))
+    """Nhân vật của phim (`id`) hoặc bất kỳ nhân vật nào trong kho (`asset`, như hộp chọn nhân vật của shot)."""
+    d = sb.character(str(sel.get("id") or "")) if sel.get("id") else None
+    asset = str(sel.get("asset") or "") or None
+    if asset and (d is None or d.asset_id != asset):
+        d = next((x for x in sb.characters if x.asset_id == asset), None)   # nhân vật trong phim dùng ảnh này
+        if d is None:
+            if not asset.replace("_", "").replace("-", "").isalnum() or not (Path(CHARACTERS) / asset).is_dir():
+                raise ValueError("Không có nhân vật này trong kho.")
+            from .schema import CharacterDef
+            d = CharacterDef(id="kho_" + _safe(asset), name=str(sel.get("name") or asset)[:80], asset_id=asset)
+            sb = sb.model_copy(update={"characters": [*sb.characters, d]})
     if d is None or not d.asset_id:
         raise ValueError("Nhân vật chưa có trong phim hoặc chưa gán ảnh.")
     action = str(sel.get("action") or "idle")
@@ -246,7 +256,7 @@ def character(sb: Storyboard, project_dir: Path, sel: dict[str, Any]) -> dict[st
                    _stamp(ASSETS / "actions"))
         f = folder_ / f"char_{_safe(d.id)}_{key}.png"
         size = _size(f) or _render_character(sb, project_dir, d.id, action, expr, mount, prop, f)
-    return {"id": d.id, "name": d.name, "file": f.name, "w": size[0], "h": size[1], "action": action,
+    return {"id": d.id, "asset": d.asset_id, "name": d.name, "file": f.name, "w": size[0], "h": size[1], "action": action,
             "expression": expr, "mount": mount, "prop": prop, "lying": lying, "ref": CHAR_PX}
 
 

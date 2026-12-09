@@ -151,6 +151,13 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 
 **Lời đọc của shot.** Dưới video có hộp **Lời đọc**: sửa từng câu, đổi người đọc (người kể hoặc nhân vật trong shot), thêm hoặc bỏ câu. Phụ đề đi theo lời mới. Khi dựng lại, chỉ những câu có sửa được đọc lại (câu cũ dùng lại giọng đã có). Nút **🎙 Lồng lại tiếng** lưu lời (nếu có sửa) rồi đọc lại **mọi** câu của shot từ đầu, kể cả câu không sửa, và dựng lại shot.
 
+- **Ẩn phụ đề:** tích ô này ở một câu thì câu đó vẫn được đọc nhưng không hiện chữ trên hình, hợp với các câu như "Tập 1".
+- **Độ dài shot** (dưới các nút của hộp Lời đọc):
+  - **Tự động:** như trước, theo lời đọc nhưng ít nhất 2.5 giây.
+  - **Vừa khít lời đọc:** đọc xong câu cuối là sang shot sau. Shot không có lời vẫn dài 2.5 giây.
+  - **Tự đặt:** đúng số giây bạn nhập; ngắn hơn lời đọc thì app cảnh báo vì tiếng sẽ bị cắt.
+  - Cạnh ô có ghi độ dài của bản đã dựng và giây kết thúc lời đọc.
+
 **Tài nguyên trong shot.** Bảng bên phải luôn có đủ 4 mục: **Bối cảnh · Nhân vật · Đạo cụ · Ảnh chèn**. Mục nào trống vẫn hiện, kèm nút thêm. Nhân vật: thêm người đã có trong phim, chọn từ kho, hoặc **✨ Claude vẽ nhân vật mới**; máy tự đặt vào chỗ trống và quay mặt vào giữa cảnh, nút ✕ Bỏ để bớt người (người đang nói thoại thì không bỏ được). Đạo cụ: chọn người cầm rồi chọn đạo cụ trong kho, hoặc **✨ Claude vẽ đạo cụ** để tự gắn vào tay. Ảnh chèn: thay cả shot bằng cận cảnh một vật (chọn từ kho hoặc Claude vẽ); shot ảnh chèn có nút đổi về bối cảnh. Mỗi lần thêm hay bỏ, shot được dựng lại; nếu dự án đang dựng dở thì shot được dựng ngay sau khi việc đó xong.
 
 **Tạo lại cả shot.** Bấm **✨ Tạo lại cả shot** ở chi tiết shot (hoặc chọn mục **Cả shot** đầu danh sách trong hộp tạo lại). Hộp thoại liệt kê mọi thành phần của shot: bối cảnh (hoặc ảnh chèn), từng nhân vật, từng đạo cụ đang cầm, tất cả đều được chọn sẵn. Bỏ chọn phần muốn giữ rồi bấm tạo: Claude làm lần lượt từng phần, xong phần nào app tự gắn ngay vào riêng shot đó (bối cảnh lấy đúng biến thể ngày/đêm của cảnh), shot chờ dựng lại cùng các shot đã sửa. Mỗi phần hiện trạng thái chờ / đang tạo / đã gắn / lỗi; phần lỗi không làm dừng các phần còn lại.
@@ -167,7 +174,7 @@ Tab **Thumbnail** ghép ảnh bìa 1280×720 từ bối cảnh và nhân vật c
 
 - **Lần đầu mở tab:** app tự xếp bối cảnh kịch tính nhất (⭐), hai nhân vật chính ở bên phải và tên phim bên trái. Bấm **↺ Xếp lại từ gợi ý** để làm lại từ đầu.
 - **Nền:** bấm ô bối cảnh để mở hộp chọn giống ở shot (cả kho bối cảnh, tìm kiếm, lọc triều đại; bối cảnh có trong phim đánh dấu ⭐ và xếp lên đầu); chỉnh phóng to, độ sáng, tương phản, độ rực màu, làm mờ, tối 4 góc, phủ màu, lật ngang. Bấm vào chỗ trống trên ảnh rồi kéo để dời nền.
-- **Nhân vật:** bấm **+** cạnh tên để thêm, thêm cùng một người nhiều lần cũng được. Khi chọn một nhân vật, đổi được động tác (kể cả nằm, tử trận), biểu cảm, thú cưỡi, đồ cầm tay. Hiệu ứng: viền màu như hình dán, bóng mờ phía sau, bóng đen (ẩn mặt).
+- **Nhân vật:** bấm **+ Thêm nhân vật…** để mở hộp chọn giống ở shot (cả kho nhân vật; nhân vật của phim đánh dấu ⭐ và xếp lên đầu, giữ tên trong phim). Thêm cùng một người nhiều lần cũng được; nút **⇄ Đổi nhân vật…** thay người đang chọn mà giữ động tác, vị trí, cỡ. Khi chọn một nhân vật, đổi được động tác (kể cả nằm, tử trận), biểu cảm, thú cưỡi, đồ cầm tay. Hiệu ứng: viền màu như hình dán, bóng mờ phía sau, bóng đen (ẩn mặt).
 - **Chữ:** **+ Thêm chữ** hoặc bấm một **mẫu chữ** (vàng viền đen, trắng viền đỏ, hai lớp viền, nền đỏ, vàng kim cổ, sử thi, thư pháp, lửa…). Mẫu áp vào chữ đang chọn, chưa chọn chữ thì thêm chữ mới. Chỉnh được:
   - nội dung nhiều dòng; bọc từ trong dấu sao, vd `*Quang Trung*`, để tô màu nhấn;
   - **37 font có dấu tiếng Việt** chia 3 nhóm: đậm nổi bật, cổ điển lịch sử, viết tay. Font có nhiều độ đậm thì chọn được độ đậm;

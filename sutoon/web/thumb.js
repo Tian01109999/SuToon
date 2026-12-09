@@ -401,9 +401,10 @@ function renderLocBtn() {
 async function addChar(c, quiet) {
   busy(1);
   try {
-    const r = await api(TP("/char"), {id: c.id, action: c.action, expression: c.expression, mount: c.mount, prop: c.prop});
+    const r = await api(TP("/char"), {id: c.id, asset: c.asset, name: c.name, action: c.action, expression: c.expression,
+      mount: c.mount, prop: c.prop});
     const scale = Math.min(TH * 0.85 / CHAR_REF, TH * 0.95 / r.h, TW * 0.6 / r.w);
-    const it = {type: "char", id: r.id, name: r.name, action: r.action, expression: r.expression, mount: r.mount || "",
+    const it = {type: "char", id: r.id, asset: r.asset, name: r.name, action: r.action, expression: r.expression, mount: r.mount || "",
       prop: r.prop || "", url: r.url, w: r.w, h: r.h, lying: r.lying, ...PIC0, scale, x: TW / 2, y: 0};
     it.y = TH - r.h * scale / 2 + r.h * scale * 0.03;
     T.st.items.push(it);
@@ -416,9 +417,10 @@ async function addChar(c, quiet) {
 async function refetchChar(it) {
   busy(1);
   try {
-    const r = await api(TP("/char"), {id: it.id, action: it.action, expression: it.expression, mount: it.mount, prop: it.prop});
+    const r = await api(TP("/char"), {id: it.id, asset: it.asset, name: it.name, action: it.action,
+      expression: it.expression, mount: it.mount, prop: it.prop});
     const bottom = it.y + it.h * it.scale / 2;
-    Object.assign(it, {url: r.url, w: r.w, h: r.h, lying: r.lying});
+    Object.assign(it, {id: r.id, asset: r.asset, name: r.name, url: r.url, w: r.w, h: r.h, lying: r.lying});
     it.y = bottom - r.h * it.scale / 2;
     await imgReady(it.url);
     autosave();
@@ -564,10 +566,6 @@ function renderBgCtl() {
 }
 function renderLeft() {
   const sg = T.info.suggest;
-  $("#thChars").innerHTML = sg.characters.map((c, i) => `<div class="th-ch"><span class="nm">${esc(c.name)}
-      ${c.role ? `<small>· ${esc(c.role)}</small>` : ""}</span><button data-add="${i}" title="Thêm vào ảnh">+</button></div>`).join("")
-    || `<div class="muted small">Phim chưa có nhân vật nào có ảnh.</div>`;
-  $$("[data-add]", $("#thChars")).forEach(b => b.onclick = () => addChar(sg.characters[+b.dataset.add]));
 }
 function renderSel() {
   const bar = $("#thSelBar"), it = T.st?.items[T.sel];
@@ -600,7 +598,7 @@ function renderProps() {
   const f = F(it), L = S.lib || {};
   let h = "";
   if (it.type === "char") {
-    h += `<div class="grp"><h5>Nhân vật</h5>`
+    h += `<div class="grp"><h5>Nhân vật</h5><button data-swap style="width:100%;margin-bottom:6px" title="Thay bằng nhân vật khác trong kho, giữ động tác, vị trí, cỡ">⇄ Đổi nhân vật…</button>`
       + f.sel("action", "Động tác", opts(L.actions || [], it.action))
       + f.sel("expression", "Biểu cảm", opts(L.expressions || [], it.expression, EXPR_VI))
       + f.sel("mount", "Cưỡi", opts([{id: "", label: "(đi bộ)"}, ...(L.mounts || [])], it.mount || ""))
@@ -653,6 +651,12 @@ function renderProps() {
     $(".th-fonts", box).scrollTop = sc;
     redraw(); autosave();
   });
+  const sw = $("[data-swap]", box);
+  if (sw) sw.onclick = () => pickChar(it.asset, a => {
+    const film = filmChar(a);
+    Object.assign(it, film ? {id: film.id, asset: a, name: film.name} : {id: null, asset: a, name: libName(a)});
+    refetchChar(it).then(renderSel);
+  }, "Đổi nhân vật " + it.name);
   $$("[data-al]", box).forEach(b => b.onclick = () => { it.align = b.dataset.al; renderProps(); redraw(); autosave(); });
 }
 function renderPresets() {
@@ -727,6 +731,18 @@ $("#thLoc").onclick = () => {
     mark: new Set(sg.locations.map(l => l.asset)),
     onPick: id => { if (id !== T.st.bg.asset) setBg({asset: id}).then(autosave); }});
 };
+// hộp chọn nhân vật dùng chung với shot: cả kho, nhân vật của phim có ⭐ và xếp lên đầu
+const filmChar = a => T.info?.suggest.characters.find(c => c.asset === a);
+const libName = a => (S.lib?.characters || []).find(x => x.id === a)?.label || a;
+function pickChar(cur, onPick, title) {
+  if (!T.st || !S.lib) return;
+  openAssetPicker({kind: "character", title, cur,
+    mark: new Set(T.info.suggest.characters.map(c => c.asset)), onPick});
+}
+$("#thAddChar").onclick = () => pickChar(null, a => {
+  const film = filmChar(a);
+  addChar(film || {id: null, asset: a, name: libName(a), action: "idle", expression: "neutral"});
+}, "Thêm nhân vật vào thumbnail");
 $("#thAddText").onclick = () => T.st && addText(PRESETS[0].s, "CHỮ MỚI");
 $("#thAddImg").onclick = () => T.st && $("#thFile").click();
 $("#thFile").onchange = async e => {
@@ -759,7 +775,7 @@ window.thOpen = async function () {
   if (T.proj === S.proj && T.st) { renderAll(); return; }
   T.proj = S.proj; T.st = null; T.sel = -1; T.info = null;
   msg(""); $("#thSaved").textContent = "";
-  $("#thChars").innerHTML = $("#thBgCtl").innerHTML = $("#thProps").innerHTML = $("#thSelBar").innerHTML = "";
+  $("#thBgCtl").innerHTML = $("#thProps").innerHTML = $("#thSelBar").innerHTML = "";
   draw();
   busy(1);
   try {
@@ -773,6 +789,7 @@ window.thOpen = async function () {
     if (st && st.v === 1 && st.bg && Array.isArray(st.items)) {
       T.st = {...st, bg: {...BG0, ...st.bg}};
       if (T.st.bg.loc && !T.st.bg.asset) T.st.bg.asset = info.suggest.locations.find(l => l.id === T.st.bg.loc)?.asset;
+      for (const it of T.st.items) if (it.type === "char" && !it.asset) it.asset = info.suggest.characters.find(c => c.id === it.id)?.asset;
       await Promise.all(T.st.items.filter(i => i.type === "text").map(i => ensureFont(i.font)));
       renderAll();
     } else await autoLayout();

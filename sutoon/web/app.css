@@ -347,6 +347,11 @@ header #projSel{max-width:260px}
 .lines-box .line-row select{font-size:13px;padding:4px}
 .lines-box .line-row textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--text);font-family:inherit;font-size:14px;line-height:1.4;resize:vertical;min-height:40px;width:100%;box-sizing:border-box}
 .lines-box .line-row .x{padding:3px 8px}
+.lines-box .line-row .hs{grid-column:2;grid-row:1;justify-self:start;font-size:13px;color:var(--muted);display:flex;gap:5px;align-items:center;cursor:pointer;white-space:nowrap}
+.lines-box .len-row{gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.lines-box .len-row select{font-size:13px;padding:4px}
+.lines-box .len-row input[type=number]{width:72px;padding:4px 6px}
+.lines-box .len-row .warn{color:#f0c27a}
 .lines-box .row{margin-top:6px}
 
 /* đăng nhập tài khoản 24Media */

@@ -228,6 +228,11 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
     for k in ("frame", "center"):
         if shot_d.get(k) is None:
             shot_d.pop(k, None)
+    if shot_d.get("fit_voice") is False:
+        shot_d.pop("fit_voice", None)
+    for ln in shot_d.get("lines") or []:
+        if ln.get("hide_sub") is False:
+            ln.pop("hide_sub", None)
     payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
                "title": sb.title, "next": nxt, "p": _render_params()}
     return hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
@@ -287,7 +292,10 @@ def summary(name: str) -> dict:
                 amb_now = sound.shot_ambience(sb, sh)
             except Exception:  # noqa: BLE001
                 amb_now = ""
-            shots.append({"lines": [{"speaker": ln.speaker, "text": ln.text} for ln in sh.lines],
+            shots.append({"lines": [{"speaker": ln.speaker, "text": ln.text, "hide_sub": ln.hide_sub} for ln in sh.lines],
+                          "length": {"mode": "manual" if sh.duration else "voice" if sh.fit_voice else "auto",
+                                     "sec": sh.duration, "rendered": meta.get("duration"),
+                                     "voice_end": max((v[1] for v in meta.get("voice") or [] if len(v) > 1), default=None)},
                           "sfx": list(sh.sfx), "music_mood": sh.music_mood, "ambience": sh.ambience,
                           "amb_vol": sh.amb_vol, "sfx_vol": sh.sfx_vol,
                           "ambience_now": amb_now, "loc_id": sh.location,
@@ -592,8 +600,11 @@ def _set_lines(sb: Storyboard, sh, lines: list) -> None:
         spk = str(it.get("speaker") or "narrator")
         if spk not in ok:
             spk = next((c.id for c in sh.characters if c.id.split("@")[0] == spk.split("@")[0]), "narrator")
-        old = next((ln for ln in sh.lines if ln.speaker == spk and ln.text == text), None)
-        out.append(old if old else Line(speaker=spk, text=text))
+        hide = bool(it.get("hide_sub"))
+        old = next((ln for ln in sh.lines if ln.speaker == spk and ln.text == text and ln not in out), None)
+        if old:
+            old.hide_sub = hide
+        out.append(old if old else Line(speaker=spk, text=text, hide_sub=hide))
     sh.lines = out
 
 
@@ -645,6 +656,17 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
             setattr(sh, k, round(min(2.0, max(0.0, float(changes[k]))), 2))
     if isinstance(changes.get("lines"), list):
         _set_lines(sb, sh, changes["lines"])
+    if isinstance(changes.get("length"), dict):   # độ dài shot: auto (ít nhất 2.5 giây) / voice (vừa lời đọc) / manual
+        mode = changes["length"].get("mode")
+        if mode == "manual":
+            try:
+                sh.duration = round(min(60.0, max(0.5, float(changes["length"].get("sec")))), 2)
+                sh.fit_voice = False
+            except (TypeError, ValueError):
+                pass
+        elif mode in ("auto", "voice"):
+            sh.duration = None
+            sh.fit_voice = mode == "voice"
     if isinstance(changes.get("scene_props"), list):
         _set_scene_props(sh, changes["scene_props"])
     for cid, ch in (changes.get("characters") or {}).items():
