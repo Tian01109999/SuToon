@@ -63,7 +63,7 @@ Lệnh này tạo `dist\SuToon-Update-<phiên bản>.zip` kèm `.sha256` và đ�
 **Thẻ trên shot:** mỗi shot có khung **Thẻ trên shot**, gồm thẻ tiêu đề cảnh, thẻ địa điểm và thẻ tên nhân vật.
 - Sửa chữ, **🚫 Ẩn**/**👁 Hiện** hoặc thêm thẻ mới (+ Tiêu đề cảnh, + Địa điểm, + Tên nhân vật), chỉnh sửa tự lưu.
 - Thẻ có nhãn *tự động* do máy đặt. Thẻ đã sửa hoặc đã ẩn được giữ theo ý bạn, máy không đặt lại ở shot khác. Nút **↺ Để máy tự đặt** bỏ các chỉnh tay đó.
-- Thẻ địa điểm tự động chỉ hiện ở lần đầu mỗi nơi xuất hiện.
+- Thẻ địa điểm tự động chỉ đặt ở **bối cảnh quan trọng**: nơi mở đầu phim và những nơi dùng từ 5 shot trở lên (cùng nơi khác giờ như "Cung riêng ban đêm / ban ngày" tính là một nơi), đặt ở lần đầu nơi đó xuất hiện. Cả phim tối đa khoảng 1 thẻ cho mỗi 30 shot (không quá 6), nơi dùng nhiều shot được ưu tiên. Thẻ ghi tên nơi, thời điểm ở dòng phụ (vd "Cung riêng" · "Đêm"). Thẻ bạn tự thêm hoặc đã ẩn được giữ nguyên.
 
 **Thẻ tên nhân vật:** chỉ nhân vật chính và vai quan trọng có thẻ tên (tên + danh xưng ngắn), hiện một lần ở shot đầu tiên thấy rõ mặt, tối đa 2 thẻ mỗi shot. Khi phân tích bằng ChatGPT, GPT đánh dấu mức độ quan trọng của từng vai. Người hầu, lính vô danh và đám đông không có thẻ tên.
 

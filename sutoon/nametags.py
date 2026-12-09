@@ -90,28 +90,61 @@ def is_auto(o) -> bool:
     return o.kind == "location_card"   # thẻ địa điểm cũ (chưa đánh dấu) coi như tự động
 
 
+# đuôi chỉ thời điểm trong tên cảnh ("Cung riêng ban đêm", "Sân phủ lúc chiều") -> cùng một nơi
+_TOD_TAIL = re.compile(r"\s*[-–,(]?\s*(ban|lúc|buổi|vào|về)?\s*(đêm|ngày|sáng|chiều|tối|trưa|hoàng hôn|rạng sáng|"
+                       r"bình minh|sớm)(\s+(khuya|muộn|sớm))?\s*\)?\s*$", re.I)
+LOC_MIN_SHOTS = 5        # nơi dùng ít nhất từng này shot mới là bối cảnh quan trọng
+LOC_PER_SHOTS = 30       # tối đa ~1 thẻ địa điểm tự động cho mỗi 30 shot
+LOC_MAX = 6
+
+
+def place_name(name: str) -> str:
+    """Tên nơi chốn, bỏ đuôi thời điểm: "Cung riêng ban đêm" -> "Cung riêng"."""
+    s = " ".join((name or "").split())
+    for _ in range(2):
+        s2 = _TOD_TAIL.sub("", s).strip()
+        if not s2 or s2 == s:
+            break
+        s = s2
+    return s
+
+
 def location_cards(sb: Storyboard) -> None:
-    """Thẻ tên địa điểm tự động: chỉ ở lần ĐẦU mỗi nơi xuất hiện (theo tên cảnh), không lặp mỗi lần cắt qua lại.
-    Nơi nào người dùng đã tự đặt hoặc đã ẩn thẻ thì máy không đặt nữa."""
+    """Thẻ tên địa điểm tự động — chỉ ở các bối cảnh QUAN TRỌNG, đặt ở lần đầu nơi đó xuất hiện:
+    nơi mở đầu phim, và những nơi dùng ít nhất LOC_MIN_SHOTS shot (cùng nơi khác giờ tính chung), nhiều shot trước;
+    cả phim tối đa ~1 thẻ / LOC_PER_SHOTS shot (≤ LOC_MAX). Nơi người dùng đã tự đặt / ẩn thẻ: giữ nguyên ý họ."""
+    from collections import Counter
+
     from .asset_match import low
     for sh in sb.shots:
         sh.overlays = [o for o in sh.overlays if not (o.kind == "location_card" and is_auto(o))]
     seen: set[str] = set()
+    manual = 0
     for sh in sb.shots:
         for o in sh.overlays:
             if o.kind == "location_card":
                 ld = sb.location(sh.location) if not sh.location.startswith("insert:") else None
-                seen.add(low((o.data or {}).get("place") or (ld.name if ld else o.title)))
+                seen.add(low(place_name((o.data or {}).get("place") or (ld.name if ld else o.title))))
+                manual += 0 if (o.data or {}).get("off") else 1
+    real = [(sh, ld) for sh in sb.shots if not sh.location.startswith("insert:")
+            for ld in [sb.location(sh.location)] if ld is not None]
+    if not real:
+        return
+    key = lambda ld: low(place_name(ld.name))  # noqa: E731
+    total = Counter(key(ld) for _, ld in real)
+    first: dict[str, tuple] = {}
+    for sh, ld in real:
+        first.setdefault(key(ld), (sh, ld))
+    opening = key(real[0][1])
+    cap = max(1, min(LOC_MAX, round(len(real) / LOC_PER_SHOTS))) - manual
+    cands = [k for k in first if k not in seen and (total[k] >= LOC_MIN_SHOTS or k == opening)]
+    cands.sort(key=lambda k: (k != opening, -total[k]))
     from .schema import Overlay as _O
     tod = {"night": "Đêm", "dusk": "Hoàng hôn", "fog": "Sương sớm"}
-    for sh in sb.shots:
-        if sh.location.startswith("insert:"):
-            continue
-        ld = sb.location(sh.location)
-        if ld is None or low(ld.name) in seen:
-            continue
-        seen.add(low(ld.name))
-        sh.overlays.append(_O(kind="location_card", title=ld.name, subtitle=tod.get(ld.time_of_day), data={"auto": True}))
+    for k in cands[:max(0, cap)]:
+        sh, ld = first[k]
+        sh.overlays.append(_O(kind="location_card", title=place_name(ld.name), subtitle=tod.get(ld.time_of_day),
+                              data={"auto": True}))
 
 
 def set_cards(sb: Storyboard, sid: str, items: list[dict]) -> None:
