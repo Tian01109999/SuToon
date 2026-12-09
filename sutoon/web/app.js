@@ -144,6 +144,7 @@ function showTab(t) {
   $$(".pane").forEach(p => p.classList.toggle("on", p.id === "tab-" + t));
   if (t === "library") renderLibrary();
   if (t === "voice") renderCast();
+  if (t === "thumb" && window.thOpen) thOpen();
   if (t === "settings") { renderSettings(); refreshGpt(); if (!UPD.info && !UPD.poll) updCheck(true); }
 }
 
@@ -181,6 +182,7 @@ async function openProject(name) {
   apply(d);
   if (d.analyze?.state === "running") startPoll();
   if (d.shots.length && d.analyze?.state !== "running") showTab("shots");
+  if ($("#tab-thumb").classList.contains("on") && window.thOpen) thOpen();
 }
 
 function apply(d) {
@@ -974,9 +976,29 @@ function openPicker(kind, target) {
   $("#pickSearch").value = "";
   $("#pickEra").value = "";
   $$("input[name=scope]").forEach(r => { r.checked = r.value === "shot"; r.disabled = kind === "insert" || add; });
+  pickMode(false);
   $("#pickOk").disabled = true;
   $("#picker").hidden = false;
   drawPick();
+  $("#pickSearch").focus();
+}
+// dùng hộp chọn cho nơi khác (tab Thumbnail): chọn xong gọi onPick(id), không thay gì trong shot.
+// mark: id đang dùng trong phim -> hiện ⭐ và xếp lên đầu
+function pickMode(other) {
+  $$("#picker .modal-foot label").forEach(l => l.hidden = other);
+  $("#pickAi").hidden = other;
+  $("#pickOk").textContent = other ? "Chọn" : "Thay & dựng lại";
+}
+function openAssetPicker({kind, title, cur, mark, onPick}) {
+  S.pick = {kind, target: null, choice: cur || null, cur: null, add: false, onPick, mark: mark || new Set()};
+  $("#pickTitle").textContent = title;
+  $("#pickSearch").value = "";
+  $("#pickEra").value = "";
+  pickMode(true);
+  $("#pickOk").disabled = !cur;
+  $("#picker").hidden = false;
+  drawPick();
+  $(`#pickGrid .item[data-id="${CSS.escape(cur || "")}"]`)?.scrollIntoView({block: "center"});
   $("#pickSearch").focus();
 }
 function filterItems(items, q, era) {
@@ -984,23 +1006,31 @@ function filterItems(items, q, era) {
   return items.filter(it => (!era || !it.era || it.era === era || it.era === "chung") &&
     (!q || [it.id, it.label, ...(it.tags || []), ...(it.roles || [])].join(" ").toLowerCase().includes(q)));
 }
-function itemHtml(it, kind, sel, cur) {
+function itemHtml(it, kind, sel, cur, mark) {
   const wide = kind !== "characters";
   const sub = kind === "characters" ? `${ERA_VI[it.era] || ""} · ${it.gender === "female" ? "nữ" : "nam"}`
             : kind === "locations" ? `${ERA_VI[it.era] || ""} · ${it.time_of_day}` : (it.tags || []).slice(0, 3).join(", ");
   return `<div class="item ${wide ? "wide" : ""} ${sel ? "sel" : ""}" data-id="${esc(it.id)}">
     ${it.ai ? `<span class="ai-tag" title="Tạo bằng Claude">AI</span>` : ""}
     <div class="im" style="background-image:url('${it.thumb}${it.ai ? "?v=" + (it.v || "") : ""}')"></div>
-    <div class="lb"><b>${esc(it.label)}</b><span>${esc(sub)}${it.id === cur ? " · <i>đang dùng</i>" : ""}</span></div></div>`;
+    <div class="lb"><b>${mark?.has(it.id) ? "⭐ " : ""}${esc(it.label)}</b><span>${esc(sub)}${it.id === cur ? " · <i>đang dùng</i>" : ""}${mark?.has(it.id) ? " · <i>có trong phim</i>" : ""}</span></div></div>`;
 }
 function drawPick() {
   const [key] = KIND[S.pick.kind];
-  const items = filterItems(S.lib[key], $("#pickSearch").value, $("#pickEra").value);
+  let items = filterItems(S.lib[key], $("#pickSearch").value, $("#pickEra").value);
+  const mark = S.pick.mark;
+  if (mark?.size) items = [...items.filter(it => mark.has(it.id)), ...items.filter(it => !mark.has(it.id))];
   const g = $("#pickGrid");
   g.classList.toggle("wide-grid", key !== "characters");
-  g.innerHTML = items.map(it => itemHtml(it, key, it.id === S.pick.choice, S.pick.cur)).join("") || `<p class="muted">Không tìm thấy.</p>`;
+  g.innerHTML = items.map(it => itemHtml(it, key, it.id === S.pick.choice, S.pick.cur, mark)).join("") || `<p class="muted">Không tìm thấy.</p>`;
   $$(".item", g).forEach(el => {
-    el.onclick = () => { S.pick.choice = el.dataset.id; $("#pickOk").disabled = S.pick.choice === S.pick.cur && S.pick.kind !== "insert"; drawPick(); };
+    el.onclick = () => {
+      S.pick.choice = el.dataset.id;
+      $("#pickOk").disabled = S.pick.choice === S.pick.cur && S.pick.kind !== "insert";
+      const sc = $("#pickGrid").scrollTop;
+      drawPick();
+      $("#pickGrid").scrollTop = sc;
+    };
     el.ondblclick = () => { S.pick.choice = el.dataset.id; doReplace(); };
   });
 }
@@ -1181,6 +1211,7 @@ $("#pickOk").onclick = doReplace;
 async function doReplace() {
   const p = S.pick;
   if (!p?.choice) return;
+  if (p.onPick) { $("#picker").hidden = true; p.onPick(p.choice); return; }
   const scope = $("input[name=scope]:checked").value;
   try {
     const d = p.add ? await api(P(`/shots/${S.sel}/add-character`), {asset: p.choice, rerender: false})

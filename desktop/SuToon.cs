@@ -18,7 +18,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("SửToon Desktop")]
 [assembly: System.Reflection.AssemblyProduct("SửToon")]
 [assembly: System.Reflection.AssemblyDescription("SửToon - dựng phim hoạt hình lịch sử")]
-[assembly: System.Reflection.AssemblyVersion("1.0.14.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.15.0")]
 
 static class Program {
     [STAThread] static void Main(string[] args) {
@@ -158,10 +158,22 @@ sealed class StudioWindow : Form {
         string dir = ProjectDir(parts[1]);
         if (dir == null) return;
         string film = Path.Combine(dir, "final.mp4");
+        string thumb = Path.Combine(dir, "thumbnail.jpg");
         BeginInvoke((Action)delegate {
             try {
                 switch (parts[0]) {
                     case "sutoon:open-folder": Explore(dir); break;
+                    case "sutoon:open-thumb":
+                        if (File.Exists(thumb)) Process.Start(new ProcessStartInfo("explorer.exe", "/select," + Quote(thumb)) { UseShellExecute = true });
+                        break;
+                    case "sutoon:save-thumb":
+                        if (!File.Exists(thumb)) return;
+                        using (var dlg = new SaveFileDialog { Title = "Lưu thumbnail", Filter = "Ảnh JPEG|*.jpg", FileName = parts[1] + "_thumbnail.jpg", OverwritePrompt = true }) {
+                            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                            File.Copy(thumb, dlg.FileName, true);
+                            Process.Start(new ProcessStartInfo("explorer.exe", "/select," + Quote(dlg.FileName)) { UseShellExecute = true });
+                        }
+                        break;
                     case "sutoon:open-video":
                         if (File.Exists(film)) Process.Start(new ProcessStartInfo(film) { UseShellExecute = true });
                         break;

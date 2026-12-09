@@ -1,0 +1,343 @@
+{
+ "note": "Font OFL (SIL Open Font License) từ Google Fonts, có dấu tiếng Việt. Chỉ dùng cho tab Thumbnail.",
+ "groups": {
+  "dam": "Đậm, nổi bật",
+  "co": "Cổ điển, lịch sử",
+  "tay": "Viết tay, mềm mại"
+ },
+ "fonts": [
+  {
+   "id": "BeVietnamPro-Black",
+   "name": "Be Vietnam Pro Black",
+   "file": "BeVietnamPro-Black.ttf",
+   "group": "dam",
+   "weight": "900",
+   "default_weight": 900,
+   "license": "licenses/bevietnampro.txt"
+  },
+  {
+   "id": "BeVietnamPro-ExtraBold",
+   "name": "Be Vietnam Pro",
+   "file": "BeVietnamPro-ExtraBold.ttf",
+   "group": "dam",
+   "weight": "800",
+   "default_weight": 800,
+   "license": "licenses/bevietnampro.txt"
+  },
+  {
+   "id": "Montserrat-VF",
+   "name": "Montserrat",
+   "file": "Montserrat-VF.ttf",
+   "group": "dam",
+   "weight": "100 900",
+   "default_weight": 900,
+   "license": "licenses/montserrat.txt"
+  },
+  {
+   "id": "Anton",
+   "name": "Anton",
+   "file": "Anton.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/anton.txt"
+  },
+  {
+   "id": "Oswald-VF",
+   "name": "Oswald",
+   "file": "Oswald-VF.ttf",
+   "group": "dam",
+   "weight": "200 700",
+   "default_weight": 700,
+   "license": "licenses/oswald.txt"
+  },
+  {
+   "id": "BigShouldersDisplay-VF",
+   "name": "Big Shoulders Display",
+   "file": "BigShouldersDisplay-VF.ttf",
+   "group": "dam",
+   "weight": "100 900",
+   "default_weight": 900,
+   "license": "licenses/bigshouldersdisplay.txt"
+  },
+  {
+   "id": "BarlowCondensed-Black",
+   "name": "Barlow Condensed",
+   "file": "BarlowCondensed-Black.ttf",
+   "group": "dam",
+   "weight": "900",
+   "default_weight": 900,
+   "license": "licenses/barlowcondensed.txt"
+  },
+  {
+   "id": "Kanit-Black",
+   "name": "Kanit",
+   "file": "Kanit-Black.ttf",
+   "group": "dam",
+   "weight": "900",
+   "default_weight": 900,
+   "license": "licenses/kanit.txt"
+  },
+  {
+   "id": "RobotoCondensed-VF",
+   "name": "Roboto Condensed",
+   "file": "RobotoCondensed-VF.ttf",
+   "group": "dam",
+   "weight": "100 900",
+   "default_weight": 800,
+   "license": "licenses/robotocondensed.txt"
+  },
+  {
+   "id": "Exo2-VF",
+   "name": "Exo 2",
+   "file": "Exo2-VF.ttf",
+   "group": "dam",
+   "weight": "100 900",
+   "default_weight": 900,
+   "license": "licenses/exo2.txt"
+  },
+  {
+   "id": "Saira-VF",
+   "name": "Saira",
+   "file": "Saira-VF.ttf",
+   "group": "dam",
+   "weight": "100 900",
+   "default_weight": 800,
+   "license": "licenses/saira.txt"
+  },
+  {
+   "id": "Phudu-VF",
+   "name": "Phudu",
+   "file": "Phudu-VF.ttf",
+   "group": "dam",
+   "weight": "300 900",
+   "default_weight": 900,
+   "license": "licenses/phudu.txt"
+  },
+  {
+   "id": "PaytoneOne",
+   "name": "Paytone One",
+   "file": "PaytoneOne.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/paytoneone.txt"
+  },
+  {
+   "id": "Lalezar",
+   "name": "Lalezar",
+   "file": "Lalezar.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/lalezar.txt"
+  },
+  {
+   "id": "AlfaSlabOne",
+   "name": "Alfa Slab One",
+   "file": "AlfaSlabOne.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/alfaslabone.txt"
+  },
+  {
+   "id": "SigmarOne",
+   "name": "Sigmar One",
+   "file": "SigmarOne.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/sigmarone.txt"
+  },
+  {
+   "id": "Bungee",
+   "name": "Bungee",
+   "file": "Bungee.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/bungee.txt"
+  },
+  {
+   "id": "BungeeShade",
+   "name": "Bungee Shade",
+   "file": "BungeeShade.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/bungeeshade.txt"
+  },
+  {
+   "id": "Bangers",
+   "name": "Bangers",
+   "file": "Bangers.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/bangers.txt"
+  },
+  {
+   "id": "SairaStencilOne",
+   "name": "Saira Stencil One",
+   "file": "SairaStencilOne.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/sairastencilone.txt"
+  },
+  {
+   "id": "Baloo2-VF",
+   "name": "Baloo 2",
+   "file": "Baloo2-VF.ttf",
+   "group": "dam",
+   "weight": "400 800",
+   "default_weight": 800,
+   "license": "licenses/baloo2.txt"
+  },
+  {
+   "id": "Rowdies-Bold",
+   "name": "Rowdies",
+   "file": "Rowdies-Bold.ttf",
+   "group": "dam",
+   "weight": "700",
+   "default_weight": 700,
+   "license": "licenses/rowdies.txt"
+  },
+  {
+   "id": "Coiny",
+   "name": "Coiny",
+   "file": "Coiny.ttf",
+   "group": "dam",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/coiny.txt"
+  },
+  {
+   "id": "PlayfairDisplay-VF",
+   "name": "Playfair Display",
+   "file": "PlayfairDisplay-VF.ttf",
+   "group": "co",
+   "weight": "400 900",
+   "default_weight": 900,
+   "license": "licenses/playfairdisplay.txt"
+  },
+  {
+   "id": "EBGaramond-VF",
+   "name": "EB Garamond",
+   "file": "EBGaramond-VF.ttf",
+   "group": "co",
+   "weight": "400 800",
+   "default_weight": 800,
+   "license": "licenses/ebgaramond.txt"
+  },
+  {
+   "id": "Lora-VF",
+   "name": "Lora",
+   "file": "Lora-VF.ttf",
+   "group": "co",
+   "weight": "400 700",
+   "default_weight": 700,
+   "license": "licenses/lora.txt"
+  },
+  {
+   "id": "GrenzeGotisch-VF",
+   "name": "Grenze Gotisch",
+   "file": "GrenzeGotisch-VF.ttf",
+   "group": "co",
+   "weight": "100 900",
+   "default_weight": 800,
+   "license": "licenses/grenzegotisch.txt"
+  },
+  {
+   "id": "Charm-Bold",
+   "name": "Charm",
+   "file": "Charm-Bold.ttf",
+   "group": "co",
+   "weight": "700",
+   "default_weight": 700,
+   "license": "licenses/charm.txt"
+  },
+  {
+   "id": "Srisakdi-Bold",
+   "name": "Srisakdi",
+   "file": "Srisakdi-Bold.ttf",
+   "group": "co",
+   "weight": "700",
+   "default_weight": 700,
+   "license": "licenses/srisakdi.txt"
+  },
+  {
+   "id": "Lobster",
+   "name": "Lobster",
+   "file": "Lobster.ttf",
+   "group": "tay",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/lobster.txt"
+  },
+  {
+   "id": "Pacifico",
+   "name": "Pacifico",
+   "file": "Pacifico.ttf",
+   "group": "tay",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/pacifico.txt"
+  },
+  {
+   "id": "DancingScript-VF",
+   "name": "Dancing Script",
+   "file": "DancingScript-VF.ttf",
+   "group": "tay",
+   "weight": "400 700",
+   "default_weight": 700,
+   "license": "licenses/dancingscript.txt"
+  },
+  {
+   "id": "Pattaya",
+   "name": "Pattaya",
+   "file": "Pattaya.ttf",
+   "group": "tay",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/pattaya.txt"
+  },
+  {
+   "id": "Sriracha",
+   "name": "Sriracha",
+   "file": "Sriracha.ttf",
+   "group": "tay",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/sriracha.txt"
+  },
+  {
+   "id": "PatrickHand",
+   "name": "Patrick Hand",
+   "file": "PatrickHand.ttf",
+   "group": "tay",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/patrickhand.txt"
+  },
+  {
+   "id": "ComforterBrush",
+   "name": "Comforter Brush",
+   "file": "ComforterBrush.ttf",
+   "group": "tay",
+   "weight": "400",
+   "default_weight": 400,
+   "license": "licenses/comforterbrush.txt"
+  },
+  {
+   "id": "FuzzyBubbles-Bold",
+   "name": "Fuzzy Bubbles",
+   "file": "FuzzyBubbles-Bold.ttf",
+   "group": "tay",
+   "weight": "700",
+   "default_weight": 700,
+   "license": "licenses/fuzzybubbles.txt"
+  }
+ ]
+}

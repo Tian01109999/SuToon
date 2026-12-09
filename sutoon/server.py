@@ -672,6 +672,97 @@ def shot_layout(name: str, sid: str):
     return {**info, "img": f"/api/layout-img/{key}.png?v={int(time.time() * 1000)}"}
 
 
+# ------------------------------------------------------------------ tab Thumbnail (sutoon/thumbnail.py)
+def _thumb_sb(name: str):
+    sb = P.load_sb(name)
+    if sb is None:
+        raise HTTPException(404, "Dự án chưa có storyboard — hãy chuyển thể kịch bản trước")
+    return sb
+
+
+@app.get("/api/projects/{name}/thumb")
+def thumb_info(name: str):
+    """Gợi ý bối cảnh / nhân vật, danh sách font, trạng thái đã lưu (để mở lại chỉnh tiếp)."""
+    from . import thumbnail as T
+    sb = _thumb_sb(name)
+    out = T.output_file(P.pdir(name))
+    return {"suggest": T.suggest(sb), "fonts": T.fonts(), "state": T.load_state(P.pdir(name)),
+            "saved": f"/api/projects/{name}/thumb.jpg?v={out.stat().st_mtime_ns}" if out.exists() else None,
+            "size": [T.W, T.H]}
+
+
+@app.post("/api/projects/{name}/thumb/bg")
+def thumb_bg(name: str, body: dict = Body(...)):
+    from . import thumbnail as T
+    try:
+        r = T.background(_thumb_sb(name), P.pdir(name), str(body.get("location") or "") or None,
+                         str(body.get("asset") or "") or None)
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return {**r, "url": f"/api/projects/{name}/thumb/file/{r['file']}"}
+
+
+@app.post("/api/projects/{name}/thumb/char")
+def thumb_char(name: str, body: dict = Body(...)):
+    from . import thumbnail as T
+    try:
+        r = T.character(_thumb_sb(name), P.pdir(name), body)
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return {**r, "url": f"/api/projects/{name}/thumb/file/{r['file']}"}
+
+
+@app.post("/api/projects/{name}/thumb/upload")
+def thumb_upload(name: str, body: dict = Body(...)):
+    from . import thumbnail as T
+    try:
+        r = T.upload(P.pdir(name), str(body.get("image") or ""))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return {**r, "url": f"/api/projects/{name}/thumb/file/{r['file']}"}
+
+
+@app.get("/api/projects/{name}/thumb/file/{fname}")
+def thumb_file(name: str, fname: str):
+    from . import thumbnail as T
+    f = T.layer_file(P.pdir(name), fname)
+    if f is None:
+        raise HTTPException(404, "Không có ảnh")
+    return FileResponse(f, headers={"Cache-Control": "max-age=86400"})
+
+
+@app.post("/api/projects/{name}/thumb/save")
+def thumb_save(name: str, body: dict = Body(...)):
+    """{image: data URL 1280×720, state}: lưu thumbnail.jpg; {state} riêng: chỉ lưu trạng thái (tự lưu)."""
+    from . import thumbnail as T
+    pd = P.pdir(name)
+    if not pd.exists():
+        raise HTTPException(404, "Không có dự án")
+    try:
+        if body.get("image"):
+            out = T.save(pd, str(body["image"]), body.get("state"))
+            return {"saved": f"/api/projects/{name}/thumb.jpg?v={out.stat().st_mtime_ns}",
+                    "path": str(out), "bytes": out.stat().st_size}
+        if isinstance(body.get("state"), dict):
+            T.save_state(pd, body["state"])
+        return {"ok": True}
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.get("/api/projects/{name}/thumb.jpg")
+def thumb_jpg(name: str):
+    from . import thumbnail as T
+    f = T.output_file(P.pdir(name))
+    if not f.exists():
+        raise HTTPException(404, "Chưa lưu thumbnail")
+    return FileResponse(f, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/layout-img/{key}.png")
 def layout_img(key: str):
     f = ROOT / "cache" / "layout" / f"{key}.png"

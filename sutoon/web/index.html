@@ -17,6 +17,7 @@
     <button data-tab="script" class="tab on">Kịch bản</button>
     <button data-tab="shots" class="tab">Shot</button>
     <button data-tab="voice" class="tab">Lồng tiếng</button>
+    <button data-tab="thumb" class="tab">Thumbnail</button>
     <button data-tab="library" class="tab">Kho tài nguyên</button>
     <button data-tab="settings" class="tab">Tài khoản & Cài đặt</button>
   </nav>
@@ -98,6 +99,57 @@
         <h3 style="margin-top:18px">Nhân vật trong phim</h3>
         <div id="castList"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- THUMBNAIL -->
+  <section id="tab-thumb" class="pane">
+    <div class="toolbar">
+      <span class="muted">Ảnh bìa YouTube 1280×720: bối cảnh + nhân vật của phim + chữ. Bấm chọn một lớp trên ảnh để sửa;
+        kéo để di chuyển, lăn chuột để phóng to / thu nhỏ.</span>
+      <span class="spacer"></span>
+      <span class="th-msg" id="thMsg"></span>
+    </div>
+    <div class="th-wrap">
+      <aside class="th-side">
+        <div class="th-card">
+          <h4>Bối cảnh</h4>
+          <button id="thLoc" class="th-locbtn" title="Chọn bối cảnh trong kho (như ở shot)"><span class="im"></span><span class="nm">Chọn bối cảnh…</span></button>
+          <div id="thBgCtl"></div>
+        </div>
+        <div class="th-card">
+          <h4>Nhân vật <span class="muted small">(bấm + để thêm vào ảnh)</span></h4>
+          <div id="thChars" class="th-chars"></div>
+        </div>
+        <div class="th-card">
+          <h4>Chữ</h4>
+          <div class="th-row"><button id="thAddText" class="primary">+ Thêm chữ</button>
+            <button id="thAddImg" title="Logo, chân dung, hoạ tiết... từ máy (JPG, PNG, WEBP)">+ Ảnh từ máy</button>
+            <input type="file" id="thFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+          <div class="muted small" style="margin:6px 0 4px">Mẫu chữ (áp cho chữ đang chọn, hoặc thêm chữ mới):</div>
+          <div id="thPresets" class="th-presets"></div>
+        </div>
+        <div class="th-card">
+          <button id="thAuto" title="Xếp lại từ đầu theo gợi ý: bối cảnh cao trào, 2 nhân vật chính, tên phim">↺ Xếp lại từ gợi ý</button>
+        </div>
+      </aside>
+      <div class="th-main">
+        <div class="th-bar" id="thSelBar"></div>
+        <div class="th-stage"><canvas id="thCanvas" width="1280" height="720" tabindex="0"></canvas><div class="th-busy" id="thBusy" hidden>Đang vẽ…</div></div>
+        <div class="th-foot">
+          <div><div class="muted small">Cỡ điện thoại</div><canvas id="thMini" width="196" height="110"></canvas></div>
+          <label class="switch"><input type="checkbox" id="thBadge" checked> Hiện ô thời lượng YouTube (không lưu vào ảnh)</label>
+          <span class="spacer"></span>
+          <div class="th-save">
+            <button id="thSave" class="primary">💾 Lưu thumbnail</button>
+            <button id="thSaveAs" hidden title="Chép thumbnail đã lưu ra thư mục khác">Lưu bản sao…</button>
+            <button id="thOpen" hidden title="Mở thư mục chứa thumbnail.jpg">📂 Mở thư mục</button>
+            <a id="thDown" class="btn-link" hidden download>⬇ Tải ảnh</a>
+          </div>
+        </div>
+        <div class="muted small" id="thSaved"></div>
+      </div>
+      <aside class="th-props" id="thProps"></aside>
     </div>
   </section>
 
@@ -388,5 +440,6 @@
   </form>
 </div>
 <script src="/static/app.js"></script>
+<script src="/static/thumb.js"></script>
 </body>
 </html>

@@ -161,6 +161,28 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
 - Mọi phương án, kể cả phương án bạn chưa ưng, đều được **giữ trong kho trên máy**. Chúng hiện thành dải ảnh nhỏ trong hộp thoại; bấm một ảnh để dùng lại phương án đó cho shot. Lịch sử nằm ở `projects/<dự án>/ai_history.json`.
 - Tài nguyên AI chỉ nằm trên máy bạn: không lên GitHub, không có trong gói cập nhật.
 
+## Thumbnail YouTube
+
+Tab **Thumbnail** ghép ảnh bìa 1280×720 từ bối cảnh và nhân vật của phim, kèm chữ tiếng Việt.
+
+- **Lần đầu mở tab:** app tự xếp bối cảnh kịch tính nhất (⭐), hai nhân vật chính ở bên phải và tên phim bên trái. Bấm **↺ Xếp lại từ gợi ý** để làm lại từ đầu.
+- **Nền:** bấm ô bối cảnh để mở hộp chọn giống ở shot (cả kho bối cảnh, tìm kiếm, lọc triều đại; bối cảnh có trong phim đánh dấu ⭐ và xếp lên đầu); chỉnh phóng to, độ sáng, tương phản, độ rực màu, làm mờ, tối 4 góc, phủ màu, lật ngang. Bấm vào chỗ trống trên ảnh rồi kéo để dời nền.
+- **Nhân vật:** bấm **+** cạnh tên để thêm, thêm cùng một người nhiều lần cũng được. Khi chọn một nhân vật, đổi được động tác (kể cả nằm, tử trận), biểu cảm, thú cưỡi, đồ cầm tay. Hiệu ứng: viền màu như hình dán, bóng mờ phía sau, bóng đen (ẩn mặt).
+- **Chữ:** **+ Thêm chữ** hoặc bấm một **mẫu chữ** (vàng viền đen, trắng viền đỏ, hai lớp viền, nền đỏ, vàng kim cổ, sử thi, thư pháp, lửa…). Mẫu áp vào chữ đang chọn, chưa chọn chữ thì thêm chữ mới. Chỉnh được:
+  - nội dung nhiều dòng; bọc từ trong dấu sao, vd `*Quang Trung*`, để tô màu nhấn;
+  - **37 font có dấu tiếng Việt** chia 3 nhóm: đậm nổi bật, cổ điển lịch sử, viết tay. Font có nhiều độ đậm thì chọn được độ đậm;
+  - cỡ chữ, VIẾT HOA, nghiêng, căn lề, giãn chữ, giãn dòng;
+  - màu chữ hoặc chuyển màu hai tông, màu nhấn;
+  - hai lớp viền (màu và độ dày riêng), bóng đổ (màu, độ nhoè, độ lệch), nền sau chữ (màu, độ trong, lề, bo góc).
+- **+ Ảnh từ máy:** thêm logo, chân dung hay hoạ tiết (JPG, PNG, WEBP).
+- **Trên khung:**
+  - bấm để chọn một lớp, kéo để di chuyển (tự hít vào giữa khung), lăn chuột để phóng to hoặc thu nhỏ;
+  - phím mũi tên dời từng chút, Delete xoá, Ctrl+D nhân bản, bấm đúp vào chữ để sửa nội dung;
+  - thanh trên khung có ▲ Lên lớp / ▼ Xuống lớp, ⇋ Lật, ↔ Ra giữa, ⧉ Nhân bản, 🗑 Xoá.
+- Ô **Cỡ điện thoại** cho xem thumbnail ở cỡ nhỏ như trên YouTube. Ô thời lượng **12:34** ở góc phải dưới chỉ để canh, không lưu vào ảnh.
+- **💾 Lưu thumbnail:** lưu `projects/<dự án>/thumbnail.jpg` (dưới 2 MB theo giới hạn YouTube). **Lưu bản sao…** chép ra thư mục khác, **📂 Mở thư mục** mở nơi chứa ảnh. Bố cục được tự lưu (`thumbnail/state.json`), mở lại tab vẫn chỉnh tiếp được.
+- Font nằm ở `assets/thumb_fonts/`. Tất cả là font mã nguồn mở (SIL Open Font License) lấy từ Google Fonts; giấy phép của từng font nằm trong `licenses/`. Font chỉ dùng cho thumbnail, không ảnh hưởng chữ trong phim.
+
 ## Kho tài nguyên (vẽ sẵn)
 
 | Loại | Nội dung |
