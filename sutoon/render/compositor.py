@@ -862,19 +862,37 @@ class ShotRenderer:
             cands.reverse()
         others = [(o.subject.head_x + walk_dx(o) - r.x) * s for o in self.scene_actors if o is not a]
 
+        # thẻ tên khác đã đặt trong shot: không để hai thẻ đè lên nhau
+        boxes: dict[str, tuple[float, float, int, int]] = self.__dict__.setdefault("_tag_box", {})
+        y0 = hy + head_w * 0.2 - ih / 2
+        lo, hi = self.H * 0.16, self.H * 0.72 - ih
+
+        def clamp(x: float, y: float) -> tuple[float, float]:
+            return min(max(x, mx), self.W - iw - mx), min(max(y, lo), hi)
+
+        def overlap(x: float, y: float) -> float:
+            x, y = clamp(x, y)
+            gap = 0.01 * self.H
+            return sum(max(0.0, min(x + iw, bx + bw) - max(x, bx) + gap) * max(0.0, min(y + ih, by + bh) - max(y, by) + gap)
+                       for c2, (bx, by, bw, bh) in boxes.items() if c2 != cid) / max(1.0, ih)
+
         def cost(x: float) -> float:
             out = max(0.0, mx - x) + max(0.0, x + iw - (self.W - mx))
             hit = sum(1.0 for ox in others if x - head_w < ox < x + iw + head_w)
-            return out * 4 + hit * iw
-        # chọn bên 1 lần cho cả shot (nhân vật đi -> không để thẻ nhảy bên giữa chừng)
+            return out * 4 + hit * iw + overlap(x, y0) * 2
+        # chọn bên (và độ lệch dọc nếu vẫn đè thẻ khác) 1 lần cho cả shot: nhân vật đi -> thẻ không nhảy giữa chừng
         side_cache: dict[str, float] = self.__dict__.setdefault("_tag_side", {})
+        dy_cache: dict[str, float] = self.__dict__.setdefault("_tag_dy", {})
         if cid not in side_cache:
             best = min(cands, key=cost)  # min() ổn định: hoà thì giữ ứng viên đầu (phía giữa khung)
             side_cache[cid] = 1.0 if best > hx else -1.0
+            bx = hx + head_w * 1.25 if side_cache[cid] > 0 else hx - head_w * 1.25 - iw
+            step = ih * 1.12
+            dys = [0.0, step, -step, 2 * step, -2 * step]
+            dy_cache[cid] = min(dys, key=lambda d: (overlap(bx, y0 + d) > 0.5, abs(d)))
         x = hx + head_w * 1.25 if side_cache[cid] > 0 else hx - head_w * 1.25 - iw
-        y = hy + head_w * 0.2 - ih / 2
-        x = min(max(x, mx), self.W - iw - mx)
-        y = min(max(y, self.H * 0.16), self.H * 0.72 - ih)
+        x, y = clamp(x, y0 + dy_cache[cid])
+        boxes[cid] = (x, y, iw, ih)
         return x, y
 
     # ------------------------------------------------------------------ vẽ

@@ -752,7 +752,14 @@ function cardsWire(s, box) {
       const c = box._cards[+r.dataset.i];
       r.querySelectorAll("[data-f]").forEach(x => x.oninput = x.onchange = () => {
         c[x.dataset.f] = x.value;
-        if (x.dataset.f === "character_id" && !c.title) c.title = s.characters.find(k => k.id === x.value)?.name || "";
+        if (x.dataset.f === "character_id") {   // đổi người: tên + danh xưng theo người mới (sửa tiếp được)
+          const k = s.characters.find(k => k.id === x.value);
+          c.title = k?.name || "";
+          c.subtitle = k?.role || "";
+          const t = r.querySelector('[data-f="title"]'), u = r.querySelector('[data-f="subtitle"]');
+          if (t) t.value = c.title;
+          if (u) u.value = c.subtitle;
+        }
       });
     });
     list.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
