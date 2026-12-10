@@ -3521,7 +3521,8 @@ def draw_leg_low(c: skia.Canvas, g: Geo, s: str) -> None:
 
 
 # ======================================================================= tay
-def draw_arm_up(c: skia.Canvas, g: Geo, s: str) -> None:
+def _short_sleeve(c: skia.Canvas, g: Geo, s: str) -> None:
+    """Tay áo ngắn / phồng vai phủ trên cánh tay trần (dùng chung cho bắp tay và cánh tay liền)."""
     p = g.p
     sp = outfit_spec(p)
     (x1, y1), (x2, y2) = g.shoulder(s), g.elbow(s)
@@ -3529,27 +3530,6 @@ def draw_arm_up(c: skia.Canvas, g: Geo, s: str) -> None:
     sc = sp.sleeve_col or sp.top
     if p.outfit_type == "hi_vis_vest":
         sc = sp.top
-    arm = capsule(x1, y1, x2, y2, w, w * 0.92)
-    if sp.sleeve == "none":
-        flat(c, arm, p.skin, d=w * 0.18, rim=0.3)
-        if "tattoo_arm" in p.accessories and s == "l":
-            c.save()
-            c.clipPath(arm, doAntiAlias=True)
-            _draw_tattoo(c, g, x1, y1 + w * 0.3, x2, y2, w, 1)
-            c.restore()
-        return
-    if sp.sleeve == "long":
-        wide = (sp.sleeve_wide * 0.9) if sp.sleeve_wide else (1.18 if sp.loose else 1.06)
-        sleeve = capsule(x1, y1, x2, y2, w * wide, w * wide * 0.96)
-        flat(c, sleeve, sc, d=w * 0.2, rim=0.3, edge=0.35)
-        puff = _sleeve_puff(g, s, 0.3, 1.32)
-        flat(c, puff, sc, d=w * 0.22, rim=0.3, edge=0.35)
-        if p.outfit_type == "dot_blouse":
-            draw_pattern(c, g, union(sleeve, puff), sp, seed=21)
-        seam(c, [(x2 - w * 0.3, y2 - 0.02 * g.Hf), (x2 + w * 0.1, y2 - 0.008 * g.Hf)], mul(sc, 0.62), 1.4, 0.6, curve=False)
-        _sleeve_marks(c, g, s, puff)
-        return
-    flat(c, arm, p.skin, d=w * 0.18, rim=0.3)
     puff = _sleeve_puff(g, s, 0.42, 1.5 if p.outfit_type in ("pajamas", "dress") else 1.42)
     flat(c, puff, sc, d=w * 0.22, rim=0.3, edge=0.35)
     if p.outfit_type == "floral_blouse":
@@ -3625,31 +3605,11 @@ def _draw_tattoo(c: skia.Canvas, g: Geo, x1: float, y1: float, x2: float, y2: fl
         c.drawPath(leaf, paint(ink, 0.8))
 
 
-def draw_arm_low(c: skia.Canvas, g: Geo, s: str) -> None:
+def _forearm_acc(c: skia.Canvas, g: Geo, s: str) -> None:
+    """Đồng hồ / vòng ngọc / tràng hạt ở cổ tay."""
     p = g.p
-    sp = outfit_spec(p)
-    (x1, y1), (x2, y2) = g.elbow(s), g.wrist(s)
+    x2, y2 = g.wrist(s)
     w = g.fore_w
-    sc = sp.sleeve_col or sp.top
-    if p.outfit_type == "hi_vis_vest":
-        sc = sp.top
-    if sp.sleeve == "long":
-        wide = sp.sleeve_wide if sp.sleeve_wide else (1.3 if sp.loose else 1.08)
-        sleeve = capsule(x1, y1, x2, y2 - 0.006 * g.Hf, w * 1.1, w * wide)
-        flat(c, sleeve, sc, d=w * 0.2, rim=0.3, edge=0.35)
-        if p.outfit_type == "dot_blouse":
-            draw_pattern(c, g, sleeve, sp, seed=23)
-        cuff = rrect(x2 - w * wide * 0.55, y2 - 0.024 * g.Hf, x2 + w * wide * 0.55, y2 + 0.002 * g.Hf, w * 0.2)
-        c.drawPath(cuff, paint(sp.cuff or mul(sc, 0.88)))
-    else:
-        arm = capsule(x1, y1, x2, y2, w, w * 0.84)
-        flat(c, arm, p.skin, d=w * 0.18, rim=0.3)
-        seam(c, [(x1 - w * 0.22, y1 + 2), (x1 + w * 0.05, y1 + 6)], mul(p.skin, 0.75), 1.4, 0.6, curve=False)  # nếp khuỷu
-        if "tattoo_arm" in p.accessories and s == "l":
-            c.save()
-            c.clipPath(arm, doAntiAlias=True)
-            _draw_tattoo(c, g, x1, y1 + w * 0.2, x2, y2 - w * 0.4, w, 2.5)
-            c.restore()
     acc = p.accessories
     if "wristwatch" in acc and s == "l":
         bx, by = x2, y2 - 0.016 * g.Hf
@@ -3666,6 +3626,47 @@ def draw_arm_low(c: skia.Canvas, g: Geo, s: str) -> None:
             dots = pen("#6a3a22", w * 0.24)
             dots.setPathEffect(skia.DashPathEffect.Make([0.1, w * 0.3], 0))
             c.drawPath(oval(bx, by, w * 0.62, w * 0.2), dots)
+
+
+def draw_arm_full(c: skia.Canvas, g: Geo, s: str) -> None:
+    """Cả cánh tay (vai -> cổ tay) liền MỘT khối, gồm tay áo: không có nắp tròn ở khuỷu. Khi dựng, ảnh được chia
+    lưới và uốn cong theo hai xương bắp tay / cẳng tay (render/rig.py: Part.bend)."""
+    p = g.p
+    sp = outfit_spec(p)
+    (x1, y1), (xe, ye), (x2, y2) = g.shoulder(s), g.elbow(s), g.wrist(s)
+    w, fw = g.arm_w, g.fore_w
+    sc = sp.sleeve_col or sp.top
+    if p.outfit_type == "hi_vis_vest":
+        sc = sp.top
+    if sp.sleeve == "long":
+        wu = (sp.sleeve_wide * 0.9) if sp.sleeve_wide else (1.18 if sp.loose else 1.06)
+        wl = sp.sleeve_wide if sp.sleeve_wide else (1.3 if sp.loose else 1.08)
+        puff = _sleeve_puff(g, s, 0.3, 1.32)
+        # vai phồng + bắp tay + cẳng tay = MỘT hình bóng, tô một lần: không có viền bầu dục ở vai
+        sleeve = union(puff, capsule(x1, y1, xe, ye, w * wu, w * wu * 0.96),
+                       capsule(xe, ye, x2, y2 - 0.006 * g.Hf, max(w * wu * 0.96, fw * 1.1), fw * wl))
+        flat(c, sleeve, sc, d=w * 0.2, rim=0.3, edge=0.35)
+        if p.outfit_type == "dot_blouse":
+            draw_pattern(c, g, sleeve, sp, seed=21)
+        # nếp gấp mềm ở khuỷu (không phải đường nối): vẽ mảnh, uốn theo tay khi gập
+        seam(c, [(xe - w * 0.3, ye - 0.006 * g.Hf), (xe + w * 0.1, ye + 0.004 * g.Hf)], mul(sc, 0.7), 1.2, 0.45,
+             curve=False)
+        _sleeve_marks(c, g, s, puff)
+        cuff = rrect(x2 - fw * wl * 0.55, y2 - 0.024 * g.Hf, x2 + fw * wl * 0.55, y2 + 0.002 * g.Hf, fw * 0.2)
+        c.drawPath(cuff, paint(sp.cuff or mul(sc, 0.88)))
+    else:
+        arm = union(capsule(x1, y1, xe, ye, w, w * 0.92), capsule(xe, ye, x2, y2, w * 0.92, fw * 0.84))
+        flat(c, arm, p.skin, d=w * 0.18, rim=0.3)
+        seam(c, [(xe - fw * 0.22, ye + 2), (xe + fw * 0.05, ye + 6)], mul(p.skin, 0.75), 1.4, 0.6, curve=False)
+        if "tattoo_arm" in p.accessories and s == "l":
+            c.save()
+            c.clipPath(arm, doAntiAlias=True)
+            _draw_tattoo(c, g, x1, y1 + w * 0.3, xe, ye, w, 1)
+            _draw_tattoo(c, g, xe, ye + fw * 0.2, x2, y2 - fw * 0.4, fw, 2.5)
+            c.restore()
+        if sp.sleeve != "none":
+            _short_sleeve(c, g, s)
+    _forearm_acc(c, g, s)
 
 
 def draw_hand(c: skia.Canvas, g: Geo, s: str, state: str) -> None:
@@ -3949,8 +3950,8 @@ def make_character(cid: str, params: CharParams | dict | None = None, out_root: 
     if p.outfit_type == "police_uniform" or "police_cap" in p.accessories:
         w.part("police_cap_back", "head", lambda c: draw_police_cap(c, g, back=True), view="back", region=hr)
     for s in ("r", "l"):
-        w.part(f"arm_{s}_up", f"arm_{s}_up", lambda c, s=s: draw_arm_up(c, g, s))
-        w.part(f"arm_{s}_low", f"arm_{s}_low", lambda c, s=s: draw_arm_low(c, g, s))
+        w.part(f"arm_{s}", f"arm_{s}_up", lambda c, s=s: draw_arm_full(c, g, s))
+        w.parts[-1]["bend"] = [f"arm_{s}_up", f"arm_{s}_low"]     # tay liền, uốn ở khuỷu khi dựng
         w.slot(f"hand_{s}", f"hand_{s}", {k: (lambda c, k=k, s=s: draw_hand(c, g, s, k)) for k in ("open", "point", "fist")})
 
     wx, wy = g.wrist("r")
@@ -3982,6 +3983,7 @@ def make_character(cid: str, params: CharParams | dict | None = None, out_root: 
         "hand_prop_anchor": {"bone": "hand_r", "point": [round(wx, 1), round(wy + g.hand_len * 0.5, 1)]},
         "badge_anchor": {"bone": "torso", "rect": [round(v, 1) for v in bl]},
         "generator": {"kind": GENERATOR, "version": GENERATOR_VERSION, "params": asdict(raw)},
+        "arm_version": ARM_VERSION,
         "provenance": {"kind": "procedural_library" if library else "procedural",
                        "generator": f"{GENERATOR} v{GENERATOR_VERSION}",
                        "note": "Nhân vật gốc sinh bằng code; không dùng ảnh tham khảo."},
@@ -4602,3 +4604,144 @@ def render_hand(kind: str = "open", sleeve: str = "#1f6f5c", skin: str = "#e9b99
 __all__ = ["CharParams", "EXPRESSIONS", "HAIR_STYLES", "OUTFITS", "PRESETS", "make_character", "make_presets",
            "params_from_archetype", "make_archetype", "make_all_archetypes", "params_from_description",
            "render_figure", "render_portrait", "render_hand", "expression_slots"]
+
+
+# ------------------------------------------------------------------ nâng cấp: tay liền (uốn lưới ở vai, khuỷu)
+OLD_ARM_PARTS = ("arm_{s}_up", "arm_{s}_low")
+ARM_VERSION = 2       # 1 = tay liền; 2 = vai phồng gộp vào tay áo (không viền bầu dục ở vai)
+
+
+def needs_arm_upgrade(data: dict) -> bool:
+    """Puppet vẽ bằng code nhưng tay còn theo cách vẽ cũ (2 khúc rời, hoặc tay liền bản trước) -> vẽ lại."""
+    if (data.get("generator") or {}).get("kind") != GENERATOR:
+        return False
+    return int(data.get("arm_version") or 0) < ARM_VERSION
+
+
+def upgrade_arms(d: Path) -> bool:
+    """Thay 2 bộ phận tay rời bằng 1 ảnh cánh tay liền (Part.bend) — vẽ lại từ tham số gốc trong character.json,
+    không đụng tới các bộ phận khác. Ghi nguyên tử (ảnh mới trước, character.json sau). Ảnh tay cũ để lại cho
+    `cleanup_old_arms` dọn (tiến trình khác có thể đang đọc). Trả về True nếu đã nâng cấp."""
+    f = Path(d) / "character.json"
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not needs_arm_upgrade(data):
+        return False
+    from ..gen import hist_chars     # trang phục lịch sử (quan phục, giáp...) phải đăng ký trước khi vẽ
+    hist_chars.register()
+    try:
+        p = normalize(CharParams.from_dict(data["generator"]["params"]))
+        if p.ghost:
+            p = _ghostify(p)
+        g = Geo(p)
+    except Exception:  # noqa: BLE001
+        log.warning("Không đọc được tham số puppet %s — giữ tay cũ", d, exc_info=True)
+        return False
+    bones = data.get("bones") or {}
+    for s in ("l", "r"):    # xương trong file phải khớp hình học hiện tại (puppet tạo bằng bản generator khác -> bỏ)
+        for bn, pt in ((f"arm_{s}_up", g.shoulder(s)), (f"arm_{s}_low", g.elbow(s))):
+            piv = (bones.get(bn) or {}).get("pivot")
+            if not piv or math.dist(piv, pt) > 1.0:
+                log.warning("Puppet %s: xương %s lệch hình học — giữ tay cũ", Path(d).name, bn)
+                return False
+    parts = list(data.get("parts") or [])
+    for s in ("l", "r"):
+        up, low = (n.format(s=s) for n in OLD_ARM_PARTS)
+        names = [pd.get("name") for pd in parts]
+        olds = (up, low, f"arm_{s}")
+        if not any(n in names for n in olds):
+            continue
+        arr, ox, oy = _render(lambda c, s=s: draw_arm_full(c, g, s), g)
+        bb = _bbox([arr])
+        if bb is None:
+            continue
+        x0, y0, x1, y1 = bb
+        iou = _arm_iou(Path(d), [pd for pd in parts if pd.get("name") in olds], arr, ox, oy)
+        if iou is not None and iou < 0.85:   # hình bóng khác hẳn tay cũ (tham số / trang phục không khớp) -> giữ
+            log.warning("Puppet %s: tay liền lệch tay cũ (IoU %.2f) — giữ tay cũ", Path(d).name, iou)
+            return False
+        rel = f"parts/arm_{s}.png"
+        tmp = Path(d) / f"parts/arm_{s}.tmp.png"
+        save_png(arr[y0:y1, x0:x1], tmp)
+        tmp.replace(Path(d) / rel)
+        new = {"name": f"arm_{s}", "bone": f"arm_{s}_up", "image": rel,
+               "offset": [round(ox + x0 / SS, 3), round(oy + y0 / SS, 3)], "bend": [f"arm_{s}_up", f"arm_{s}_low"]}
+        at = min(i for i, n in enumerate(names) if n in olds)
+        z = parts[at].get("z")
+        if z is not None:
+            new["z"] = z
+        parts = [pd for pd in parts if pd.get("name") not in olds]
+        parts.insert(at, new)
+    data["parts"] = parts
+    data["arm_version"] = ARM_VERSION
+    tmpj = f.with_suffix(".json.tmp")
+    tmpj.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmpj.replace(f)
+    log.info("Puppet %s: tay liền (uốn ở khuỷu)", Path(d).name)
+    if (Path(d) / "preview.png").exists():     # ảnh xem trước trong kho vẽ lại bằng tay mới
+        try:
+            img = render_figure(Path(d).name, root=Path(d).parent, height_px=760)
+            tmp = Path(d) / "preview.tmp.png"
+            save_png(img, tmp)
+            tmp.replace(Path(d) / "preview.png")
+        except Exception as e:  # noqa: BLE001
+            log.warning("Không vẽ lại preview cho %s: %s", Path(d).name, e)
+    return True
+
+
+def _arm_iou(d: Path, old_parts: list[dict], arr: np.ndarray, ox: float, oy: float) -> float | None:
+    """Độ trùng hình bóng (IoU alpha) giữa tay liền mới và 2 ảnh tay cũ ghép ở tư thế nghỉ."""
+    from PIL import Image
+    h, w = arr.shape[:2]
+    new = arr[:, :, 3] > 128
+    old = np.zeros_like(new)
+    for pd in old_parts:
+        try:
+            im = np.asarray(Image.open(d / pd["image"]).convert("RGBA"))
+        except (OSError, KeyError):
+            return None
+        x0 = int(round((pd["offset"][0] - ox) * SS))
+        y0 = int(round((pd["offset"][1] - oy) * SS))
+        a = im[:, :, 3] > 128
+        ys, xs = slice(max(0, y0), min(h, y0 + a.shape[0])), slice(max(0, x0), min(w, x0 + a.shape[1]))
+        old[ys, xs] |= a[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
+    u = (new | old).sum()
+    return float((new & old).sum() / u) if u else None
+
+
+def cleanup_old_arms(root: Path = CHARACTERS) -> int:
+    """Xoá ảnh tay 2 khúc không còn dùng của các puppet đã nâng cấp (chạy lúc khởi động, chưa có gì đang dựng)."""
+    n = 0
+    for f in Path(root).glob("*/character.json"):
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if needs_arm_upgrade(data):
+            continue
+        used = {pd.get("image") for pd in data.get("parts") or []}
+        for s in ("l", "r"):
+            for n_ in OLD_ARM_PARTS:
+                rel = f"parts/{n_.format(s=s)}.png"
+                p = f.parent / rel
+                if rel not in used and p.exists():
+                    try:
+                        p.unlink()
+                        n += 1
+                    except OSError:
+                        pass
+    return n
+
+
+def upgrade_all(root: Path = CHARACTERS) -> int:
+    """Nâng cấp mọi puppet còn tay 2 khúc + dọn ảnh cũ. Trả về số puppet đã nâng cấp."""
+    k = 0
+    for f in sorted(Path(root).glob("*/character.json")):
+        try:
+            k += bool(upgrade_arms(f.parent))
+        except Exception:  # noqa: BLE001
+            log.warning("Không nâng cấp được tay của %s", f.parent.name, exc_info=True)
+    cleanup_old_arms(root)
+    return k

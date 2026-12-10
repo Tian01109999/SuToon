@@ -114,6 +114,11 @@ textarea#script{flex:1;resize:none;background:#15110e;border:1px solid var(--lin
 .pos-it .lb{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000c;color:var(--gold);font-size:12px;
   padding:1px 6px;border-radius:4px;white-space:nowrap;display:flex;gap:4px;align-items:center}
 .pos-it.sel{z-index:2}
+.pos-it:not(.troop){z-index:1}
+.pos-it.sel:not(.troop){z-index:3}
+.pos-it.troop{border-width:1px;border-color:#9fc7f080;z-index:0}
+.pos-it.troop.sel{border-color:#9fc7f0;background:#9fc7f022;z-index:3}
+#posSel .crowd-n{width:46px;text-align:center}
 .pos-it .lb{font-size:11px;padding:0 5px;opacity:.85;pointer-events:none}
 .pos-it.sel .lb{opacity:1}
 .pos-sel{display:flex;align-items:center;gap:6px;flex:1;min-width:0;white-space:nowrap}

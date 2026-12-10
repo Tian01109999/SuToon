@@ -62,6 +62,22 @@ def _build(shot: Shot, sb: Storyboard, project_dir: Path | None, width: int, hei
                       "layer": int(a.cis.layer or 0)})
         it = items[-1]
         it["base"] = round(a.slot.scale / (it["size"] or 1.0), 4)   # tỉ lệ gốc: kéo đi đâu cỡ vẫn giữ
+        if a.cis.id in r.crowd_ids:   # vai đám đông: số người trong đội hình (chỉnh ở thanh trên)
+            it["crowd"] = True
+            it["crowd_n"] = sum(1 for tr in r.troops if tr.troop and tr.troop[0] == a.cis.id)
+            it["crowd_auto"] = a.cis.crowd_n is None
+            it["crowd_moved"] = bool(a.cis.crowd_pos)
+    for a in r.troops:   # từng người trong đội hình: kéo được (cỡ theo độ sâu, không phóng to riêng)
+        if not a.troop:
+            continue
+        lead, k = a.troop
+        st = a.anim.frame(t)
+        _, hy = a.head_at(t)
+        top = hy - (a.subject.head_y - a.subject.top_y)
+        items.append({"type": "troop", "id": lead, "k": k, "name": f"{names.get(lead.split('@')[0], lead)} #{k + 1}",
+                      "x": fx(a.slot.x + st.dx * a.k * a.flip), "y": fy(a.slot.y),
+                      "w": round(0.42 * a.rig.height * a.k * s, 1), "h": round(max(20.0, a.slot.y - top) * s, 1),
+                      "size": 1.0, "manual": str(k) in (a.cis.crowd_pos or {}), "layer": 0, "row": a.row})
     for (kind, x, y, u, _it, width_px), pi in zip(r.props, getattr(r, "prop_src", [])):
         w = width_px or furniture.item_width(kind) * u
         p = shot.props[pi]

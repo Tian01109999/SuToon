@@ -18,7 +18,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("SửToon Desktop")]
 [assembly: System.Reflection.AssemblyProduct("SửToon")]
 [assembly: System.Reflection.AssemblyDescription("SửToon - dựng phim hoạt hình lịch sử")]
-[assembly: System.Reflection.AssemblyVersion("1.0.18.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.19.0")]
 
 static class Program {
     [STAThread] static void Main(string[] args) {

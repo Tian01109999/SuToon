@@ -53,6 +53,8 @@ class CharacterInShot(BaseModel):
                                       # (0–1), cỡ = hệ số phóng to; tỉ lệ gốc = cỡ cố định không theo phối cảnh
                                       # (thiếu = bản cũ: theo độ sâu y). None = theo slot
     layer: int = 0                    # lớp vẽ (cao = vẽ đè lên trên); cùng lớp: xa trước gần sau, đồ vật sau người
+    crowd_n: int | None = None        # vai đám đông: số người trong đội hình (None = tự động theo cỡ cảnh, 0 = không)
+    crowd_pos: dict[str, list[float]] | None = None   # vai đám đông: người thứ k kéo tay -> [x, y] theo tỉ lệ ảnh nền
 
 
 class Line(BaseModel):
@@ -138,6 +140,11 @@ class Storyboard(BaseModel):
     audio: dict[str, dict[str, str]] = Field(default_factory=dict)
     # ngôn ngữ của project (projects/<p>/project.json), gán khi nạp — None = tiếng Việt. Không gửi cho AI.
     language: str | None = None
+    # mức chuyển động (render/motion.py): 1 (mặc định, mọi dự án) = nội suy mượt + trễ/vung theo tay, nối động tác
+    # giữa shot; 0 = cách cũ (người dùng tắt ở tab Shot). Tay liền uốn ở khuỷu (render/rig.py) luôn bật.
+    motion: int = 1
+    # ẩn toàn bộ phụ đề trên hình cho cả dự án (vẫn đọc tiếng) — công tắc ở tab Shot
+    hide_subs: bool = False
 
     def character(self, cid: str) -> CharacterDef | None:
         return next((c for c in self.characters if c.id == cid), None)

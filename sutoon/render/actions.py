@@ -274,7 +274,7 @@ class Animator:
     """Trạng thái động của 1 nhân vật trong 1 shot."""
 
     def __init__(self, rig: Rig, cis: CharacterInShot, shot_id: str, lines: list[TimedLine], duration: float,
-                 *, lie_mode: str = "flat") -> None:
+                 *, lie_mode: str = "flat", smooth: bool = False, t_offset: float = 0.0) -> None:
         """lie_mode (chỉ cho động tác nằm): "flat" = nằm ngang trên sàn/giường nhìn ngang;
         "upright" = giường nhìn từ cuối giường (slot có clip_bottom): giữ thân thẳng sau mép chăn, chỉ nhắm mắt."""
         self.rig = rig
@@ -298,6 +298,14 @@ class Animator:
         if self.action.lie and lie_mode == "flat" and "root" in rig.bones:
             self.lie_root = lying_root(rig, sample_action(self.action, 0.0))
         self.talk = load_action("talk")
+        # chuyển động mượt (render/motion.py, dự án bật Storyboard.motion): nội suy cong + trễ/vung theo,
+        # t_offset = nối tiếp động tác từ shot trước (> 0) hoặc bắt đầu lệch nhịp (< 0)
+        self.smooth = bool(smooth)
+        self.t_off = float(t_offset) if smooth else 0.0
+        if self.smooth:
+            from . import motion
+            self._samp = motion.Sampler(self.action, lag=False)
+            self._talk_samp = motion.Sampler(self.talk, lag=False)
         self.lines = [tl for tl in lines if tl.line.speaker == cis.id]
         self.seed = seed_of(shot_id, cis.id)
         self.blinks = blink_times(self.seed, duration)
@@ -390,19 +398,39 @@ class Animator:
         return self.base_eyes
 
     # ------------------------------------------------------------ main
-    def frame(self, t: float) -> FrameState:
-        ch = sample_action(self.action, t)
+    def _channels(self, t: float) -> dict[str, dict[str, float]]:
+        """Kênh xương từ động tác (+ nói, + IK tay) tại thời điểm t của shot."""
+        at = t + self.t_off      # thời gian động tác (khác t khi nối tiếp shot trước / bắt đầu lệch nhịp)
+        ch = self._samp.sample(at) if self.smooth else sample_action(self.action, t)
         if self.auto_talk:
             w = self.speaking_weight(t)
             if w > 0:
-                ch = blend(ch, sample_action(self.talk, t), w)
+                ch = blend(ch, self._talk_samp.sample(t) if self.smooth else sample_action(self.talk, t), w)
         if self.ik_pose:
             tt = (t % self.action.duration) if self.action.loop else min(t, self.action.duration)
+            if self.smooth:
+                tt = 0.0 if at <= 0 else ((at % self.action.duration) if self.action.loop
+                                          else min(at, self.action.duration))
             for sol, keys in self.ik_pose:
                 w = eval_keys(keys, tt)
                 for bone, r in sol.items():
                     d = ch.setdefault(bone, {})
                     d["r"] = d.get("r", 0.0) * (1 - w) + r * w
+        return ch
+
+    def frame(self, t: float) -> FrameState:
+        ch = self._channels(t)
+        if self.smooth and not self.action.still:
+            # trễ / vung theo: góc tay, đầu = tổng có trọng số của chính nó trong nửa giây trước (lò xo)
+            from . import motion
+            lag = {b: 0.0 for b in motion.LAG if b in ch and "r" in ch[b]}
+            if lag:
+                for tau, wk in motion.KERNEL_TAPS:
+                    past = ch if tau == 0 else self._channels(t - tau)
+                    for b in lag:
+                        lag[b] += wk.get(b, 0.0) * past.get(b, {}).get("r", ch[b]["r"])
+                for b, v in lag.items():
+                    ch[b]["r"] = v
         if self.lie_root is not None:
             ch["root"] = {k: self.lie_root[k] for k in ("r", "x", "y")}
         if self.mount:

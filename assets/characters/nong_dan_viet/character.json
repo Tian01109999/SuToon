@@ -449,21 +449,16 @@
    "view": "back"
   },
   {
-   "name": "arm_r_up",
+   "name": "arm_r",
    "bone": "arm_r_up",
-   "image": "parts/arm_r_up.png",
+   "image": "parts/arm_r.png",
    "offset": [
     353.333,
     301.0
-   ]
-  },
-  {
-   "name": "arm_r_low",
-   "bone": "arm_r_low",
-   "image": "parts/arm_r_low.png",
-   "offset": [
-    371.0,
-    454.667
+   ],
+   "bend": [
+    "arm_r_up",
+    "arm_r_low"
    ]
   },
   {
@@ -481,21 +476,16 @@
    ]
   },
   {
-   "name": "arm_l_up",
+   "name": "arm_l",
    "bone": "arm_l_up",
-   "image": "parts/arm_l_up.png",
-   "offset": [
-    177.333,
-    301.0
-   ]
-  },
-  {
-   "name": "arm_l_low",
-   "bone": "arm_l_low",
-   "image": "parts/arm_l_low.png",
+   "image": "parts/arm_l.png",
    "offset": [
     170.0,
-    454.667
+    301.0
+   ],
+   "bend": [
+    "arm_l_up",
+    "arm_l_low"
    ]
   },
   {
@@ -868,5 +858,6 @@
     "hand_l": "open"
    }
   }
- }
+ },
+ "arm_version": 2
 }

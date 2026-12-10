@@ -107,6 +107,8 @@ def finish_storyboard(name: str, sb: Storyboard, old: Storyboard | None) -> Stor
     from .audio.cast import auto_cast
     from . import nametags
     from . import series
+    from .render import motion
+    sb.motion = motion.LEVEL       # kịch bản mới chia shot: dùng chuyển động mượt
     auto_cast(sb, settings.tts(), {**_keep_from(old)[1], **series.keep_for(name)[1]})
     nametags.refresh(sb)
     if old is not None and old.audio and not sb.audio:   # tách lại kịch bản: giữ nhạc / tiếng nền đã chọn
@@ -206,7 +208,7 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
         if shot_d.get(k) == 1.0:
             shot_d.pop(k)
     for c in shot_d.get("characters") or []:   # trường mới để trống -> giữ nguyên hash các shot đã dựng
-        for k in ("mount", "pos"):
+        for k in ("mount", "pos", "crowd_n", "crowd_pos"):
             if c.get(k) is None:
                 c.pop(k, None)
     for c in shot_d.get("characters") or []:
@@ -235,6 +237,12 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
             ln.pop("hide_sub", None)
     payload = {"v": RENDER_VERSION, "shot": shot_d, "chars": chars, "loc": loc, "assets": assets,
                "title": sb.title, "next": nxt, "p": _render_params()}
+    from .render import motion
+    mi = motion.hash_info(sb, sh)
+    if mi is not None:     # dự án cũ (motion = 0): không thêm gì -> hash các shot đã dựng không đổi
+        payload["motion"] = mi
+    if sb.hide_subs and (sh.subtitle or any(ln.text.strip() and not ln.hide_sub for ln in sh.lines)):
+        payload["nosub"] = True   # chỉ shot có phụ đề mới cần dựng lại khi ẩn toàn bộ phụ đề
     return hashlib.sha1(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
 
@@ -315,10 +323,33 @@ def summary(name: str) -> dict:
     return {"name": name, "title": sb.title if sb else name, "script": script, "shots": shots,
             "characters": [c.model_dump(mode="json") for c in (sb.characters if sb else []) if "@" not in c.id],
             "audio": (sb.audio if sb else {}) or {},
+            "motion": int(sb.motion) if sb else 0,
+            "hide_subs": bool(sb.hide_subs) if sb else False,
             "series": _series_info(name),
             "locations": [{"id": l.id, "name": l.name} for l in (sb.locations if sb else [])],
             "final": f"/files/{name}/final.mp4?v={int(final.stat().st_mtime)}" if final.exists() else None,
             "job": _read(d / "job.json")}
+
+
+def set_motion(name: str, level: int) -> Storyboard:
+    """Bật / tắt chuyển động mượt cho cả dự án (render/motion.py). Đổi -> mọi shot có nhân vật cần dựng lại."""
+    from .render import motion
+    sb = load_sb(name)
+    if sb is None:
+        raise ValueError("Dự án chưa có storyboard")
+    sb.motion = motion.LEVEL if int(level or 0) else 0
+    save_sb(name, sb)
+    return sb
+
+
+def set_hide_subs(name: str, hide: bool) -> Storyboard:
+    """Ẩn / hiện toàn bộ phụ đề trên hình cho cả dự án. Đổi -> các shot có phụ đề cần dựng lại."""
+    sb = load_sb(name)
+    if sb is None:
+        raise ValueError("Dự án chưa có storyboard")
+    sb.hide_subs = bool(hide)
+    save_sb(name, sb)
+    return sb
 
 
 # ------------------------------------------------------------------ thay tài nguyên
@@ -689,6 +720,24 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
                 ci.layer = max(-9, min(9, int(ch["layer"])))
             except (TypeError, ValueError):
                 pass
+        if "crowd_n" in ch:        # vai đám đông: số người (None = tự động)
+            try:
+                ci.crowd_n = None if ch["crowd_n"] is None else max(0, min(60, int(ch["crowd_n"])))
+            except (TypeError, ValueError):
+                pass
+        if "crowd_pos" in ch:      # vai đám đông: {k: [x, y] | None} gộp vào; None = bỏ hết vị trí kéo tay
+            cp = ch["crowd_pos"]
+            if cp is None:
+                ci.crowd_pos = None
+            elif isinstance(cp, dict):
+                cur = dict(ci.crowd_pos or {})
+                for k, v in cp.items():
+                    p = _clean_pos(v)
+                    if p is None:
+                        cur.pop(str(k), None)
+                    else:
+                        cur[str(int(k))] = p[:2]
+                ci.crowd_pos = cur or None
         if "mount" in ch:          # thú cưỡi: "" = đi bộ
             from .render import mounts
             ci.mount = mounts.resolve(ch["mount"])

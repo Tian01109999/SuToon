@@ -4,6 +4,7 @@ Việc dựng chạy ở tiến trình riêng (tools/render_job.py) — mỗi d�
 """
 from __future__ import annotations
 
+import logging
 import subprocess
 import sys
 import time
@@ -515,18 +516,35 @@ def shot_ai(name: str, sid: str, body: dict = Body(...)):
 @app.post("/api/projects/{name}/shots/{sid}/ai-all")
 def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
     """Tạo lại cả shot bằng Claude: {items: [{kind, target, desc}], feedback?, era?} — bối cảnh / ảnh chèn, từng nhân
-    vật, từng đạo cụ. Mỗi mục xong được gắn ngay vào riêng shot này; hết lượt dựng lại shot một lần."""
+    vật, từng đạo cụ cầm tay, từng đồ vật trong cảnh (kind "sprop", target = số thứ tự). Mỗi mục xong được gắn ngay
+    vào riêng shot này. Hết lượt (relayout, mặc định bật): bỏ mọi vị trí / lớp / khung máy quay đặt tay để hệ thống tự
+    xếp lại người và đồ vật cho hợp bối cảnh mới, rồi dựng lại shot một lần."""
     from . import ai_assets
     sb = P.load_sb(name)
     sh = next((s for s in sb.shots if s.id == sid), None) if sb else None
     if sh is None:
         raise HTTPException(404, f"Không có shot {sid}")
     hist = _ai_hist(name)
-    order = {"location": 0, "insert": 0, "character": 1, "prop": 2}
+    order = {"location": 0, "insert": 0, "character": 1, "prop": 2, "sprop": 3}
     items = []
     for it in body.get("items") or []:
         kind, target = str(it.get("kind", "")), str(it.get("target") or "")
-        if kind not in ai_assets.KINDS or not str(it.get("desc") or "").strip():
+        if not str(it.get("desc") or "").strip():
+            continue
+        if kind == "sprop":   # đồ vật đặt trong bối cảnh: target = số thứ tự trong shot
+            try:
+                pi = int(target)
+            except ValueError:
+                continue
+            if not 0 <= pi < len(sh.props):
+                continue
+            key = _ai_key(sid, "sprop", str(pi))
+            cur = sh.props[pi].kind
+            items.append({"kind": "prop", "scene": str(pi), "target": "", "name": f"đồ vật {pi + 1} trong cảnh",
+                          "desc": str(it["desc"])[:2000], "key": key, "o": order["sprop"], "ui_kind": "sprop", "ui_target": str(pi),
+                          "avoid": list(dict.fromkeys(hist.get(key, []) + ([cur] if cur else []))), "tod": ""})
+            continue
+        if kind not in ai_assets.KINDS:
             continue
         ci = next((c for c in sh.characters if c.id == target), None) or \
             next((c for c in sh.characters if target and c.id.split("@")[0] == target.split("@")[0]), None)
@@ -549,8 +567,8 @@ def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
         ld = sb.location(sh.location) if kind == "location" else None
         items.append({"kind": kind, "target": target, "name": nm, "desc": str(it["desc"])[:2000], "key": key,
                       "avoid": list(dict.fromkeys(hist.get(key, []) + ([cur] if cur else []))),
-                      "tod": ld.time_of_day if ld else ""})
-    items.sort(key=lambda i: order.get(i["kind"], 9))
+                      "tod": ld.time_of_day if ld else "", "o": order.get(kind, 9)})
+    items.sort(key=lambda i: i["o"])
 
     def apply_one(it: dict, res: dict) -> str:
         h = _ai_hist(name)
@@ -560,10 +578,32 @@ def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
         if it["kind"] == "location":   # biến thể đúng thời điểm của cảnh (đêm, hoàng hôn…)
             variants = [l for l in lib.catalog()["locations"] if l["base"] == aid]
             aid = next((l["id"] for l in variants if l["time_of_day"] == (it.get("tod") or "day")), aid)
-        P.replace(name, sid, it["kind"], aid, it["target"] or None, "shot")
+        if it.get("scene") is not None:
+            P.replace(name, sid, "sprop", aid, it["scene"], "shot")
+        else:
+            P.replace(name, sid, it["kind"], aid, it["target"] or None, "shot")
         return "đã gắn vào shot"
 
+    def relayout() -> None:
+        """Tài nguyên mới -> bỏ vị trí đặt tay của tài nguyên cũ, để hệ thống tự xếp lại cho hợp (slot của bối
+        cảnh mới, phối cảnh, khoảng trống quanh nhân vật, đồ vật cạnh người)."""
+        sb2 = P.load_sb(name)
+        s2 = next((s for s in sb2.shots if s.id == sid), None) if sb2 else None
+        if s2 is None:
+            return
+        P.edit_shot(name, sid, {
+            "characters": {c.id: {"pos": None, "crowd_pos": None, "layer": 0, "prop_size": 1.0, "prop_rot": 0.0}
+                           for c in s2.characters},
+            "prop_pos": {str(i): None for i in range(len(s2.props))},
+            "prop_layer": {str(i): 0 for i in range(len(s2.props))},
+            "frame": None})
+
     def on_done() -> str:
+        if body.get("relayout", True):
+            try:
+                relayout()
+            except Exception:  # noqa: BLE001
+                logging.getLogger(__name__).exception("Xếp lại shot sau khi tạo lại lỗi")
         if not body.get("rerender", True):
             return "Shot chờ dựng lại cùng các shot đã sửa."
         try:
@@ -845,6 +885,26 @@ def project_audio(name: str, body: dict = Body(...)):
     return _summary(name)
 
 
+@app.post("/api/projects/{name}/motion")
+def project_motion(name: str, body: dict = Body(...)):
+    """Chuyển động mượt cho cả dự án: {"level": 1 | 0}. Không tự dựng lại — người dùng bấm Dựng."""
+    try:
+        P.set_motion(name, int(body.get("level") or 0))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _summary(name)
+
+
+@app.post("/api/projects/{name}/subs")
+def project_subs(name: str, body: dict = Body(...)):
+    """Ẩn toàn bộ phụ đề trên hình: {"hide": true | false}. Không tự dựng lại — người dùng bấm Dựng."""
+    try:
+        P.set_hide_subs(name, bool(body.get("hide")))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _summary(name)
+
+
 @app.post("/api/projects/{name}/render")
 def render(name: str, body: dict = Body(default={})):
     _start(name, body.get("shots") or None, force=bool(body.get("force")), export=bool(body.get("export")))
@@ -944,6 +1004,17 @@ def main() -> None:
         build.build_characters()
         build.build_locations()
         build.build_inserts()
+    import threading
+
+    def _arms() -> None:   # puppet cũ (tay 2 khúc) -> tay liền uốn ở khuỷu; dọn ảnh tay cũ
+        try:
+            from .render import puppetgen
+            n = puppetgen.upgrade_all(ASSETS / "characters")
+            if n:
+                print(f"Đã nâng cấp tay liền cho {n} nhân vật", flush=True)
+        except Exception:  # noqa: BLE001
+            logging.getLogger("sutoon").warning("Nâng cấp tay nhân vật lỗi", exc_info=True)
+    threading.Thread(target=_arms, daemon=True).start()
     print(f"SuToon backend: http://127.0.0.1:{a.port}/", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")
 

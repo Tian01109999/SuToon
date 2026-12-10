@@ -35,7 +35,7 @@ const SWATCH = ["#ffffff", "#000000", "#ffd400", "#ff7a00", "#ff3b30", "#c8102e"
 const msg = s => { $("#thMsg").textContent = s || ""; };
 const busy = d => { T.busy = Math.max(0, T.busy + d); $("#thBusy").hidden = !T.busy; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const fonts = () => T.info?.fonts?.fonts || [];
+const fonts = () => abc(T.info?.fonts?.fonts || []);
 const fontOf = id => fonts().find(f => f.id === id) || fonts()[0];
 const fam = id => "thf_" + id;
 function hexA(h, a) {
@@ -600,7 +600,7 @@ function renderProps() {
   if (it.type === "char") {
     h += `<div class="grp"><h5>Nhân vật</h5><button data-swap style="width:100%;margin-bottom:6px" title="Thay bằng nhân vật khác trong kho, giữ động tác, vị trí, cỡ">⇄ Đổi nhân vật…</button>`
       + f.sel("action", "Động tác", opts(L.actions || [], it.action))
-      + f.sel("expression", "Biểu cảm", opts(L.expressions || [], it.expression, EXPR_VI))
+      + f.sel("expression", "Biểu cảm", opts(abc(L.expressions || [], v => EXPR_VI[v] || v), it.expression, EXPR_VI))
       + f.sel("mount", "Cưỡi", opts([{id: "", label: "(đi bộ)"}, ...(L.mounts || [])], it.mount || ""))
       + f.sel("prop", "Cầm", opts([{id: "", label: "(tay không)"}, ...(L.props || [])], it.prop || "")) + `</div>`;
   }

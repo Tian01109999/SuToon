@@ -2634,7 +2634,8 @@ def build_overlays(shot: Shot, sb: Storyboard, tls: list[TimedLine], duration: f
         except Exception as e:  # noqa: BLE001 — overlay lỗi không làm sập cả shot
             log.warning("Shot %s: không dựng được overlay %s (%s) — bỏ qua", shot.id, ov.kind, e)
     out = full + layers
-    out += subtitle_layers(shot, tls, duration, W, H)
+    if not getattr(sb, "hide_subs", False):     # ẩn toàn bộ phụ đề cho cả dự án
+        out += subtitle_layers(shot, tls, duration, W, H)
     if watermark:
         img = render_watermark(watermark, H)
         # CCTV chiếm các góc (REC, hộp đếm, timestamp, nhãn ô) -> watermark lên giữa-trên

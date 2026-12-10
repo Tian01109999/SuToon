@@ -69,6 +69,12 @@ Lệnh này tạo `dist\SuToon-Update-<phiên bản>.zip` kèm `.sha256` và đ�
 
 **Cảnh quân đội, đám đông:** vai đám đông (tên bắt đầu bằng *Quân*, *Lính*, *Binh*, *Dân*, *Bá quan*…, ví dụ "Quân Nam Hán") chỉ cần đặt một lần trong shot. Tool tự nhân lên thành đội hình nhiều hàng người đồng phục, không mặt, cùng động tác, đứng sau nhân vật chính, nhỏ và tối dần về phía xa. Cảnh toàn có 3 hàng, cảnh trung 2 hàng, cảnh cận 1 hàng.
 
+Chỉnh đám đông trong khung **Đặt vị trí** của shot:
+- Bấm chọn vai đám đông. Thanh trên cùng có ô **Đám đông**: bấm − / + hoặc gõ số người (0–60). Bấm **Tự động** để máy tự chọn số người theo cỡ cảnh như cũ.
+- Mỗi người trong đội hình có một khung viền xanh nhỏ, đánh số. Kéo khung để đổi chỗ người đó. Người càng xa (kéo lên cao) càng nhỏ.
+- **↺ Về chỗ cũ** trả một người về chỗ máy tự xếp; **↺ Xếp lại đám đông** trả cả đám đông về chỗ cũ.
+- Người trong đám đông luôn đứng sau các nhân vật chính.
+
 Khi bạn chia shot lại, các nhân vật đã đổi tài nguyên ở mức *mọi shot* và các giọng đã chọn vẫn được giữ, theo tên nhân vật. Tool chỉ dựng lại những shot có thay đổi.
 
 ### Phim nhiều tập
@@ -157,6 +163,29 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
   - **Vừa khít lời đọc:** đọc xong câu cuối là sang shot sau. Shot không có lời vẫn dài 2.5 giây.
   - **Tự đặt:** đúng số giây bạn nhập; ngắn hơn lời đọc thì app cảnh báo vì tiếng sẽ bị cắt.
   - Cạnh ô có ghi độ dài của bản đã dựng và giây kết thúc lời đọc.
+
+**Ẩn phụ đề.** Công tắc **Ẩn phụ đề** trên thanh công cụ của tab Shot ẩn toàn bộ phụ đề trên video của dự án; lời thoại vẫn được đọc. Đổi công tắc thì các shot có phụ đề cần dựng lại. Muốn ẩn phụ đề từng câu, dùng ô ẩn phụ đề ở câu đó.
+
+**Danh sách xếp theo bảng chữ cái.** Mọi danh sách chọn (nhân vật, bối cảnh, đạo cụ, giọng đọc, âm thanh, biểu cảm, phông chữ, dự án…) xếp theo bảng chữ cái tiếng Việt. Danh sách có thứ tự riêng như hướng nhìn, cỡ cảnh, chuyển động máy và danh sách shot giữ nguyên thứ tự.
+
+**Chuyển động mượt.** Công tắc **Chuyển động mượt** nằm trên thanh công cụ của tab Shot. Khi bật:
+
+- Động tác uốn mượt qua các tư thế trung gian, không khựng lại ở từng tư thế.
+- Bắp tay, cẳng tay và đầu chuyển động có độ trễ: khâu xa thân theo sau một nhịp và vung quá rất nhẹ rồi dừng.
+- Trong shot có nhiều người, các nhân vật bắt đầu cử động lệch nhau 0,1–0,4 giây. Người đầu tiên, người đang đi hoặc chạy, và người cưỡi ngựa thì không bị lệch.
+- Nếu shot liền trước có cùng nhân vật làm cùng động tác, động tác chạy tiếp từ chỗ đang dở thay vì bắt đầu lại.
+
+Công tắc bật sẵn cho mọi dự án, kể cả dự án cũ. Vì vậy, sau khi cập nhật lên bản 1.0.19, các shot có nhân vật của dự án cũ chuyển thành "cần dựng lại"; bấm **Dựng** khi sẵn sàng. Bấm công tắc để bật hoặc tắt ngay, không có hộp hỏi lại. Mỗi lần đổi, các shot có nhân vật lại cần dựng lại.
+
+**Tay liền, uốn ở vai và khuỷu.** Mỗi cánh tay của nhân vật, gồm cả tay áo và phần vai phồng, là một ảnh liền từ vai tới cổ tay. Khi dựng, ảnh được chia thành lưới và uốn cong mềm ở vai và ở khuỷu theo xương, nên tay áo cong tự nhiên, không còn đường nối ở vai hay giữa bắp tay và cẳng tay. Phần này luôn bật, không phụ thuộc công tắc Chuyển động mượt.
+
+**Quần áo theo dáng người.** Thân áo uốn mềm ở eo khi nhân vật cúi hoặc ngả người. Vạt áo dài và váy kéo giãn theo hai chân khi đi, ngồi, quỳ, thay vì đứng cứng như một tấm ván.
+
+- Nhân vật mới tạo (kể cả nhân vật Claude vẽ) có sẵn tay liền.
+- Nhân vật cũ được nâng cấp tự động khi mở app, hoặc lần đầu được dựng: tay được vẽ lại từ bộ tham số gốc của nhân vật, các bộ phận khác giữ nguyên. Ảnh xem trước trong kho cũng được vẽ lại. Nếu tay mới lệch hình so với tay cũ (trùng dưới 85%), app giữ tay cũ cho nhân vật đó.
+- Vì ảnh nhân vật thay đổi, các shot có nhân vật sẽ cần dựng lại.
+
+**Động tác khóc (che mặt):** mỗi bàn tay úp lên đúng mắt bên mình, khuỷu tay dạt ra hai bên. Hai tay không còn bắt chéo che kín cả mặt; vẫn thấy miệng mếu và nước mắt.
 
 **Tài nguyên trong shot.** Bảng bên phải luôn có đủ 4 mục: **Bối cảnh · Nhân vật · Đạo cụ · Ảnh chèn**. Mục nào trống vẫn hiện, kèm nút thêm. Nhân vật: thêm người đã có trong phim, chọn từ kho, hoặc **✨ Claude vẽ nhân vật mới**; máy tự đặt vào chỗ trống và quay mặt vào giữa cảnh, nút ✕ Bỏ để bớt người (người đang nói thoại thì không bỏ được). Đạo cụ: chọn người cầm rồi chọn đạo cụ trong kho, hoặc **✨ Claude vẽ đạo cụ** để tự gắn vào tay. Ảnh chèn: thay cả shot bằng cận cảnh một vật (chọn từ kho hoặc Claude vẽ); shot ảnh chèn có nút đổi về bối cảnh. Mỗi lần thêm hay bỏ, shot được dựng lại; nếu dự án đang dựng dở thì shot được dựng ngay sau khi việc đó xong.
 

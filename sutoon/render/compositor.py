@@ -25,6 +25,7 @@ import skia
 from ..config import get
 from ..paths import CHARACTERS
 from ..schema import CharacterInShot, Shot, Storyboard
+from . import motion
 from .actions import Animator, load_action, seed_of
 from .backend import FrameTarget, get_backend
 from .camera import MOVE_STRENGTHS, Rect, Subject, base_rect, camera_at, clamp_rect, frame_violation
@@ -65,6 +66,7 @@ class Actor:
     depth: float = 0.0         # cộng vào slot.y khi xếp thứ tự vẽ (người nằm đè vẽ sau người nằm dưới)
     faceless: bool = False     # vai đám đông (quân lính...): hình nhân không mặt, màu đồng bộ (render/troops.py)
     row: int = 0               # hàng trong đội hình (0 = hàng đầu)
+    troop: tuple | None = None # (id vai đám đông, số thứ tự người) — khung đặt vị trí
 
     def base_matrix(self, dx_units: float) -> skia.Matrix:
         rx, ry = self.rig.root_pivot
@@ -221,8 +223,20 @@ class ShotRenderer:
         r0, r1 = self.camera(0.0), self.camera(self.duration)
         lo, hi = min(r0.x, r1.x), max(r0.x + r0.w, r1.x + r1.w)
         clear = [a.slot.x for a in self.scene_actors]
+        counts = [getattr(a.cis, "crowd_n", None) for a in leads]
+        figs = troops.layout(self.shot.id, self.shot.framing, groups, (lo, hi), clear, counts)
+        bw, bh = self.loc.size
+        moved = False
+        for f in figs:   # người kéo tay: điểm chân mới, cỡ theo độ sâu mới (giữ tỉ lệ hàng)
+            p = (getattr(leads[f.group].cis, "crowd_pos", None) or {}).get(str(f.idx))
+            if p and len(p) >= 2:
+                nx, ny = min(1.0, max(0.0, p[0])) * bw, min(1.0, max(0.0, p[1])) * bh
+                f.scale *= self._scale_at(ny) / max(1e-6, self._scale_at(f.y))
+                f.x, f.y, moved = nx, ny, True
+        if moved:
+            figs.sort(key=lambda f: f.y)
         out: list[Actor] = []
-        for i, f in enumerate(troops.layout(self.shot.id, self.shot.framing, groups, (lo, hi), clear)):
+        for i, f in enumerate(figs):
             lead = leads[f.group]
             cis = lead.cis.model_copy(update={"id": f"{lead.cis.id}#t{i}"})
             slot = Slot(f.x, f.y, f.scale)
@@ -234,6 +248,7 @@ class ShotRenderer:
             subj = Subject(cis.id, slot.x, slot.y, slot.x + (hx - rx) * k * lead.flip, slot.y + (hy - ry) * k,
                            slot.y + (rig.head_top() - ry) * k, rig.height * k, int(lead.flip))
             out.append(Actor(cis, rig, anim, slot, k, lead.flip, subj, faceless=True, row=f.row))
+            out[-1].troop = (lead.cis.id, f.idx)
         if out:
             log.info("Shot %s: đội hình %d hình nhân (%s)", self.shot.id, len(out), ", ".join(a.cis.id for a in leads))
         return out
@@ -470,7 +485,9 @@ class ShotRenderer:
             chest = chin + 0.09 * rig.height
             slot = Slot(slot.x, slot.clip_bottom + (ry - chest) * k, slot.scale, slot.clip_bottom, slot.pose)
         rig.upload(self.be)
-        anim = Animator(rig, cis, self.shot.id, self.tls, self.duration, lie_mode=lie_mode)
+        smooth = motion.enabled(self.sb)
+        anim = Animator(rig, cis, self.shot.id, self.tls, self.duration, lie_mode=lie_mode, smooth=smooth,
+                        t_offset=motion.time_offset(self.sb, self.shot, cis.id) if smooth else 0.0)
         if anim.lie_root is not None:
             lr = anim.lie_root
             if fit_len:   # giường/sofa: người nằm không dài quá chỗ nằm
@@ -902,7 +919,6 @@ class ShotRenderer:
         rig = a.rig
         if a.faceless and a.cis.view != "back":
             _, part_m = rig.solve(st.pose)
-            inv = 1.0 / rig.image_scale
             for part in rig.parts:
                 if getattr(part, "view", None) not in (None, "front"):
                     continue
@@ -910,16 +926,8 @@ class ShotRenderer:
                     continue
                 img = (part.images.get(st.slots.get(part.slot, part.default)) or part.images.get(part.default)) \
                     if part.slot else part.images.get("default")
-                m = part_m.get(part.bone)
-                if img is None or m is None:
-                    continue
-                c.save()
-                mm = skia.Matrix.Concat(base, m)
-                mm.preTranslate(*part.offset)
-                mm.preScale(inv, inv)
-                c.concat(mm)
-                c.drawImage(img, 0, 0, SAMPLING, paint)
-                c.restore()
+                if img is not None:
+                    rig.draw_part(c, base, part, img, part_m, paint)
             return
         if a.cis.view != "back":
             rig.draw(c, base, st.pose, st.slots, paint)
@@ -930,7 +938,6 @@ class ShotRenderer:
         has_back = any("back" in p.images for p in rig.parts)
         bpaint = paint if has_back else self._back_paint_for(paint)
         _, part_m = rig.solve(st.pose)
-        inv = 1.0 / rig.image_scale
         for part in rig.parts:
             if getattr(part, "view", None) not in (None, "front"):
                 continue
@@ -944,22 +951,13 @@ class ShotRenderer:
                     img = part.images.get("default")
             if img is None:
                 continue
-            m = part_m.get(part.bone)
-            if m is None:
-                continue
             p = bpaint
             if not has_back and a.hair and (part.name or "").lower() == "head":
                 # gáy: tô khối đầu bằng màu tóc (rồi làm tối như phần còn lại)
                 p = skia.Paint(bpaint)
                 p.setColorFilter(skia.ColorFilters.Compose(
                     bpaint.getColorFilter(), skia.ColorFilters.Blend(color(a.hair), skia.BlendMode.kSrcIn)))
-            c.save()
-            mm = skia.Matrix.Concat(base, m)
-            mm.preTranslate(*part.offset)
-            mm.preScale(inv, inv)
-            c.concat(mm)
-            c.drawImage(img, 0, 0, SAMPLING, p)
-            c.restore()
+            rig.draw_part(c, base, part, img, part_m, p)
 
     def _actor_paint(self, a: Actor) -> skia.Paint:
         """Paint vẽ nhân vật: chết -> đen trắng (vẫn giữ chỉnh màu theo thời điểm)."""

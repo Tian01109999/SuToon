@@ -150,7 +150,7 @@ function showTab(t) {
 
 // ------------------------------------------------------------------ dự án
 async function loadProjects(select) {
-  const ps = await api("/api/projects");
+  const ps = abc(await api("/api/projects"));
   S.projects = ps;
   const sel = $("#projSel");
   sel.innerHTML = projOptions(ps);
@@ -202,6 +202,10 @@ function apply(d) {
   renderCounts(d);
 }
 function renderCounts(d) {
+  $("#motionSw").hidden = !d.shots.length;
+  $("#motionOn").checked = !!d.motion;
+  $("#subsSw").hidden = !d.shots.length;
+  $("#subsOff").checked = !!d.hide_subs;
   const ok = d.shots.filter(s => s.state === "ok").length;
   const todo = d.shots.length - ok;
   $("#btnRender").textContent = todo ? `Dựng ${todo} shot mới / đã sửa` : "Dựng các shot chưa dựng";
@@ -317,6 +321,16 @@ $("#btnRenderAll").onclick = async () => {
     render({force: true});
 };
 $("#btnExport").onclick = () => render({export: true});
+$("#motionOn").onchange = async (e) => {
+  const on = e.target.checked;
+  try { apply(await api(P("/motion"), {level: on ? 1 : 0})); }
+  catch (err) { e.target.checked = !on; uiError(err.message); }
+};
+$("#subsOff").onchange = async (e) => {
+  const hide = e.target.checked;
+  try { apply(await api(P("/subs"), {hide})); }
+  catch (err) { e.target.checked = !hide; uiError(err.message); }
+};
 $("#vRender").onclick = () => render({});
 $("#btnPlay").onclick = () => host("open-video");
 $("#btnSave").onclick = () => host("save-video");
@@ -388,6 +402,21 @@ function sizeSel(attr, cur) {
   const list = SIZE_OPTS.includes(+cur.toFixed(2)) ? SIZE_OPTS : [...SIZE_OPTS, +cur.toFixed(2)].sort((a, b) => a - b);
   return `<label>Cỡ<select ${attr}>${list.map(v => `<option value="${v}" ${Math.abs(v - cur) < 0.005 ? "selected" : ""}>${Math.round(v * 100)}%${v === 1 ? " (chuẩn)" : ""}</option>`).join("")}</select></label>`;
 }
+// ---- sắp xếp theo bảng chữ cái tiếng Việt (a ă â b c d đ e ê …, số theo giá trị: "Tập 2" trước "Tập 10")
+const VI = new Intl.Collator("vi", {sensitivity: "base", numeric: true});
+const labelOf = x => typeof x === "string" ? x : (x?.label ?? x?.name ?? x?.id ?? "");
+function abc(list, key = labelOf) { return [...(list || [])].sort((a, b) => VI.compare(String(key(a)), String(key(b)))); }
+// kho tài nguyên / âm thanh: mọi mảng mục có nhãn -> theo bảng chữ cái
+function sortLists(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  for (const [k, v] of Object.entries(obj)) {
+    if (Array.isArray(v) && v.length && typeof v[0] === "object" && v[0] && ("label" in v[0] || "name" in v[0]))
+      obj[k] = abc(v);
+  }
+  return obj;
+}
+const sortLib = lib => sortLists(lib);
+
 function opts(list, cur, label) {
   return list.map(v => {
     const id = typeof v === "string" ? v : v.id;
@@ -441,10 +470,10 @@ function renderDetail() {
         <div class="n">${esc(c.name)} <span class="sub">· ${esc(c.label)}</span></div>
         <div class="ctl">
           <label>Động tác<select data-f="action">${opts(L.actions, c.action)}</select></label>
-          <label>Biểu cảm<select data-f="expression">${opts(L.expressions, c.expression, EXPR_VI)}</select></label>
+          <label>Biểu cảm<select data-f="expression">${opts(abc(L.expressions, v => EXPR_VI[v] || v), c.expression, EXPR_VI)}</select></label>
           <label>Hướng<select data-f="facing">${opts(["left", "right"], c.facing, {left: "← trái", right: "phải →"})}</select></label>
           <label>Vị trí<button class="pos-btn" data-posed="${esc(c.id)}" title="Mở khung như video, kéo nhân vật đến chỗ muốn đặt">📍 ${c.pos ? "đặt bằng chuột" : esc(SLOT_VI[c.slot] || c.slot)}</button></label>
-          <label title="Ngồi trên lưng thú. Động tác “đi” / “chạy” thì con thú bước đi, người giữ động tác thân trên">Cưỡi<select data-f="mount">${opts([{id: "", label: "(đi bộ)"}, ...(L.mounts || [])], c.mount || "")}</select></label>
+          <label title="Ngồi trên lưng thú. Động tác “đi” / “chạy” thì con thú bước đi, người giữ động tác thân trên">Cưỡi<select data-f="mount">${opts([{id: "", label: "(đi bộ)"}, ...abc(L.mounts)], c.mount || "")}</select></label>
         </div>
         <div class="sub">🎙 Giọng: ${esc(voiceName(base(c.id)?.voice))} — đổi ở tab Lồng tiếng</div></div>
       <div class="btns"><button data-pick="character" data-target="${esc(c.id)}">Đổi</button>
@@ -454,7 +483,7 @@ function renderDetail() {
   const others = S.data.characters.filter(c => !inShot.has(c.id));
   const charSec = sec(2, "Nhân vật", isIns ? none("Ảnh chèn không có nhân vật — đổi shot về bối cảnh để thêm.")
       : charRows || none("Shot chưa có nhân vật."),
-    isIns ? "" : `${others.length ? `<select id="dAddChar">${others.map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.role ? " — " + esc(c.role) : ""}</option>`).join("")}</select>
+    isIns ? "" : `${others.length ? `<select id="dAddChar">${abc(others).map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.role ? " — " + esc(c.role) : ""}</option>`).join("")}</select>
         <button id="dAddCharGo" title="Thêm nhân vật đã có trong phim; máy tự đặt vào chỗ trống">+ Thêm</button>` : ""}
       <button data-pick="character" title="Chọn một nhân vật trong kho để thêm vào shot">+ Từ kho…</button>
       <button class="ai-btn" data-ai="addchar|" title="Mô tả nhân vật cần thêm, Claude vẽ rồi tự đặt vào shot">✨ Claude vẽ nhân vật mới</button>`);
@@ -470,7 +499,7 @@ function renderDetail() {
         <button class="ai-btn" data-ai="prop|${esc(c.id)}" title="Claude vẽ lại đạo cụ này cho riêng shot này — đạo cụ khác giữ nguyên">✨ Tạo lại</button>
         <button class="ghost" data-unprop="${esc(c.id)}" title="Bỏ đạo cụ (tay không)">✕ Bỏ</button></div></div>`).join("");
   const heldAdd = isIns || !s.characters.length ? "" : `<div class="rsec-add">
-      <select id="dPropWho" title="Ai cầm">${s.characters.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
+      <select id="dPropWho" title="Ai cầm">${abc(s.characters).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
       <select id="dPropWhat">${opts(L.props, "")}</select>
       <button id="dPropGo">+ Thêm</button>
       <button class="ai-btn" id="dPropAi" title="Claude vẽ đạo cụ mới cho người đang chọn, tự gắn vào tay">✨ Claude vẽ đạo cụ</button></div>`;
@@ -528,12 +557,12 @@ function renderDetail() {
       </div>
       <div class="row">Khung hình <select id="dFraming">${opts(["wide", "medium", "close", "extreme_close"], s.framing, FRAMING_VI)}</select>
         Máy quay <select id="dCamera">${opts(Object.keys(CAMERA_VI), s.camera, CAMERA_VI)}</select>
-        ${s.characters.length ? `<span title="Góc máy lấy nhân vật này làm trung tâm khung hình">Tâm khung <select id="dFocus">${opts([{id: "", label: "(tự động)"}, ...s.characters.map(c => ({id: c.id, label: c.name}))], s.center || "")}</select></span>` : ""}</div>
+        ${s.characters.length ? `<span title="Góc máy lấy nhân vật này làm trung tâm khung hình">Tâm khung <select id="dFocus">${opts([{id: "", label: "(tự động)"}, ...abc(s.characters).map(c => ({id: c.id, label: c.name}))], s.center || "")}</select></span>` : ""}</div>
       <div class="row">
         <button id="dApply" class="primary" ${busy ? "disabled" : ""} title="Dựng lại ngay riêng shot này">🎬 Dựng lại shot này</button>
         <span id="dSaved" class="muted small"></span>
         <button id="dAi" title="Chưa ưng bối cảnh, đạo cụ hay nhân vật? Claude tạo phương án mới cho riêng shot này">✨ Tạo lại bằng Claude…</button>
-        <button id="dAiAll" title="Claude tạo lại toàn bộ bối cảnh, nhân vật, đạo cụ của shot này, tự gắn vào cảnh">✨ Tạo lại cả shot</button>
+        <button id="dAiAll" title="Claude tạo lại toàn bộ bối cảnh, nhân vật, đạo cụ, đồ vật của shot này, tự gắn vào cảnh rồi để hệ thống tự xếp lại vị trí cho hợp">✨ Tạo lại cả shot</button>
       </div>
       <p class="muted small autosave-note">Mọi chỉnh sửa trong shot tự lưu ngay. Sửa xong một loạt shot, bấm
         “Dựng … shot mới / đã sửa” ở thanh trên để dựng lại tất cả một thể.</p>
@@ -653,7 +682,7 @@ function linesWire(s, box) {
   const list = $("#dLineList", box);
   box._lines = (s.lines || []).map(l => ({...l}));
   box._linesOrig = JSON.stringify(box._lines);
-  const who = [{id: "narrator", name: "Người kể"}, ...s.characters.map(c => ({id: c.id, name: c.name}))];
+  const who = [{id: "narrator", name: "Người kể"}, ...abc(s.characters).map(c => ({id: c.id, name: c.name}))];
   const nameOf = id => who.find(w => w.id === id)?.name || S.data.characters.find(c => c.id === id.split("@")[0])?.name || id;
   const draw = () => {
     list.innerHTML = box._lines.map((l, i) => {
@@ -730,7 +759,7 @@ function cardsWire(s, box) {
   if (!list) return;
   box._cards = (s.cards || []).map(c => ({...c, _orig: JSON.stringify([c.title, c.subtitle, c.character_id, c.heading ?? null, c.style || ""])}));
   box._cardsReset = false;
-  const charOpts = cur => s.characters.map(c => `<option value="${esc(c.id)}" ${c.id === cur ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  const charOpts = cur => abc(s.characters).map(c => `<option value="${esc(c.id)}" ${c.id === cur ? "selected" : ""}>${esc(c.name)}</option>`).join("");
   const draw = () => {
     const dis = c => c.off ? "disabled" : "";
     list.innerHTML = box._cards.map((c, i) => c.kind === "chapter_card" ? `<div class="card-row chap ${c.off ? "off" : ""}" data-i="${i}">
@@ -826,7 +855,7 @@ function soundBox(s) {
         <label>Nhạc nền<select id="dMood">
           <option value="" ${!s.music_mood ? "selected" : ""}>Giữ như shot trước</option>
           <option value="none" ${s.music_mood === "none" ? "selected" : ""}>Tắt nhạc từ shot này</option>
-          ${Object.entries(moods).map(([k, v]) => `<option value="${esc(k)}" ${s.music_mood === k ? "selected" : ""}>${esc(v)}${track(k) ? " — " + esc(track(k)) : ""}</option>`).join("")}
+          ${abc(Object.entries(moods), e => e[1]).map(([k, v]) => `<option value="${esc(k)}" ${s.music_mood === k ? "selected" : ""}>${esc(v)}${track(k) ? " — " + esc(track(k)) : ""}</option>`).join("")}
         </select></label>
       </div>
       <div class="ctl vol-row">
@@ -878,11 +907,11 @@ function sndProjOpen() {
   if (!S.data || !S.snd) return;
   const a = S.data.audio || {}, moods = S.snd.moods || {};
   const used = new Set(S.data.shots.map(x => x.music_mood).filter(m => m && m !== "none"));
-  const musicRows = Object.entries(moods).map(([k, v]) => `<div>${esc(v)}${used.has(k) ? "" : ' <span class="muted">(chưa dùng)</span>'}</div>
+  const musicRows = abc(Object.entries(moods), e => e[1]).map(([k, v]) => `<div>${esc(v)}${used.has(k) ? "" : ' <span class="muted">(chưa dùng)</span>'}</div>
       <select data-mood="${esc(k)}"><option value="">Tự chọn</option>
         ${S.snd.tracks.filter(t => t.mood === k).map(t => `<option value="${esc(t.id)}" ${a.music?.[k] === t.id ? "selected" : ""}>${esc(t.label)}${t.source === "synth" ? "" : " (CC0)"}</option>`).join("")}
       </select><button class="ghost" data-play-mood="${esc(k)}">▶</button>`).join("");
-  const ambRows = (S.data.locations || []).map(l => `<div>${esc(l.name)}</div>
+  const ambRows = abc(S.data.locations).map(l => `<div>${esc(l.name)}</div>
       <select data-loc="${esc(l.id)}"><option value="">Tự chọn theo tên cảnh</option>
         <option value="none" ${a.ambience?.[l.id] === "none" ? "selected" : ""}>(không có)</option>
         ${S.snd.ambience.map(x => `<option value="${esc(x.id)}" ${a.ambience?.[l.id] === x.id ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
@@ -891,7 +920,7 @@ function sndProjOpen() {
   $("#sndBody").innerHTML = `
     <p class="muted">Chọn bản nhạc cho từng tâm trạng và tiếng nền cho từng bối cảnh của dự án (tập) này. Âm thanh mỗi tập tự do;
       muốn dùng lại lựa chọn của tập khác thì chép sang.</p>
-    <div class="row">Chép từ dự án <select id="sndFrom"><option value="">— chọn —</option>${others.map(n => `<option>${esc(n)}</option>`).join("")}</select>
+    <div class="row">Chép từ dự án <select id="sndFrom"><option value="">— chọn —</option>${abc(others).map(n => `<option>${esc(n)}</option>`).join("")}</select>
       <button id="sndCopy">Chép nhạc + tiếng nền</button></div>
     <h4>Nhạc nền theo tâm trạng</h4><div class="snd-grid">${musicRows}</div>
     <h4>Tiếng nền theo bối cảnh</h4><div class="snd-grid">${ambRows || '<span class="muted">Chưa có bối cảnh.</span>'}</div>`;
@@ -925,7 +954,7 @@ function projOptions(ps) {
   const groups = {}, singles = [];
   ps.forEach(p => p.series ? (groups[p.series] ||= []).push(p) : singles.push(p));
   const one = p => `<option value="${esc(p.name)}">${p.series ? `Tập ${p.episode || "?"} · ` : ""}${esc(p.name)}</option>`;
-  return Object.entries(groups).map(([s, eps]) => `<optgroup label="📚 ${esc(s)}">${
+  return abc(Object.entries(groups), e => e[0]).map(([s, eps]) => `<optgroup label="📚 ${esc(s)}">${
     eps.sort((a, b) => (a.episode || 99) - (b.episode || 99)).map(one).join("")}</optgroup>`).join("") + singles.map(one).join("");
 }
 function showSeriesBadge(d) {
@@ -957,7 +986,7 @@ async function seriesOpen() {
   if (!o.name) {
     body.innerHTML = `<p class="muted">“${esc(S.proj)}” chưa thuộc bộ phim nhiều tập. Bấm <b>+ Tập mới</b> ở thanh trên để biến dự án này thành Tập 1
       và tạo Tập 2, hoặc đưa nó vào một bộ phim có sẵn:</p>
-      <div class="row"><select id="serJoinSel"><option value="">— chọn bộ phim —</option>${o.all_series.map(s => `<option>${esc(s)}</option>`).join("")}</select>
+      <div class="row"><select id="serJoinSel"><option value="">— chọn bộ phim —</option>${abc(o.all_series).map(s => `<option>${esc(s)}</option>`).join("")}</select>
         <button id="serJoin" ${o.all_series.length ? "" : "disabled"}>Đưa vào bộ phim</button></div>`;
     $("#serJoin").onclick = async () => {
       const s = $("#serJoinSel").value; if (!s) return;
@@ -1105,7 +1134,7 @@ async function posLoad() {
 }
 function posName(it) {
   const s = S.data.shots.find(x => x.id === PE.sid);
-  return it.type === "char" ? it.name : (s?.scene_props?.[it.i]?.label || it.name);
+  return it.type === "char" || it.type === "troop" ? it.name : (s?.scene_props?.[it.i]?.label || it.name);
 }
 function posBoxStyle(it, x, y, size) {
   const {W, H} = PE.info, k = size / (it.size || 1);
@@ -1119,12 +1148,16 @@ function posDraw() {
     it.vy = Math.min(H, Math.max(Math.min(it.h, H) * 0.35, it.y));
     it.out = Math.abs(it.vx - it.x) > 1 || Math.abs(it.vy - it.y) > 1;
   });
-  const keyOf = it => it.type === "char" ? it.id : "sp:" + it.i;
-  if (!items.some(it => keyOf(it) === PE.focus)) PE.focus = items[0] ? keyOf(items[0]) : null;
+  const keyOf = it => it.type === "char" ? it.id : it.type === "troop" ? `t:${it.id}:${it.k}` : "sp:" + it.i;
+  if (!items.some(it => keyOf(it) === PE.focus)) {
+    const first = items.find(x => x.type !== "troop") || items[0];
+    PE.focus = first ? keyOf(first) : null;
+  }
   lay.innerHTML = items.map((it, k) => {
     it.cur = it.size || 1;
-    return `<div class="pos-it ${keyOf(it) === PE.focus ? "sel" : ""} ${it.out ? "out" : ""}" data-k="${k}" style="${posBoxStyle(it, it.vx, it.vy, it.size)}">
-      <span class="lb">${esc(posName(it))}${it.out ? " (ngoài khung)" : ""}</span>
+    const tr = it.type === "troop";
+    return `<div class="pos-it ${tr ? "troop" : ""} ${keyOf(it) === PE.focus ? "sel" : ""} ${it.out ? "out" : ""}" data-k="${k}" style="${posBoxStyle(it, it.vx, it.vy, it.size)}">
+      <span class="lb">${tr ? it.k + 1 : esc(posName(it))}${it.out ? " (ngoài khung)" : ""}</span>
       <span class="ft"></span></div>`;
   }).join("");
   const elOf = it => lay.querySelector(`.pos-it[data-k="${items.indexOf(it)}"]`);
@@ -1132,6 +1165,21 @@ function posDraw() {
   const head = it => {
     const bar = $("#posSel");
     if (!it) { bar.innerHTML = ""; return; }
+    if (it.type === "troop") {   // 1 người trong đội hình đám đông: chỉ kéo vị trí, cỡ tự theo độ sâu
+      bar.innerHTML = `<span class="muted small">Đang chọn</span> <b>${esc(posName(it))}</b>
+        <span class="muted small">người trong đám đông — kéo để đổi chỗ, cỡ tự theo độ xa gần</span>
+        ${it.manual ? `<button class="ghost" data-reset title="Trả người này về chỗ máy tự xếp">↺ Về chỗ cũ</button>` : ""}`;
+      const rs = $("[data-reset]", bar);
+      if (rs) rs.onclick = () => posSave(it, null);
+      return;
+    }
+    const crowd = it.crowd ? `<span class="sep"></span>
+      <span class="muted small" title="Số người trong đội hình phía sau vai đám đông này">Đám đông</span>
+      <button class="ghost" data-cn="-1" title="Bớt 1 người">−</button>
+      <input class="crowd-n" type="number" min="0" max="60" value="${it.crowd_n}" title="Số người (0–60)">
+      <button class="ghost" data-cn="1" title="Thêm 1 người">+</button>
+      ${it.crowd_auto ? `<span class="muted small">tự động</span>` : `<button class="ghost" data-cauto title="Để máy tự chọn số người theo cỡ cảnh">Tự động</button>`}
+      ${it.crowd_moved ? `<button class="ghost" data-cpr title="Trả mọi người trong đám đông về chỗ máy tự xếp">↺ Xếp lại đám đông</button>` : ""}` : "";
     bar.innerHTML = `<span class="muted small">Đang chọn</span> <b>${esc(posName(it))}</b>
       <button class="ghost" data-z="-1" title="Thu nhỏ (hoặc lăn chuột xuống)">−</button>
       <span class="pct">${Math.round(it.cur * 100)}%</span>
@@ -1140,7 +1188,14 @@ function posDraw() {
       <button class="ghost" data-ly="1" title="Đưa lên lớp trên: vẽ đè lên các món khác">▲ Lên lớp</button>
       <button class="ghost" data-ly="-1" title="Đưa xuống lớp dưới: bị các món khác che">▼ Xuống lớp</button>
       <span class="muted small" title="Lớp vẽ: số lớn hơn nằm trên">lớp ${it.layer || 0}</span>
-      ${it.manual ? `<button class="ghost" data-reset title="Bỏ vị trí đặt tay, để máy tự đặt món này">↺ Máy tự đặt</button>` : ""}`;
+      ${it.manual ? `<button class="ghost" data-reset title="Bỏ vị trí đặt tay, để máy tự đặt món này">↺ Máy tự đặt</button>` : ""}${crowd}`;
+    $$("[data-cn]", bar).forEach(b => b.onclick = () => posCrowd(it, {crowd_n: Math.max(0, Math.min(60, it.crowd_n + +b.dataset.cn))}));
+    const cin = $(".crowd-n", bar);
+    if (cin) cin.onchange = () => { const n = parseInt(cin.value, 10); if (n >= 0) posCrowd(it, {crowd_n: Math.min(60, n)}); };
+    const ca = $("[data-cauto]", bar);
+    if (ca) ca.onclick = () => posCrowd(it, {crowd_n: null});
+    const cpr = $("[data-cpr]", bar);
+    if (cpr) cpr.onclick = () => posCrowd(it, {crowd_pos: null});
     $$("[data-z]", bar).forEach(b => b.onclick = () => zoom(it, +b.dataset.z));
     $$("[data-ly]", bar).forEach(b => b.onclick = () => posLayer(it, +b.dataset.ly));
     const rs = $("[data-reset]", bar);
@@ -1168,7 +1223,7 @@ function posDraw() {
     e.preventDefault();
     const hit = e.target.closest?.(".pos-it");
     const it = hit ? items[+hit.dataset.k] : items.find(x => keyOf(x) === PE.focus);
-    if (!it) return;
+    if (!it || it.type === "troop") return;
     select(it);
     zoom(it, e.deltaY < 0 ? 1 : -1);
   };
@@ -1209,12 +1264,19 @@ async function posLayer(it, d) {
   catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
   await posLoad();
 }
+// vai đám đông: đổi số người / bỏ vị trí kéo tay của cả đám đông
+async function posCrowd(it, ch) {
+  try { apply(await api(P(`/shots/${enc(PE.sid)}/edit`), {characters: {[it.id]: ch}, rerender: false})); }
+  catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
+  await posLoad();
+}
 // vị trí trong ảnh (px) -> tỉ lệ ảnh nền; p = null: bỏ đặt tay của món này
 async function posSave(it, p) {
   const {W, H, cam} = PE.info;
   const pos = p ? [cam[0] + p[0] / W * cam[2], cam[1] + p[1] / H * cam[3], p[2], it.base] : null;   // tỉ lệ gốc: cỡ không đổi khi kéo
   const body = {rerender: false};
-  if (it.type === "char") body.characters = {[it.id]: {pos}};
+  if (it.type === "troop") body.characters = {[it.id]: {crowd_pos: {[it.k]: pos ? pos.slice(0, 2) : null}}};
+  else if (it.type === "char") body.characters = {[it.id]: {pos}};
   else body.prop_pos = {[it.i]: pos};
   const others = PE.info.items.some(x => x !== it && x.manual);
   body.frame = pos || others ? cam.slice(0, 3) : null;     // còn món đặt tay -> giữ khung máy quay như ảnh
@@ -1226,7 +1288,7 @@ $("#posReset").onclick = async () => {
   const s = S.data.shots.find(x => x.id === PE.sid);
   if (!s) return;
   const characters = {}, prop_pos = {};
-  s.characters.forEach(c => characters[c.id] = {pos: null});
+  s.characters.forEach(c => characters[c.id] = {pos: null, crowd_pos: null});
   (s.scene_props || []).forEach(p => prop_pos[p.i] = null);
   try { apply(await api(P(`/shots/${enc(PE.sid)}/edit`), {characters, prop_pos, frame: null, rerender: false})); }
   catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
@@ -1297,7 +1359,7 @@ function renderCast() {
   if (!chars.length) { box.innerHTML = `<p class="muted">Dự án chưa có nhân vật — chia shot kịch bản trước.</p>`; return; }
   const count = id => (S.data.shots || []).filter(s => s.characters.some(c => c.id.split("@")[0] === id)).length;
   const lines = id => (S.data.shots || []).filter(s => s.speaker && s.characters.some(c => c.id.split("@")[0] === id && c.name === s.speaker)).length;
-  box.innerHTML = chars.map(c => {
+  box.innerHTML = abc(chars).map(c => {
     const a = S.lib.characters.find(x => x.id === c.asset_id) || {};
     return `<div class="cast" data-cid="${esc(c.id)}">
       <img src="${a.thumb || ""}" alt="">
@@ -1356,7 +1418,7 @@ function renderGptOptions() {
   const def = S.models.find(m => m.default);
   const known = S.models.some(m => m.id === g.model);
   $("#gptModel").innerHTML = `<option value="">Mặc định của tài khoản${def ? ` (${esc(def.name)})` : ""}</option>`
-    + S.models.map(m => `<option value="${esc(m.id)}" ${m.id === g.model ? "selected" : ""}>${esc(m.name)}</option>`).join("")
+    + abc(S.models).map(m => `<option value="${esc(m.id)}" ${m.id === g.model ? "selected" : ""}>${esc(m.name)}</option>`).join("")
     + (g.model && !known ? `<option value="${esc(g.model)}" selected>${esc(g.model)} (đã chọn trước đây)</option>` : "");
   const cur = S.models.find(m => m.id === ($("#gptModel").value || def?.id)) || def;
   const efforts = cur?.efforts?.length ? cur.efforts
@@ -1627,6 +1689,7 @@ function aiAllParts(s) {
                                             : {kind: "location", target: "", name: `Bối cảnh — ${s.location.label}`}];
   s.characters.forEach(c => out.push({kind: "character", target: c.id, name: `Nhân vật — ${c.name}`}));
   s.characters.filter(c => c.prop).forEach(c => out.push({kind: "prop", target: c.id, name: `Đạo cụ — ${c.prop_label || c.prop} (${c.name} cầm)`}));
+  (s.scene_props || []).forEach((p, i) => out.push({kind: "sprop", target: String(p.i ?? i), name: `Đồ vật trong cảnh — ${p.label || p.kind}`}));
   return out.map(p => ({...p, k: `${p.kind}|${aiBase(p.target)}`, desc: aiDescFor(s, p.kind, p.target)}));
 }
 function aiAllDraw(s, rows) {
@@ -1636,7 +1699,10 @@ function aiAllDraw(s, rows) {
   const st = new Map((rows || []).map(r => [`${r.kind}|${aiBase(r.target)}`, r]));
   const VI = {wait: "chờ", running: "đang tạo…", done: "✓ đã gắn", error: "✗ lỗi"};
   box.hidden = false;
-  box.innerHTML = `<div class="hd">Claude tạo lại lần lượt từng phần đã chọn rồi tự gắn vào shot; bỏ chọn phần muốn giữ nguyên.</div>` +
+  const relay = box.querySelector("#aiRelayout")?.checked ?? true;
+  box.innerHTML = `<div class="hd">Claude tạo lại lần lượt từng phần đã chọn rồi tự gắn vào shot; bỏ chọn phần muốn giữ nguyên.</div>
+    <label class="relay" title="Bỏ vị trí, cỡ, lớp vẽ và khung máy quay đã đặt tay cho tài nguyên cũ; hệ thống tự xếp lại người và đồ vật cho hợp bối cảnh mới">
+      <input type="checkbox" id="aiRelayout" ${relay ? "checked" : ""}> Xong thì để hệ thống tự xếp lại vị trí người và đồ vật</label>` +
     aiAllParts(s).map(p => {
       const r = st.get(p.k);
       return `<label title="${esc(p.desc)}"><input type="checkbox" data-k="${esc(p.k)}" ${old.get(p.k) === false ? "" : "checked"}>
@@ -1707,14 +1773,15 @@ function aiShow(j) {
   $("#aiFbWrap").hidden = !shot && !r;
   for (const id of ["#aiGo", "#aiRedo", "#aiDelete", "#aiUse", "#aiKind", "#aiEra", "#aiTarget"]) $(id).disabled = running;
   if (shot && j?.type === "shot_all" && j.sid === AI.shot && aiShotData()) aiAllDraw(aiShotData(), j.items);
-  document.querySelectorAll("#aiAll input").forEach(x => x.disabled = running);
+  document.querySelectorAll("#aiAll input").forEach(x => x.disabled = running);   // gồm cả ô tự xếp lại
 }
 async function aiStart() {
   if (AI.from === "shot" && aiSel().kind === "all") {
     const s = aiShotData(), items = aiAllPicked(s);
     if (!items.length) { aiShow({state: "error", message: "Hãy chọn ít nhất một thành phần để tạo lại."}); return; }
     try {
-      const j = await api(P(`/shots/${s.id}/ai-all`), {items, feedback: $("#aiFeedback").value, era: $("#aiEra").value, rerender: false});
+      const j = await api(P(`/shots/${s.id}/ai-all`), {items, feedback: $("#aiFeedback").value, era: $("#aiEra").value, rerender: false,
+                                                       relayout: $("#aiRelayout")?.checked ?? true});
       aiShow(j); aiFollow();
     } catch (e) { aiShow({state: "error", message: e.message}); }
     return;
@@ -1748,7 +1815,7 @@ function aiFollow() {
     if (j.state === "done" && j.result) {
       AI.result = j.result;
       AI.tried.push(j.result.id);
-      S.lib = await api("/api/library");
+      S.lib = sortLib(await api("/api/library"));
       renderLibrary();
       if (!$("#picker").hidden) drawPick();
       if (j.sid && j.project === S.proj) {   // đã thay vào shot + bắt đầu dựng lại
@@ -1792,7 +1859,7 @@ $("#aiDelete").onclick = async () => {
     message: `${r.label} (mã ${r.id}) sẽ bị xoá khỏi kho. Shot nào đang dùng sẽ phải chọn tài nguyên khác.`});
   if (!ok) return;
   try {
-    S.lib = await api("/api/ai-assets/delete", {kind: r.kind, id: r.id});
+    S.lib = sortLib(await api("/api/ai-assets/delete", {kind: r.kind, id: r.id}));
     AI.result = null;
     aiShow(null);
     renderLibrary();
@@ -1950,7 +2017,7 @@ function planFollow() {
     clearInterval(PLAN.poll); PLAN.poll = null;
     if (j.type === "plan" && j.state === "done") { PLAN.items = j.plan.map(x => ({...x, on: true})); PLAN.rows = null; planRender(); }
     if (j.type === "batch") {
-      S.lib = await api("/api/library");
+      S.lib = sortLib(await api("/api/library"));
       if (j.project === S.proj) { apply(await api("/api/projects/" + enc(S.proj))); startPoll(); }
     }
     planShow(j);
@@ -1967,7 +2034,9 @@ function planFollow() {
     location.reload();
   };
   [S.lib, S.settings, {voices: S.voices}] = await Promise.all([api("/api/library"), api("/api/settings"), api("/api/voices")]);
-  S.snd = await api("/api/sound").catch(() => null);
+  sortLib(S.lib);
+  S.voices = abc(S.voices);
+  S.snd = sortLists(await api("/api/sound").catch(() => null));
   showAudioSettings();
   await loadProjects();
   const m = location.hash.match(/shot=(\w+)/);   // mở thẳng 1 shot / 1 tab: #shot=s003, #tab=voice

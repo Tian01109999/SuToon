@@ -102,9 +102,14 @@ ACTIONS: dict[str, dict] = {
         "torso": [[0, 2], [2, 3], [4, 2]], "head": [[0, -1], [2, 0.5], [4, -1]]}},
     "cry": {"label": "Khóc (tay che mặt)", "loop": True, "duration": 1.6, "default_expression": "crying",
             "slots": {"hand_l": "open", "hand_r": "open"},
-            "ik": {"arm_r": {"to": "eyes", "dx": 0.05, "dy": 0.2, "bend": "down", "reach": 0.5, "w": [[0, 1]]},
-                   "arm_l": {"to": "eyes", "dx": 0.05, "dy": 0.2, "bend": "down", "reach": 0.5, "w": [[0, 1]]}},
-            "tracks": {"head": [[0, 8], [0.4, 10], [0.8, 8], [1.6, 8]], "torso": [[0, 6], [0.8, 8], [1.6, 6]]}},
+            # mỗi bàn tay úp lên đúng mắt bên mình (ngón hướng lên), khuỷu dạt ra ngoài, bắp tay rút ngắn (khuỷu
+            # chĩa về phía người xem) -> hai tay không bắt chéo che kín mặt, vẫn thấy miệng mếu và nước mắt
+            "ik": {"arm_r": {"to": "eyes", "dx": 0.17, "dy": 0.08, "bend": "out", "reach": 0.42, "w": [[0, 1]],
+                             "hand_abs": -90, "up_scale": 0.72},
+                   "arm_l": {"to": "eyes", "dx": 0.17, "dy": 0.08, "bend": "out", "reach": 0.42, "w": [[0, 1]],
+                             "hand_abs": -90, "up_scale": 0.72}},
+            "tracks": {"head": [[0, 8], [0.4, 10], [0.8, 8], [1.6, 8]], "torso": [[0, 6], [0.8, 8], [1.6, 6]],
+                       "arm_r_up.sy": [[0, 0.72]], "arm_l_up.sy": [[0, 0.72]]}},
     # nằm: xoay cả người nằm ngang trên sàn (hoặc giường: "sleep", hay lời kể nói giường / ốm) — vẫn thở, chớp mắt
     "lie": {"label": "Nằm (mở mắt)", "loop": True, "duration": 4.0, "lie": True, "tracks": {
         "arm_l_up": [[0, 4]], "arm_l_low": [[0, 8]], "arm_r_up": [[0, -6]], "arm_r_low": [[0, -10]],

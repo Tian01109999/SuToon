@@ -1095,8 +1095,8 @@ def start_shot_all(project: str, sid: str, items: list[dict], era: str = "", fee
         raise ValueError("Chưa chọn thành phần nào để tạo lại.")
     eng = engine()
     check_engine(eng)
-    rows = [{"kind": i["kind"], "target": i.get("target") or "", "name": i.get("name") or KINDS[i["kind"]],
-             "state": "wait"} for i in items]
+    rows = [{"kind": i.get("ui_kind") or i["kind"], "target": i.get("ui_target") or i.get("target") or "",
+             "name": i.get("name") or KINDS[i["kind"]], "state": "wait"} for i in items]
     _begin({"type": "shot_all", "project": project, "sid": sid, "key": f"{sid}|all|", "engine": eng, "items": rows,
             "done": 0, "total": len(items), "kind": "all",
             "message": f"{ENGINE_NAMES[eng]} đang tạo lại cả shot {sid}: 1/{len(items)} {rows[0]['name']}…"})
