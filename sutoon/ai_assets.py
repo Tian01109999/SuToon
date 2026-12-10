@@ -29,7 +29,7 @@ from .render.skutil import color, fill, oval, poly, rrect, save_png, shade, smoo
 log = logging.getLogger("sutoon.ai_assets")
 PREFIX = "ai_"
 KINDS = {"character": "nhân vật", "location": "bối cảnh", "insert": "ảnh chèn", "prop": "đạo cụ"}
-PLAN_KINDS = ("character", "location", "insert")     # đề xuất tài nguyên cho dự án (đạo cụ tạo lại theo từng shot)
+PLAN_KINDS = ("character", "location", "insert", "prop")   # rà dự án: tài nguyên thiếu / trùng (đạo cụ = đồ cầm tay thiếu)
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # ------------------------------------------------------------------ từ vựng cho phép (khớp bộ vẽ hiện có)
@@ -841,13 +841,15 @@ def _generate(prompt: str, sch: dict, eng: str | None = None) -> dict:
 
 def _ensure_tod(rec: dict, tod: str) -> None:
     """Bối cảnh tạo cho dự án phải có biến thể đúng thời điểm cảnh cần (đêm, hoàng hôn...)."""
-    if not tod:
-        return
-    want = {"indoor": "indoor" if not rec["outdoor"] else "day"}.get(tod, tod)
-    if want == "indoor" and rec["outdoor"]:
-        want = "day"
-    if want not in rec["variants"] and want in (("indoor", "night") if not rec["outdoor"] else ("day", "dusk", "night", "fog")):
-        rec["variants"] = (rec["variants"] + [want])[:4]
+    for one in (tod or "").split(","):   # nhiều nơi cùng dùng 1 bối cảnh mới: "night,day"
+        one = one.strip()
+        if not one:
+            continue
+        want = {"indoor": "indoor" if not rec["outdoor"] else "day"}.get(one, one)
+        if want == "indoor" and rec["outdoor"]:
+            want = "day"
+        if want not in rec["variants"] and want in (("indoor", "night") if not rec["outdoor"] else ("day", "dusk", "night", "fog")):
+            rec["variants"] = (rec["variants"] + [want])[:4]
 
 
 def create(kind: str, desc: str, era: str = "", feedback: str = "", avoid: list[str] | None = None,
@@ -885,130 +887,332 @@ def create(kind: str, desc: str, era: str = "", feedback: str = "", avoid: list[
 
 
 # ------------------------------------------------------------------ đề xuất tài nguyên riêng cho dự án
+PLAN_MAX = 40
+
+
 def plan_schema() -> dict:
     s = {"type": "string"}
-    return {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {
-        "kind": {"type": "string", "enum": list(PLAN_KINDS)}, "target": s, "name": s, "era": {"type": "string", "enum": ["viet", "trung", "chung"]},
-        "desc": s, "reason": s}}}}}
+    arr = {"type": "array", "items": s}
+    return {"type": "object", "properties": {
+        "items": {"type": "array", "items": {"type": "object", "properties": {
+            "kind": {"type": "string", "enum": list(PLAN_KINDS)}, "targets": arr,
+            "action": {"type": "string", "enum": ["create", "reuse"]}, "reuse_id": s, "name": s,
+            "era": {"type": "string", "enum": ["viet", "trung", "chung"]}, "desc": s, "reason": s}}},
+        "keep": {"type": "array", "items": {"type": "object", "properties": {
+            "kind": {"type": "string", "enum": ["character", "location"]}, "targets": arr, "reason": s}}}}}
 
 
-def plan_prompt(project: str) -> str:
+def audit(project: str) -> dict:
+    """Rà TỪNG SHOT của dự án (máy làm, không cần AI): mọi vai / bối cảnh / ảnh chèn / đồ cầm tay đang dùng, cái nào
+    thiếu tài nguyên, những vai / nơi đang dùng CHUNG một tài nguyên (có thể là trùng), và tài nguyên của cả bộ phim
+    (các tập khác) để đồng bộ. Vai đám đông, bản riêng theo shot (id@shot) tính theo vai gốc."""
     from . import asset_library as lib
     from . import project as P
+    from . import series as S
+    from .nametags import is_crowd
+    from .render import handheld
     sb = P.load_sb(project)
     if sb is None or not sb.shots:
-        raise RuntimeError("Dự án chưa có shot — chuyển thể kịch bản trước rồi mới đề xuất tài nguyên.")
+        raise RuntimeError("Dự án chưa có shot — chuyển thể kịch bản trước rồi mới rà tài nguyên.")
     cat = lib.catalog()
-    clab = {c["id"]: c["label"] for c in cat["characters"]}
-    llab = {l["id"]: l["label"] for l in cat["locations"]}
-    ilab = {i["id"]: i["label"] for i in cat["inserts"]}
-    count_c, count_l = {}, {}
-    inserts = []
+    cm = {c["id"]: c for c in cat["characters"]}
+    lm = {l["id"]: l for l in cat["locations"]}
+    im = {i["id"]: i for i in cat["inserts"]}
+    ser = S.series_of(project)
+    owners = (set(S.episodes(ser)) | {project}) if ser else {project}
+    shots_c: dict[str, list[str]] = {}
+    shots_l: dict[str, list[str]] = {}
+    inserts, props = [], {}
     for sh in sb.shots:
         if sh.location.startswith("insert:"):
-            said = " ".join(ln.text for ln in sh.lines) or "(không lời)"
-            inserts.append(f"- {sh.id}: ảnh chèn đang dùng \"{ilab.get(sh.location[7:], sh.location[7:])}\" — câu: {said[:120]}")
+            if sh.location[7:] not in im:
+                inserts.append({"id": sh.id, "name": f"Ảnh chèn shot {sh.id}", "asset": sh.location[7:], "missing": True,
+                                "text": " ".join(ln.text for ln in sh.lines)[:200] or (sh.subtitle or "")})
         else:
-            count_l[sh.location] = count_l.get(sh.location, 0) + 1
+            shots_l.setdefault(sh.location, []).append(sh.id)
         for ci in sh.characters:
-            b = ci.id.split("@")[0]
-            count_c[b] = count_c.get(b, 0) + 1
-    chars = [f"- id={c.id}: {c.name} | vai: {c.role or '-'} | {c.description or '-'} | {c.gender}, {c.age} | "
-             f"mức: {(c.tags or ['?'])[0]} | xuất hiện {count_c.get(c.id, 0)} shot | đang dùng: {clab.get(c.asset_id or '', c.asset_id or '?')}"
-             for c in sb.characters if "@" not in c.id]
-    locs = [f"- id={l.id}: {l.name} | {l.description or '-'} | {l.time_of_day} | {count_l.get(l.id, 0)} shot | "
-            f"đang dùng: {llab.get(l.asset_id or '', l.asset_id or '?')}" for l in sb.locations if count_l.get(l.id)]
+            shots_c.setdefault(ci.id.split("@")[0], []).append(sh.id)
+            if ci.prop and not handheld.resolve(ci.prop):   # đồ cầm tay không có trong kho
+                cd = sb.character(ci.id)
+                props.setdefault(ci.prop, []).append({"id": f"{sh.id}|{ci.id}", "who": cd.name if cd else ci.id})
+    chars = []
+    for c in sb.characters:
+        if "@" in c.id or c.id not in shots_c:
+            continue
+        a = c.asset_id or ""
+        chars.append({"id": c.id, "name": c.name, "role": c.role or "", "desc": c.description or "",
+                      "gender": c.gender, "age": c.age, "crowd": is_crowd(c.name), "n": len(shots_c[c.id]),
+                      "asset": a, "missing": a not in cm, "label": cm.get(a, {}).get("label", ""),
+                      "era": cm.get(a, {}).get("era", ""), "own": cm.get(a, {}).get("project") in owners})
+    locs = []
+    for l in sb.locations:
+        if l.id not in shots_l:
+            continue
+        a = l.asset_id or ""
+        meta = lm.get(a, {})
+        locs.append({"id": l.id, "name": l.name, "desc": l.description or "", "tod": l.time_of_day,
+                     "n": len(shots_l[l.id]), "asset": a, "base": meta.get("base", a), "missing": a not in lm,
+                     "label": meta.get("label", ""), "era": meta.get("era", ""), "own": meta.get("project") in owners})
+    # bộ phim: vai / nơi của các tập khác (đang giữ tài nguyên nào) -> đồng bộ + tránh trùng giữa các tập
+    others_c, others_l = [], []
+    if ser:
+        reg = S.load(ser)
+        mine_c = {S.key(c["name"]) for c in chars}
+        mine_l = {S.key(l["name"]) for l in locs}
+        for k, v in (reg.get("characters") or {}).items():
+            if v.get("asset_id") in cm:
+                others_c.append({"key": k, "name": v.get("name") or k, "asset": v["asset_id"], "same": k in mine_c})
+        for k, v in (reg.get("locations") or {}).items():
+            a = v.get("asset_id")
+            if a in lm:
+                others_l.append({"key": k, "name": v.get("name") or k, "asset": a, "base": lm[a]["base"], "same": k in mine_l})
+    # đang dùng chung một tài nguyên (nhân vật: cùng mã; bối cảnh: cùng bộ biến thể)
+    def clusters(items, field, others):
+        g: dict[str, list[str]] = {}
+        for it in items:
+            if not it["missing"]:
+                g.setdefault(it[field], []).append(it["id"])
+        outside = {}
+        for o in others:
+            if not o["same"]:
+                outside.setdefault(o[field], []).append("~" + o["name"])
+        return {a: ids + outside.get(a, []) for a, ids in g.items() if len(ids) + len(outside.get(a, [])) > 1}
+    lib_c = [c for c in cat["characters"] if c.get("project") in owners and c["id"].startswith(PREFIX)]
+    lib_l = [l for l in cat["locations"] if l.get("project") in owners and l["id"] == l["base"]]
+    return {"title": sb.title, "chars": chars, "locs": locs, "inserts": inserts,
+            "props": [{"id": k, "name": k, "targets": v} for k, v in props.items()],
+            "others_c": others_c, "others_l": others_l,
+            "dup_c": clusters(chars, "asset", others_c), "dup_l": clusters(locs, "base", others_l),
+            "lib_c": [{"id": c["id"], "label": c["label"], "request": (c.get("request") or "")[:160]} for c in lib_c],
+            "lib_l": [{"id": l["id"], "label": l["label"], "request": (l.get("request") or "")[:160]} for l in lib_l],
+            "series": ser or ""}
+
+
+def plan_prompt(project: str, a: dict | None = None) -> str:
+    a = a or audit(project)
+    def cl(c):
+        return (f"- id={c['id']}: {c['name']}{' [đám đông]' if c['crowd'] else ''} | vai: {c['role'] or '-'} | "
+                f"{c['desc'] or '-'} | {c['gender']}, {c['age']} | {c['n']} shot | "
+                + ("THIẾU tài nguyên" if c["missing"] else f"đang dùng: {c['asset']} ({c['label']})"))
+    def ll(l):
+        return (f"- id={l['id']}: {l['name']} | {l['desc'] or '-'} | {l['tod']} | {l['n']} shot | "
+                + ("THIẾU tài nguyên" if l["missing"] else f"đang dùng: {l['base']} ({l['label']})"))
+    names = {c["id"]: c["name"] for c in a["chars"]} | {l["id"]: l["name"] for l in a["locs"]}
+    def dl(d):
+        return [f"- {k}: " + "; ".join(f"{i} ({names.get(i, i[1:])})" if not i.startswith("~") else f"{i} (tập khác)"
+                                       for i in v) for k, v in d.items()] or ["- (không có)"]
     return "\n".join([
-        f"Bạn là đạo diễn hình ảnh của phim hoạt hình lịch sử \"{sb.title}\" làm bằng app SửToon.",
-        "App chỉ có một kho tài nguyên chung, nên nhiều vai đang phải mượn hình mẫu chung (vd vua nào cũng một hình) và",
-        "nhiều nơi đang mượn bối cảnh gần giống. Hãy đề xuất các tài nguyên MỚI nên tạo riêng cho phim này để hình ảnh",
-        "đúng truyện hơn. Chỉ trả về JSON đúng schema.",
+        f"Bạn là đạo diễn hình ảnh của phim hoạt hình lịch sử \"{a['title']}\" làm bằng app SửToon.",
+        "Máy đã rà từng shot của tập này. Nhiệm vụ: lên danh sách tài nguyên cần TẠO MỚI hoặc DÙNG LẠI để (1) không shot",
+        "nào thiếu tài nguyên và (2) hai nhân vật KHÁC NHAU không dùng chung một hình, hai nơi KHÁC NHAU không dùng chung",
+        "một bối cảnh — đồng bộ với các tập khác của bộ phim. Chỉ trả về JSON đúng schema.",
         "", project_context(project), "",
-        "NHÂN VẬT TRONG PHIM:", *chars, "", "BỐI CẢNH ĐANG DÙNG:", *locs,
-        "", "SHOT ẢNH CHÈN (đạo cụ cận cảnh):", *(inserts or ["- (chưa có)"]), "",
-        "KHO CHUNG HIỆN CÓ:", "Nhân vật: " + "; ".join(sorted(set(clab.values()))),
-        "Bối cảnh: " + "; ".join(sorted({v.split(' — ')[0] for v in llab.values()})),
-        "Ảnh chèn: " + "; ".join(sorted(set(ilab.values()))), "",
-        "QUY TẮC ĐỀ XUẤT:",
-        "- 3–10 mục, xếp quan trọng trước. Ưu tiên: nhân vật chính/quan trọng xuất hiện nhiều đang mượn hình chung;",
-        "  bối cảnh xuất hiện nhiều mà hình chung không khớp nơi trong truyện; đạo cụ then chốt của truyện.",
-        "- Không đề xuất vai đám đông (Quân…, Lính…, Dân…) và vai phụ xuất hiện 1 lần nếu hình chung đã tạm ổn.",
-        "- kind=character: target = id nhân vật ở danh sách trên. kind=location: target = id bối cảnh ở danh sách trên.",
-        "  kind=insert: target = id shot ảnh chèn cần thay (vd s012), hoặc \"\" nếu là đạo cụ mới chưa có shot.",
-        "- name: tên ngắn tiếng Việt. desc: mô tả hình ảnh cụ thể, đủ để hoạ sĩ vẽ (trang phục, màu, tuổi, chi tiết",
-        "  đặc trưng; với bối cảnh: công trình, cảnh vật, thời điểm). reason: 1 câu vì sao cần tạo riêng.",
+        "NHÂN VẬT CỦA TẬP:", *map(cl, a["chars"]), "",
+        "BỐI CẢNH CỦA TẬP:", *map(ll, a["locs"]), "",
+        "ẢNH CHÈN THIẾU:", *([f"- id={i['id']}: câu: {i['text']}" for i in a["inserts"]] or ["- (không có)"]), "",
+        "ĐỒ CẦM TAY THIẾU:", *([f"- {p['name']}: " + ", ".join(t["id"] + f" ({t['who']})" for t in p["targets"])
+                               for p in a["props"]] or ["- (không có)"]), "",
+        "NHÂN VẬT ĐANG DÙNG CHUNG MỘT HÌNH (mã hình: các vai):", *dl(a["dup_c"]), "",
+        "BỐI CẢNH ĐANG DÙNG CHUNG MỘT NỀN (mã nền: các nơi):", *dl(a["dup_l"]), "",
+        "TÀI NGUYÊN ĐÃ TẠO RIÊNG CHO BỘ PHIM (dùng lại được bằng action=reuse):",
+        *([f"- nhân vật {c['id']}: {c['label']} — {c['request']}" for c in a["lib_c"]]
+          + [f"- bối cảnh {l['id']}: {l['label']} — {l['request']}" for l in a["lib_l"]] or ["- (chưa có)"]), "",
+        "QUY TẮC:",
+        "- Mọi mục THIẾU phải có trong items (create, hoặc reuse nếu tài nguyên của bộ phim đúng là người / nơi đó).",
+        "- Với mỗi nhóm dùng chung: xét ai / nơi nào thật sự là CÙNG một người / một nơi. Cùng một nơi khác giờ (ban đêm /",
+        "  ban ngày, một năm sau…) hay cùng một người gọi tên khác là CÙNG -> ghi vào keep (targets = các id đó, dùng",
+        "  \"~tên\" cho vai / nơi của tập khác). Khác nhau -> mỗi người / nơi khác cần 1 item riêng. Trong một nhóm,",
+        "  tối đa MỘT nhóm cùng nhau được giữ tài nguyên đang dùng (ưu tiên nhóm xuất hiện nhiều shot nhất).",
+        "- Vai đám đông: hai đội quân / đám dân KHÁC phe, khác tầng lớp phải khác hình; cùng một đội ngũ thì giữ chung.",
+        "- targets: các id cùng dùng tài nguyên mới (cùng một người / một nơi). kind=insert: id shot. kind=prop: \"shot|vai\".",
+        "- action=reuse chỉ khi reuse_id ở danh sách tài nguyên của bộ phim và đúng là người / nơi đó, không đang là",
+        "  người / nơi khác.",
+        "- name: tên ngắn tiếng Việt. desc: mô tả hình ảnh cụ thể đủ để hoạ sĩ vẽ (nhân vật: trang phục, màu, tuổi, nét",
+        "  riêng để PHÂN BIỆT với các vai từng dùng chung hình; bối cảnh: công trình, cảnh vật). reason: 1 câu.",
     ])
 
 
+_TOD_WORDS = re.compile(r"\b(ban|buổi|lúc|về|trong|giữa)\s+(đêm|ngày|sáng|trưa|chiều|tối|hoàng hôn)\b|"
+                       r"\b(một|hai|ba|mấy|vài)\s+(năm|tháng|ngày)\s+sau\b")
+
+
+def same_key(name: str) -> str:
+    """Khoá "cùng một người / một nơi": tên chuẩn hoá, bỏ cụm chỉ thời điểm ("ban đêm", "một năm sau"…)."""
+    from .series import key
+    return " ".join(_TOD_WORDS.sub(" ", key(name)).split()) or key(name)
+
+
+def _auto_desc(kind: str, e: dict) -> str:
+    if kind == "character":
+        return ". ".join(x for x in (f"{e['name']} — {e['role']}" if e["role"] else e["name"], e["desc"],
+                                     f"{'nữ' if e['gender'] == 'female' else 'nam'}, {e['age']}") if x)
+    if kind == "location":
+        tod = {"night": "ban đêm", "dusk": "lúc hoàng hôn", "fog": "trời sương", "indoor": "trong nhà"}.get(e.get("tod"), "ban ngày")
+        extra = e["desc"] if e["desc"] and same_key(e["desc"]) != same_key(e["name"]) else ""
+        return ". ".join(x for x in (e["name"], extra, f"Cảnh {tod}, đúng thời đại của phim") if x)
+    if kind == "insert":
+        return f"Ảnh chèn cận cảnh minh hoạ: {e.get('text') or e['name']}"
+    return f"Đồ cầm tay: {e['name']}"
+
+
 def plan(project: str, eng: str | None = None) -> list[dict]:
+    """Rà dự án -> AI phân định trùng / tạo / dùng lại -> máy kiểm tra lại: không sót mục thiếu, không còn hai vai /
+    hai nơi khác nhau dùng chung tài nguyên. Trả về danh sách mục để người dùng duyệt (start_batch)."""
     from . import asset_library as lib
-    from . import project as P
-    r = _generate(plan_prompt(project), plan_schema(), eng)
-    sb = P.load_sb(project)
-    chars = {c.id: c for c in sb.characters if "@" not in c.id}
-    locs = {l.id: l for l in sb.locations}
-    shots = {s.id: s for s in sb.shots}
+    from . import series as S
+    a = audit(project)
     cat = lib.catalog()
-    thumbs = {("character", c["id"]): c["thumb"] for c in cat["characters"]}
-    thumbs |= {("location", l["id"]): l["thumb"] for l in cat["locations"]}
-    thumbs |= {("insert", i["id"]): i["thumb"] for i in cat["inserts"]}
-    out, seen = [], set()
-    for it in (r.get("items") or [])[:12]:
-        kind, target = it.get("kind"), str(it.get("target") or "").strip()
-        if kind not in PLAN_KINDS or not str(it.get("desc") or "").strip():
-            continue
-        cur = ""
+    thumbs = {(k, it["id"]): it["thumb"] for k, key in (("character", "characters"), ("location", "locations"),
+                                                         ("insert", "inserts"), ("prop", "props")) for it in cat[key]}
+    ents = {"character": {c["id"]: c for c in a["chars"]}, "location": {l["id"]: l for l in a["locs"]},
+            "insert": {i["id"]: i for i in a["inserts"]},
+            "prop": {t["id"]: {**t, "name": p["name"], "missing": True} for p in a["props"] for t in p["targets"]}}
+    out: list[dict] = []
+    taken: set[tuple[str, str]] = set()
+    sk = {(k, t): same_key(e["name"]) for k, es in ents.items() if k in ("character", "location") for t, e in es.items()}
+
+    def used_by(kind: str, aid: str) -> set[str]:   # vai / nơi (của tập này + tập khác) đang giữ tài nguyên `aid`
         if kind == "character":
-            if target not in chars:
-                continue
-            cur = chars[target].asset_id or ""
-        elif kind == "location":
-            if target not in locs:
-                continue
-            cur = locs[target].asset_id or target
-        elif target:
-            if target not in shots or not shots[target].location.startswith("insert:"):
-                target = ""
-            else:
-                cur = shots[target].location[7:]
-        if (kind, target) in seen and target:
+            return {c["id"] for c in a["chars"] if c["asset"] == aid} | \
+                   {"~" + o["name"] for o in a["others_c"] if o["asset"] == aid and not o["same"]}
+        if kind == "location":
+            base = next((l["base"] for l in cat["locations"] if l["id"] == aid), aid)
+            return {l["id"] for l in a["locs"] if l["base"] == base} | \
+                   {"~" + o["name"] for o in a["others_l"] if o["base"] == base and not o["same"]}
+        return set()
+
+    def add(kind, targets, name, desc, reason, era="", reuse="", auto=False):
+        targets = [t for t in dict.fromkeys(targets) if t in ents[kind] and (kind, t) not in taken]
+        keys = {sk[(kind, t)] for t in targets if (kind, t) in sk}
+        targets += [t for t in ents[kind] if t not in targets and (kind, t) not in taken and sk.get((kind, t)) in keys]
+        if not targets or not desc.strip():
+            return
+        if reuse and (reuse not in {i["id"] for i in cat[{"character": "characters", "location": "locations",
+                                                        "insert": "inserts", "prop": "props"}[kind]]}
+                      or used_by(kind, reuse) - set(targets)):
+            if auto:
+                return   # đồng bộ tự động mà tài nguyên đang là người / nơi khác: bỏ qua
+            reuse = ""   # tài nguyên đang là người / nơi khác -> tạo mới, không gộp nhầm
+        taken.update((kind, t) for t in targets)
+        e0 = ents[kind][targets[0]]
+        cur = e0.get("asset", "") if kind in ("character", "location") else ""
+        out.append({"kind": kind, "target": targets[0], "targets": targets,
+                    "who": ", ".join(ents[kind][t]["name"] if kind != "prop" else f"{t.split('|')[0]} ({ents[kind][t]['who']})"
+                                     for t in targets)[:300],
+                    "name": (name or e0["name"])[:80], "era": era if era in ("viet", "trung") else (e0.get("era") or ""),
+                    "desc": desc.strip()[:800], "reason": reason[:300], "current": "" if e0.get("missing") else cur,
+                    "current_thumb": "" if e0.get("missing") else thumbs.get((kind, cur), ""),
+                    "reuse": reuse, "reuse_thumb": thumbs.get((kind, reuse), "") if reuse else "", "auto": auto})
+
+    # 1) đồng bộ bộ phim (máy tự làm): vai / nơi cùng tên ở tập khác đã có tài nguyên khác -> dùng lại
+    if a["series"]:
+        reg = S.load(a["series"])
+        for kind, items, sect in (("character", a["chars"], "characters"), ("location", a["locs"], "locations")):
+            for e in items:
+                v = (reg.get(sect) or {}).get(S.key(e["name"])) or {}
+                rid = v.get("asset_id")
+                if rid and rid != e["asset"] and (kind, rid) in thumbs:
+                    if kind == "location":   # đúng biến thể thời điểm của nơi này
+                        base = next(l["base"] for l in cat["locations"] if l["id"] == rid)
+                        rid = next((l["id"] for l in cat["locations"] if l["base"] == base and l["time_of_day"] == e["tod"]), rid)
+                    add(kind, [e["id"]], e["name"], f"Dùng lại tài nguyên của bộ phim cho {e['name']}",
+                        "Đồng bộ với các tập khác của bộ phim (cùng tên).", reuse=rid, auto=True)
+    # 2) AI phân định
+    r = _generate(plan_prompt(project, a), plan_schema(), eng) if any(
+        (a["dup_c"], a["dup_l"], a["inserts"], a["props"], [c for c in a["chars"] if c["missing"]],
+         [l for l in a["locs"] if l["missing"]])) else {}
+    for it in (r.get("items") or [])[:PLAN_MAX]:
+        kind = it.get("kind")
+        if kind not in PLAN_KINDS:
             continue
-        seen.add((kind, target))
-        out.append({"kind": kind, "target": target, "name": str(it.get("name") or "")[:80],
-                    "era": it.get("era") if it.get("era") in ("viet", "trung") else "",
-                    "desc": str(it["desc"]).strip()[:800], "reason": str(it.get("reason") or "")[:300],
-                    "current": cur, "current_thumb": thumbs.get((kind, cur), "")})
-    if not out:
-        raise RuntimeError("AI chưa đề xuất được tài nguyên nào cho dự án này. Hãy thử lại.")
+        reuse = str(it.get("reuse_id") or "").strip() if it.get("action") == "reuse" else ""
+        add(kind, [str(t).strip() for t in it.get("targets") or []], str(it.get("name") or ""),
+            str(it.get("desc") or "") or (f"Dùng lại {reuse}" if reuse else ""), str(it.get("reason") or ""),
+            str(it.get("era") or ""), reuse)
+    keep_groups = [{str(t).strip() for t in k.get("targets") or []} for k in (r.get("keep") or [])]
+    # 3) máy kiểm tra lại: không sót mục thiếu
+    for kind, es in ents.items():
+        for t, e in es.items():
+            if e.get("missing") and (kind, t) not in taken:
+                if kind == "prop":
+                    same = [x for x, y in es.items() if y["name"] == e["name"] and (kind, x) not in taken]
+                    add(kind, same, e["name"], _auto_desc(kind, e), "Đồ cầm tay chưa có trong kho.", auto=True)
+                else:
+                    add(kind, [t], e["name"], _auto_desc(kind, e), "Chưa có tài nguyên.", auto=True)
+    # 4) ... và không còn hai vai / hai nơi khác nhau giữ chung một tài nguyên
+    for kind, dups in (("character", a["dup_c"]), ("location", a["dup_l"])):
+        for members in dups.values():
+            left = [m for m in members if (kind, m) not in taken]
+            groups: list[set[str]] = []
+            def mkey(m):
+                return same_key(m[1:]) if m.startswith("~") else sk.get((kind, m), m)
+            for m in left:   # cùng tên (bỏ thời điểm) hoặc AI ghi cùng nhóm keep -> cùng một người / nơi
+                g = next((g for g in groups if any(mkey(m) == mkey(x) for x in g)
+                          or any(m in kg and (kg & g) for kg in keep_groups)), None)
+                if g is None:
+                    groups.append({m})
+                else:
+                    g.add(m)
+            if len(groups) <= 1:
+                continue
+            def weight(g):   # nhóm giữ tài nguyên cũ: có vai / nơi tập khác, rồi nhiều shot nhất
+                return (any(m.startswith("~") for m in g), sum(ents[kind].get(m, {}).get("n", 0) for m in g))
+            groups.sort(key=weight, reverse=True)
+            for g in groups[1:]:
+                ids = [m for m in g if not m.startswith("~")]
+                if not ids:
+                    continue
+                e = ents[kind][ids[0]]
+                add(kind, ids, e["name"], _auto_desc(kind, e),
+                    f"Đang dùng chung {KINDS[kind]} với {', '.join(ents[kind].get(m, {}).get('name', m.lstrip('~')) for m in groups[0])} — cần riêng.",
+                    auto=True)
+    # đồng bộ trước, rồi mục THIẾU (shot không dựng được), rồi vai / nơi xuất hiện nhiều
+    def n_of(x):
+        return sum(ents[x["kind"]].get(t, {}).get("n", 1) for t in x["targets"])
+    out.sort(key=lambda x: (x["reuse"] == "", not any(ents[x["kind"]][t].get("missing") for t in x["targets"]),
+                            {"character": 0, "location": 1, "insert": 2, "prop": 3}[x["kind"]], -n_of(x)))
     return out
 
 
 def apply_to_project(project: str, item: dict, aid: str) -> str:
-    """Gắn tài nguyên vừa tạo vào dự án (mọi shot dùng nhân vật / bối cảnh đó). Trả về mô tả ngắn."""
+    """Gắn tài nguyên vào mọi vai / nơi / shot trong item["targets"] (cả dự án; bộ phim tự đồng bộ). Trả về mô tả ngắn."""
     from . import asset_library as lib
     from . import project as P
-    sb = P.load_sb(project)
-    kind, target = item["kind"], item.get("target") or ""
-    if kind == "character":
-        sh = next((s for s in sb.shots for c in s.characters if c.id.split("@")[0] == target), None)
-        if sh is None:
-            return "đã thêm vào kho"
-        ci = next(c for c in sh.characters if c.id.split("@")[0] == target)
-        P.replace(project, sh.id, "character", aid, ci.id, "all")
-        return f"đã gắn cho {item.get('name') or target}"
-    if kind == "location":
-        sh = next((s for s in sb.shots if s.location == target), None)
-        if sh is None:
-            return "đã thêm vào kho"
-        ld = sb.location(target)
-        variants = [l for l in lib.catalog()["locations"] if l["base"] == aid]
-        best = next((l["id"] for l in variants if l["time_of_day"] == (ld.time_of_day if ld else "day")), aid)
-        P.replace(project, sh.id, "location", best, None, "all")
-        return f"đã thay bối cảnh {item.get('name') or target}"
-    if target:
-        P.replace(project, target, "insert", aid, None, "shot")
-        return f"đã thay vào shot {target}"
-    return "đã thêm vào kho"
+    kind = item["kind"]
+    targets = list(item.get("targets") or ([item["target"]] if item.get("target") else []))
+    done = 0
+    for t in targets:
+        sb = P.load_sb(project)
+        if kind == "character":
+            sh = next((s for s in sb.shots for c in s.characters if c.id.split("@")[0] == t), None)
+            if sh is None:
+                continue
+            ci = next(c for c in sh.characters if c.id.split("@")[0] == t)
+            P.replace(project, sh.id, "character", aid, ci.id, "all")
+        elif kind == "location":
+            sh = next((s for s in sb.shots if s.location == t), None)
+            if sh is None:
+                continue
+            ld = sb.location(t)
+            base = next((l["base"] for l in lib.catalog()["locations"] if l["id"] == aid), aid)
+            variants = [l for l in lib.catalog()["locations"] if l["base"] == base]
+            want = ld.time_of_day if ld else "day"
+            best = next((l["id"] for l in variants if l["time_of_day"] == want), None) or \
+                next((l["id"] for l in variants if l["time_of_day"] == {"indoor": "day", "day": "indoor"}.get(want)), aid)
+            P.replace(project, sh.id, "location", best, None, "all")
+        elif kind == "insert":
+            if not any(s.id == t for s in sb.shots):
+                continue
+            P.replace(project, t, "insert", aid, None, "shot")
+        elif kind == "prop":
+            sid, _, cid = t.partition("|")
+            if not any(s.id == sid for s in sb.shots):
+                continue
+            P.replace(project, sid, "prop", aid, cid, "shot")
+        done += 1
+    if not done:
+        return "đã thêm vào kho"
+    return f"đã gắn cho {done} {'shot' if kind in ('insert', 'prop') else KINDS[kind]}"
 
 
 # ------------------------------------------------------------------ chạy nền (một việc một lúc)
@@ -1067,16 +1271,24 @@ def start(kind: str, desc: str, era: str = "", feedback: str = "", avoid: list[s
 
 
 def start_plan(project: str) -> dict:
-    """Phân tích dự án, đề xuất tài nguyên nên tạo riêng (chạy nền; kết quả ở job()['plan'])."""
+    """Rà từng shot, đề xuất tài nguyên thiếu / cần tách riêng (chạy nền; kết quả ở job()['plan'])."""
     eng = engine()
     check_engine(eng)
     _begin({"type": "plan", "project": project, "engine": eng,
-            "message": f"{ENGINE_NAMES[eng]} đang đọc kịch bản và kho để đề xuất tài nguyên…"})
+            "message": f"Đang rà từng shot; {ENGINE_NAMES[eng]} phân định nhân vật / bối cảnh trùng và lên danh sách cần tạo…"})
 
     def run() -> None:
         try:
             items = plan(project, eng)
-            _set(state="done", plan=items, ended=time.time(), message=f"{ENGINE_NAMES[eng]} đề xuất {len(items)} tài nguyên.")
+            if not items:
+                _set(state="done", plan=[], ended=time.time(), message="Đã rà mọi shot: không thiếu tài nguyên nào, "
+                     "không có nhân vật / bối cảnh khác nhau dùng chung tài nguyên.")
+                return
+            more = len(items) - PLAN_MAX
+            _set(state="done", plan=items[:PLAN_MAX], ended=time.time(),
+                 message=f"Đã rà mọi shot: cần {len(items)} tài nguyên." + (
+                     f" Hiện {PLAN_MAX} mục quan trọng nhất; tạo xong bấm ↻ Rà lại để làm tiếp {more} mục còn lại."
+                     if more > 0 else ""))
         except Exception as e:  # noqa: BLE001
             log.exception("Đề xuất tài nguyên lỗi")
             _set(state="error", message=str(e), ended=time.time())
@@ -1131,7 +1343,7 @@ def start_shot_all(project: str, sid: str, items: list[dict], era: str = "", fee
 
 def start_batch(project: str, items: list[dict], on_done=None) -> dict:
     """Tạo lần lượt các mục đã chọn cho dự án và gắn vào dự án. Lỗi một mục không dừng cả lô."""
-    items = [i for i in items if i.get("kind") in PLAN_KINDS and str(i.get("desc") or "").strip()][:12]
+    items = [i for i in items if i.get("kind") in PLAN_KINDS and (str(i.get("desc") or "").strip() or i.get("reuse"))][:PLAN_MAX]
     if not items:
         raise ValueError("Chưa chọn tài nguyên nào để tạo.")
     eng = engine()
@@ -1146,14 +1358,20 @@ def start_batch(project: str, items: list[dict], on_done=None) -> dict:
             rows[k]["state"] = "running"
             _set(items=[dict(r) for r in rows], message=f"{ENGINE_NAMES[eng]} đang tạo {k + 1}/{len(items)}: {rows[k]['name']}…")
             try:
-                avoid = [it["current"]] if it.get("current") else []
-                desc = it["desc"] if not it.get("name") else f"{it['name']} — {it['desc']}"
-                tod = ""
-                if it["kind"] == "location" and it.get("target"):
-                    from . import project as P
-                    ld = P.load_sb(project).location(it["target"])
-                    tod = ld.time_of_day if ld else ""
-                res = create(it["kind"], desc, it.get("era", ""), "", avoid, project, tod, eng)
+                if it.get("reuse") and _exists(it["kind"], it["reuse"]):   # tài nguyên có sẵn của bộ phim
+                    res = {"kind": it["kind"], "id": it["reuse"], "label": it.get("name") or it["reuse"],
+                           "thumb": thumb(it["kind"], it["reuse"])}
+                else:
+                    avoid = [it["current"]] if it.get("current") else []   # khác hình đang dùng chung với vai / nơi khác
+                    desc = it["desc"] if not it.get("name") else f"{it['name']} — {it['desc']}"
+                    tod = ""
+                    if it["kind"] == "location":   # đủ biến thể thời điểm cho mọi nơi dùng bối cảnh mới
+                        from . import project as P
+                        sb = P.load_sb(project)
+                        tods = [ld.time_of_day for t in (it.get("targets") or [it.get("target")]) if t
+                                for ld in [sb.location(t)] if ld]
+                        tod = ",".join(dict.fromkeys(tods))
+                    res = create(it["kind"], desc, it.get("era", ""), "", avoid, project, tod, eng)
                 note = apply_to_project(project, it, res["id"])
                 rows[k].update(state="done", result=res, note=note)
                 ok += 1
@@ -1161,7 +1379,7 @@ def start_batch(project: str, items: list[dict], on_done=None) -> dict:
                 log.exception("Tạo tài nguyên cho dự án lỗi")
                 rows[k].update(state="error", note=str(e))
             _set(items=[dict(r) for r in rows], done=k + 1)
-        msg = f"Đã tạo {ok}/{len(items)} tài nguyên cho dự án."
+        msg = f"Đã tạo / gắn {ok}/{len(items)} tài nguyên cho dự án."
         if ok and on_done is not None:
             extra = on_done()
             if extra:

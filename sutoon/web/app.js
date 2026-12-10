@@ -1941,7 +1941,7 @@ $$(".tab").forEach(b => { if (b.dataset.tab === "settings") b.addEventListener("
 
 // ------------------------------------------------------------------ tài nguyên riêng cho dự án (Claude đề xuất -> tạo hàng loạt)
 const PLAN = {items: [], sel: [], rows: null, poll: null, proj: null};
-const KIND_VI = {character: "Nhân vật", location: "Bối cảnh", insert: "Đạo cụ"};
+const KIND_VI = {character: "Nhân vật", location: "Bối cảnh", insert: "Ảnh chèn", prop: "Đồ cầm tay"};
 $("#btnSound").onclick = () => {
   if (!S.data?.shots.length) return uiAlert("Chưa có shot", "Hãy chuyển thể kịch bản thành shot trước.");
   if (!S.snd?.tracks?.length) return uiAlert("Chưa có kho âm thanh", "Thiếu assets/sfx và assets/music.");
@@ -1981,7 +1981,8 @@ function planRender() {
   $("#planList").innerHTML = PLAN.items.map((it, i) => {
     const k = rows ? PLAN.sel.indexOf(i) : -1, r = k >= 0 ? rows[k] : null;
     const tall = it.kind === "character" ? "tall" : "";
-    const after = r?.result ? `<span class="arr">→</span><div class="pim ${tall}" style="background-image:url('${r.result.thumb}')"></div>` : "";
+    const after = r?.result ? `<span class="arr">→</span><div class="pim ${tall}" style="background-image:url('${r.result.thumb}')"></div>`
+      : it.reuse_thumb ? `<span class="arr">→</span><div class="pim ${tall}" style="background-image:url('${it.reuse_thumb}')" title="Dùng lại ${esc(it.reuse)}"></div>` : "";
     const stt = !rows ? "" : !r ? `<span class="muted">bỏ qua</span>`
       : r.state === "wait" ? `<span class="muted">đang chờ</span>` : r.state === "running" ? `<span class="ai-state run">đang tạo…</span>`
       : r.state === "done" ? `<span class="ok">✓ ${esc(r.note || "xong")}</span>` : `<span class="err">✗ ${esc(r.note || "lỗi")}</span>`;
@@ -1989,14 +1990,16 @@ function planRender() {
       <label class="chk"><input type="checkbox" ${it.on ? "checked" : ""} ${rows ? "disabled" : ""}></label>
       <div class="pimgs">${it.current_thumb ? `<div class="pim ${tall}" style="background-image:url('${it.current_thumb}')" title="Đang dùng"></div>` : `<div class="pim ${tall} none">mới</div>`}${after}</div>
       <div class="pbody"><div class="ph"><span class="kind k-${it.kind}">${KIND_VI[it.kind]}</span> <b>${esc(it.name)}</b>
-        ${it.target ? `<span class="muted">· ${esc(it.target)}</span>` : ""} ${stt}</div>
-        <textarea rows="2" ${rows ? "disabled" : ""}>${esc(it.desc)}</textarea>
+        ${it.reuse ? `<span class="muted">· dùng lại của bộ phim</span>` : ""} ${stt}</div>
+        ${it.who ? `<div class="muted small">Gắn cho: ${esc(it.who)}</div>` : ""}
+        ${it.reuse ? "" : `<textarea rows="2" ${rows ? "disabled" : ""}>${esc(it.desc)}</textarea>`}
         <div class="muted small">${esc(it.reason)}</div></div></div>`;
   }).join("") || `<p class="muted pad">Chưa có đề xuất.</p>`;
   $$("#planList .plan-it").forEach(el => {
     const it = PLAN.items[+el.dataset.i];
     $("input", el).onchange = e => { it.on = e.target.checked; el.classList.toggle("off", !it.on); planShow(null); };
-    $("textarea", el).oninput = e => it.desc = e.target.value;
+    const ta = $("textarea", el);
+    if (ta) ta.oninput = e => it.desc = e.target.value;
   });
 }
 $("#planGo").onclick = async () => {

@@ -73,7 +73,7 @@
       <button id="btnSound" title="Nhạc nền theo tâm trạng, tiếng nền theo bối cảnh của dự án (tập) này">🎵 Âm thanh dự án</button>
       <label class="switch" id="motionSw" hidden title="Động tác uốn mượt qua các keyframe, tay vung theo có độ trễ, nhân vật không cử động cùng lúc, động tác nối tiếp giữa các shot liền nhau. Bật sẵn cho mọi dự án; đổi thì các shot có nhân vật cần dựng lại."><input type="checkbox" id="motionOn"> Chuyển động mượt</label>
       <label class="switch" id="subsSw" hidden title="Ẩn toàn bộ phụ đề trên video của dự án này (vẫn đọc lời thoại). Đổi thì các shot có phụ đề cần dựng lại."><input type="checkbox" id="subsOff"> Ẩn phụ đề</label>
-      <button id="btnAiPlan" title="Claude đọc kịch bản, đề xuất và tạo nhân vật / bối cảnh / đạo cụ riêng cho phim này">✨ Tài nguyên riêng cho dự án</button>
+      <button id="btnAiPlan" title="Rà từng shot: tạo bằng Claude các nhân vật / bối cảnh / ảnh chèn / đạo cụ còn thiếu, tách riêng những vai / nơi khác nhau đang dùng chung một hình, đồng bộ với các tập khác của bộ phim">✨ Tài nguyên riêng cho dự án</button>
       <a id="finalLink" class="final" target="_blank" hidden>▶ Xem phim hoàn chỉnh</a>
       <button id="btnPlay" class="final-btn" hidden>▶ Xem phim</button>
       <button id="btnSave" class="ghost" hidden>Lưu phim ra…</button>
@@ -415,13 +415,14 @@
       <h3>✨ Tài nguyên riêng cho dự án</h3>
       <button id="planClose" class="ghost">✕</button>
     </div>
-    <p class="muted small plan-intro">Claude đọc kịch bản, danh sách nhân vật, bối cảnh và kho hiện có, rồi đề xuất những tài nguyên nên tạo
-      riêng cho phim này. Sửa mô tả nếu muốn, bỏ chọn mục không cần, rồi bấm Tạo. Tài nguyên mới được gắn vào mọi shot liên quan
-      và giữ cùng phong cách với các tài nguyên đã tạo cho dự án.</p>
+    <p class="muted small plan-intro">Máy rà từng shot của tập: nhân vật, bối cảnh, ảnh chèn, đồ cầm tay còn thiếu; những vai / nơi
+      khác nhau đang dùng chung một hình. Claude phân định ai / nơi nào thật sự là một (cùng nơi khác giờ vẫn dùng chung), rồi tạo
+      riêng phần còn lại. Tài nguyên đã có ở các tập khác của bộ phim được dùng lại cho đúng vai / nơi. Sửa mô tả nếu muốn, bỏ chọn
+      mục không cần, rồi bấm Tạo — tài nguyên mới được gắn vào mọi shot liên quan, cùng phong cách với dự án.</p>
     <div id="planState" class="ai-state"></div>
     <div id="planList" class="plan-list"></div>
     <div class="modal-foot">
-      <button id="planAnalyze" class="ghost">↻ Phân tích lại</button>
+      <button id="planAnalyze" class="ghost">↻ Rà lại</button>
       <span class="spacer"></span>
       <button id="planGo" class="primary" disabled>Tạo các mục đã chọn</button>
     </div>

@@ -164,6 +164,13 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
   - **Tự đặt:** đúng số giây bạn nhập; ngắn hơn lời đọc thì app cảnh báo vì tiếng sẽ bị cắt.
   - Cạnh ô có ghi độ dài của bản đã dựng và giây kết thúc lời đọc.
 
+**Tài nguyên riêng cho dự án.** Nút **✨ Tài nguyên riêng cho dự án** rà từng shot của tập và lập danh sách:
+- nhân vật, bối cảnh, ảnh chèn, đồ cầm tay **còn thiếu** trong kho;
+- những vai **khác nhau** đang dùng chung một hình (ví dụ hai ông vua, hai đội quân khác phe) và những nơi khác nhau đang dùng chung một bối cảnh. Claude phân định ai / nơi nào thật sự là một: cùng một nơi khác giờ ("Cung riêng ban đêm" / "ban ngày", "… một năm sau") vẫn dùng chung, còn lại được tạo riêng;
+- vai / nơi đã có tài nguyên ở **tập khác của bộ phim** được dùng lại đúng tài nguyên đó (đồng bộ cả bộ).
+
+Máy kiểm tra lại danh sách của Claude: không sót mục thiếu nào, và không để hai vai / hai nơi khác nhau giữ chung một tài nguyên. Duyệt danh sách (sửa mô tả, bỏ chọn mục không cần) rồi bấm Tạo: tài nguyên mới được gắn vào mọi shot liên quan. Mỗi lượt tối đa 40 mục; nhiều hơn thì tạo xong bấm **↻ Rà lại** để làm tiếp.
+
 **Ẩn phụ đề.** Công tắc **Ẩn phụ đề** trên thanh công cụ của tab Shot ẩn toàn bộ phụ đề trên video của dự án; lời thoại vẫn được đọc. Đổi công tắc thì các shot có phụ đề cần dựng lại. Muốn ẩn phụ đề từng câu, dùng ô ẩn phụ đề ở câu đó.
 
 **Danh sách xếp theo bảng chữ cái.** Mọi danh sách chọn (nhân vật, bối cảnh, đạo cụ, giọng đọc, âm thanh, biểu cảm, phông chữ, dự án…) xếp theo bảng chữ cái tiếng Việt. Danh sách có thứ tự riêng như hướng nhìn, cỡ cảnh, chuyển động máy và danh sách shot giữ nguyên thứ tự.
