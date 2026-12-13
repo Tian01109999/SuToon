@@ -1032,7 +1032,8 @@ class ShotRenderer:
             mounts.draw(c, a.anim.mount, hb.pivot[0] if hb else rx, ry, a.rig.height / 1000.0, t, a.anim.gait,
                         a.anim.phase)
             c.restore()
-        if a.seat and a.anim.action.sit and a.cis.view != "back":
+        # ghế tự vẽ chỉ cho puppet có chân; chibi (không chân) ngồi bệt = hạ thấp thân
+        if a.seat and a.anim.action.sit and a.cis.view != "back" and "leg_l_up" in a.rig.bones:
             rig = a.rig
             hb = rig.bones.get("hip") or rig.bones.get("leg_l_up")
             rx, ry = rig.root_pivot

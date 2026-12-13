@@ -1,4 +1,4 @@
-"""Gán tài nguyên trong kho cho nhân vật / bối cảnh / ảnh chèn theo mô tả (vai, triều đại, giới tính, thời điểm).
+"""Gán tài nguyên trong kho cho nhân vật / bối cảnh theo mô tả (vai, triều đại, giới tính, thời điểm).
 
 Dùng khi ChatGPT trả mã không có trong kho hoặc nhân vật chưa khai báo (gpt_script.to_storyboard).
 """
@@ -78,6 +78,12 @@ def pick_character(text: str, used: set[str], default_era: str | None = None) ->
         return None
     era = guess_era(text) or default_era
     gender = guess_gender(text)
+    t = low(text)
+    # kho chỉ có vài nhân vật dựng sẵn: chỉ gán khi mô tả nêu đúng vai / tên của nhân vật đó; không thì để trống
+    # (dự án tạo nhân vật riêng bằng Claude)
+    cat = [a for a in cat if any(has_word(t, r) for r in a.get("roles", []))]
+    if not cat:
+        return None
     ranked = sorted(cat, key=lambda a: -score_character(a, text, era, gender))
     best = score_character(ranked[0], text, era, gender)
     for a in ranked:   # ưu tiên asset chưa dùng nếu điểm không kém quá
@@ -106,6 +112,8 @@ def pick_location(text: str, tod: str | None, default_era: str | None = None) ->
         return s
 
     base = max(bases, key=lambda b: score(bases[b]))
+    if score(bases[base]) <= 1.5:   # không bối cảnh nào khớp tên nơi -> để trống (tạo riêng cho dự án)
+        return None
     group = bases[base]
     if tod:
         for l in group:
@@ -116,11 +124,3 @@ def pick_location(text: str, tod: str | None, default_era: str | None = None) ->
                 if l["time_of_day"] == "night":
                     return l["id"]
     return group[0]["id"]
-
-
-def pick_insert(text: str) -> str | None:
-    t = low(text)
-    for i in lib.catalog()["inserts"]:
-        if t == i["id"] or any(has_word(t, tag) for tag in i["tags"]):
-            return i["id"]
-    return None

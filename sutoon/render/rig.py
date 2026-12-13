@@ -113,15 +113,6 @@ class Rig:
             stamp = (d / "character.json").stat().st_mtime_ns
         except OSError:
             stamp = 0
-        if stamp and (str(d), stamp) not in _CHECKED:
-            _CHECKED.add((str(d), stamp))
-            try:   # puppet cũ còn tay 2 khúc -> vẽ lại thành tay liền (1 lần, từ tham số gốc)
-                from .puppetgen import upgrade_arms
-                if upgrade_arms(d):
-                    stamp = (d / "character.json").stat().st_mtime_ns
-                    _CHECKED.add((str(d), stamp))
-            except Exception:  # noqa: BLE001
-                log.warning("Không nâng cấp được tay của %s", cid, exc_info=True)
         return _load_cached(str(d), stamp)
 
     @property
@@ -298,9 +289,6 @@ class Rig:
             v = _blend_local(_np3(mp), _np3(mc), c, w, v)
         mb3 = _np3(mb)
         return v @ mb3[:2, :2].T + mb3[:2, 2]
-
-
-_CHECKED: set[tuple[str, int]] = set()
 
 
 @lru_cache(maxsize=64)

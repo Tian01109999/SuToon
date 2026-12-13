@@ -90,13 +90,9 @@ def shot_hash(shot: Shot, sb: Storyboard, project_dir: Path, width: int, height:
     loc = shot.location
     # cả thư mục (ảnh bộ phận, nền, biển hiệu…): thay 1 file PNG mà không sửa .json cũng phải render lại
     assets = {cid: _tree_mtime(CHARACTERS / ((sb.character(cid).asset_id or cid) if sb.character(cid) else cid)) for cid in sorted(cids)}
-    if loc.startswith("insert:"):
-        assets[loc] = max([_mtime(p) for p in (project_dir / "inserts").glob(loc[7:] + ".*")] +
-                          [_mtime(p) for p in (LOCATIONS.parent / "inserts").glob(loc[7:] + ".*")] + [0.0])
-    else:
-        definition = sb.location(loc)
-        asset_id = (definition.asset_id or loc) if definition else loc
-        assets[loc] = _tree_mtime(LOCATIONS / asset_id)
+    definition = sb.location(loc)
+    asset_id = (definition.asset_id or loc) if definition else loc
+    assets[loc] = _tree_mtime(LOCATIONS / asset_id)
     # file động tác (assets/actions/*.json) cũng ảnh hưởng hình -> sửa động tác thì render lại shot dùng nó
     for act in sorted({c.action or "idle" for c in shot.characters} | ({"idle", "talk"} if shot.characters else set())):
         assets[f"action:{act}"] = _mtime(ACTIONS / f"{act}.json")

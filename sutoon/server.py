@@ -449,7 +449,7 @@ def shot_ai_history(name: str, sid: str):
     """Lịch sử tạo lại của 1 shot (để UI hiện các phương án cũ — vẫn nằm trong kho, bấm để dùng lại)."""
     cat = lib.catalog()
     thumbs = {(k, it["id"]): it for k, key in (("character", "characters"), ("location", "locations"),
-                                                ("insert", "inserts"), ("prop", "props"), ("sprop", "props"))
+                                                ("prop", "props"), ("sprop", "props"))
               for it in cat[key]}
     out = {}
     for key, ids in _ai_hist(name).items():
@@ -463,7 +463,7 @@ def shot_ai_history(name: str, sid: str):
 
 @app.post("/api/projects/{name}/shots/{sid}/ai")
 def shot_ai(name: str, sid: str, body: dict = Body(...)):
-    """Tạo lại 1 tài nguyên của shot bằng ChatGPT: {kind: location|insert|character, target?, desc, feedback?, current?, era?}.
+    """Tạo lại 1 tài nguyên của shot bằng ChatGPT: {kind: location|character|prop, target?, desc, feedback?, current?, era?}.
 
     Mỗi lần ra MÃ MỚI, khác các phương án trước của shot này (gửi kèm để ChatGPT tránh lặp); tạo xong tự thay vào shot
     (chỉ shot này) rồi dựng lại. Mọi phương án đều được giữ trong kho của máy."""
@@ -515,7 +515,7 @@ def shot_ai(name: str, sid: str, body: dict = Body(...)):
 
 @app.post("/api/projects/{name}/shots/{sid}/ai-all")
 def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
-    """Tạo lại cả shot bằng Claude: {items: [{kind, target, desc}], feedback?, era?} — bối cảnh / ảnh chèn, từng nhân
+    """Tạo lại cả shot bằng Claude: {items: [{kind, target, desc}], feedback?, era?} — bối cảnh, từng nhân
     vật, từng đạo cụ cầm tay, từng đồ vật trong cảnh (kind "sprop", target = số thứ tự). Mỗi mục xong được gắn ngay
     vào riêng shot này. Hết lượt (relayout, mặc định bật): bỏ mọi vị trí / lớp / khung máy quay đặt tay để hệ thống tự
     xếp lại người và đồ vật cho hợp bối cảnh mới, rồi dựng lại shot một lần."""
@@ -525,7 +525,7 @@ def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
     if sh is None:
         raise HTTPException(404, f"Không có shot {sid}")
     hist = _ai_hist(name)
-    order = {"location": 0, "insert": 0, "character": 1, "prop": 2, "sprop": 3}
+    order = {"location": 0, "character": 1, "prop": 2, "sprop": 3}
     items = []
     for it in body.get("items") or []:
         kind, target = str(it.get("kind", "")), str(it.get("target") or "")
@@ -558,8 +558,6 @@ def shot_ai_all(name: str, sid: str, body: dict = Body(...)):
             cur, nm = (cd.asset_id if cd else "") or "", f"nhân vật {cd.name if cd else target}"
         elif kind == "prop":
             cur, nm = ci.prop or "", f"đạo cụ của {cd.name if cd else target}"
-        elif kind == "insert":
-            cur, nm = sh.location[7:] if sh.location.startswith("insert:") else "", "ảnh chèn"
         else:
             ld = sb.location(sh.location)
             cur, nm = ((ld.asset_id or "") if ld else ""), "bối cảnh"
@@ -987,8 +985,6 @@ def main() -> None:
     import uvicorn
 
     from .config import get
-    from .gen import hist_chars
-    hist_chars.register()
     from . import updater
     updater.cleanup_previous()
     ap = argparse.ArgumentParser()
@@ -997,24 +993,11 @@ def main() -> None:
     ff = ROOT / "runtime" / "ffmpeg"
     if not os.environ.get("SUTOON_FFMPEG") and (ff / "ffmpeg.exe").exists():
         os.environ["SUTOON_FFMPEG"] = str(ff)   # tiến trình dựng con kế thừa biến này
-    if not (ASSETS / "characters").exists():
-        print("Chưa có kho assets — đang sinh (chạy 1 lần)…", flush=True)
-        from .gen import build
-        build.build_actions()
+    from .gen import build
+    build.build_actions()             # chỉ ghi khi đổi
+    if not (ASSETS / "characters" / "lu_bo" / "character.json").exists():
+        print("Chưa có nhân vật chibi — đang sinh (chạy 1 lần)…", flush=True)
         build.build_characters()
-        build.build_locations()
-        build.build_inserts()
-    import threading
-
-    def _arms() -> None:   # puppet cũ (tay 2 khúc) -> tay liền uốn ở khuỷu; dọn ảnh tay cũ
-        try:
-            from .render import puppetgen
-            n = puppetgen.upgrade_all(ASSETS / "characters")
-            if n:
-                print(f"Đã nâng cấp tay liền cho {n} nhân vật", flush=True)
-        except Exception:  # noqa: BLE001
-            logging.getLogger("sutoon").warning("Nâng cấp tay nhân vật lỗi", exc_info=True)
-    threading.Thread(target=_arms, daemon=True).start()
     print(f"SuToon backend: http://127.0.0.1:{a.port}/", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")
 

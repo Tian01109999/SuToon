@@ -4,7 +4,6 @@ Thay tài nguyên của 1 shot:
 - bối cảnh: shot trỏ tới LocationDef riêng `<shot>_loc` (asset mới) — các shot khác không đổi;
 - nhân vật: chỉ shot này -> tạo bản sao CharacterDef `<cid>@<shot>` mang asset mới (đổi id trong shot, lời thoại, focus);
   mọi shot -> đổi asset_id của CharacterDef gốc (đánh dấu asset_manual, giữ khi tách lại kịch bản);
-- ảnh chèn: shot.location = insert:<id>.
 Shot nào có dữ liệu/asset khác bản đã dựng sẽ ở trạng thái "cần dựng lại".
 """
 from __future__ import annotations
@@ -19,7 +18,7 @@ from pathlib import Path
 
 from . import asset_library as lib
 from .config import get
-from .paths import ACTIONS, CHARACTERS, INSERTS, LOCATIONS, PROJECTS, PROPS
+from .paths import ACTIONS, CHARACTERS, LOCATIONS, PROJECTS, PROPS
 from .schema import CharacterDef, CharacterInShot, LocationDef, Storyboard
 
 RENDER_VERSION = "sutoon-1"
@@ -183,13 +182,9 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
     for c in sb.characters:
         if c.id in cids:
             assets[c.id] = _mtime_tree(CHARACTERS / (c.asset_id or c.id))
-    loc = None
-    if sh.location.startswith("insert:"):
-        assets["ins"] = _mtime_tree(INSERTS / f"{sh.location[7:]}.png")
-    else:
-        ld = sb.location(sh.location)
-        loc = ld.model_dump(mode="json") if ld else None
-        assets["loc"] = _mtime_tree(LOCATIONS / ((ld.asset_id or sh.location) if ld else sh.location))
+    ld = sb.location(sh.location)
+    loc = ld.model_dump(mode="json") if ld else None
+    assets["loc"] = _mtime_tree(LOCATIONS / ((ld.asset_id or sh.location) if ld else sh.location))
     for c in sh.characters:
         assets["act:" + c.action] = _mtime_tree(ACTIONS / f"{c.action}.json")
         if (c.prop or "").startswith("ai_"):          # đạo cụ do Claude vẽ: vẽ lại thì dựng lại shot
@@ -262,21 +257,16 @@ def summary(name: str) -> dict:
         cat = lib.catalog()
         clab = {c["id"]: c for c in cat["characters"]}
         llab = {l["id"]: l for l in cat["locations"]}
-        ilab = {i["id"]: i for i in cat["inserts"]}
         from .render.handheld import NAMES_VI as _HELD_VI
         plab = {p["id"]: p for p in cat.get("props", [])}
         for sh in sb.shots:
             st = shot_state(name, sb, sh.id)
             meta = _read(d / "shots" / f"{sh.id}.json")
-            if sh.location.startswith("insert:"):
-                iid = sh.location[7:]
-                loc = {"kind": "insert", "asset": iid, "label": ilab.get(iid, {}).get("label", iid),
-                       "thumb": ilab.get(iid, {}).get("thumb")}
-            else:
-                ld = sb.location(sh.location)
-                aid = ld.asset_id if ld else sh.location
-                loc = {"kind": "location", "asset": aid, "name": ld.name if ld else "", "desc": ld.description if ld else "", "label": llab.get(aid, {}).get("label", aid),
-                       "thumb": llab.get(aid, {}).get("thumb"), "slots": llab.get(aid, {}).get("slots", [])}
+            ld = sb.location(sh.location)
+            aid = ld.asset_id if ld else sh.location
+            loc = {"kind": "location", "asset": aid, "name": ld.name if ld else "", "desc": ld.description if ld else "",
+                   "label": llab.get(aid, {}).get("label", "") if aid else "", "thumb": llab.get(aid, {}).get("thumb"),
+                   "slots": llab.get(aid, {}).get("slots", [])}
             chars = []
             for ci in sh.characters:
                 cd = sb.character(ci.id)
@@ -363,13 +353,9 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
     if kind == "location":
         if asset not in lib.location_ids():
             raise ValueError(f"Kho không có bối cảnh '{asset}'")
-        if sh.location.startswith("insert:"):
-            base = next((s.location for s in reversed(sb.shots[:sb.shots.index(sh)]) if not s.location.startswith("insert:")), None)
-            old = sb.location(base) if base else None
-        else:
-            old = sb.location(sh.location)
+        old = sb.location(sh.location)
         meta = next(l for l in lib.catalog()["locations"] if l["id"] == asset)
-        if scope == "all" and old is not None and not sh.location.startswith("insert:"):
+        if scope == "all" and old is not None:
             old.asset_id, old.time_of_day = asset, meta["time_of_day"]
         else:
             lid = f"{sid}_loc"
@@ -383,11 +369,6 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
                 ci.slot = "center"
                 if ci.action == "sit":
                     ci.action = "idle"
-    elif kind == "insert":
-        if asset not in lib.insert_ids():
-            raise ValueError(f"Kho không có ảnh chèn '{asset}'")
-        sh.location = f"insert:{asset}"
-        sh.characters = []
     elif kind == "character":
         if asset not in lib.character_ids():
             raise ValueError(f"Kho không có nhân vật '{asset}'")
@@ -437,7 +418,7 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
         raise ValueError(f"Loại tài nguyên không hỗ trợ: {kind}")
     _gc(sb)
     from . import nametags
-    nametags.refresh(sb)      # thẻ tên theo id mới của nhân vật / chuyển sang shot khác nếu shot cũ thành ảnh chèn
+    nametags.refresh(sb)      # thẻ tên theo id mới của nhân vật
     save_sb(name, sb)
     if scope == "all" and kind in ("character", "location"):
         _publish(name)
@@ -514,8 +495,6 @@ def _clean_pos(v):
 
 def _set_scene_props(sh, lst: list) -> None:
     """Thay cả danh sách đồ vật trong bối cảnh: [{kind, items?, slot?}] (tối đa 8)."""
-    if sh.location.startswith("insert:") and lst:
-        raise ValueError("Ảnh chèn không đặt được đồ vật trong cảnh")
     if len(lst) > MAX_SCENE_PROPS:
         raise ValueError(f"Mỗi shot tối đa {MAX_SCENE_PROPS} đồ vật trong cảnh")
     sh.props = [_clean_scene_prop(d) for d in lst if isinstance(d, dict)]
@@ -523,8 +502,6 @@ def _set_scene_props(sh, lst: list) -> None:
 
 def _put_scene_prop(sh, asset: str, target: str | None) -> None:
     """Đặt đồ vật (thường là đồ Claude vừa vẽ) vào bối cảnh: thay món thứ `target` hoặc thêm mới ("+" / rỗng)."""
-    if sh.location.startswith("insert:"):
-        raise ValueError("Ảnh chèn không đặt được đồ vật trong cảnh")
     new = _clean_scene_prop({"kind": asset})
     t = str(target or "+")
     if t.isdigit() and int(t) < len(sh.props):
@@ -546,8 +523,6 @@ def add_character(name: str, sid: str, cid: str | None = None, asset: str | None
     sh = next((s for s in sb.shots if s.id == sid), None)
     if sh is None:
         raise ValueError(f"Không có shot {sid}")
-    if sh.location.startswith("insert:"):
-        raise ValueError("Shot đang là ảnh chèn toàn khung — đổi về bối cảnh trước khi thêm nhân vật")
     if len(sh.characters) >= 6:
         raise ValueError("Shot đã có 6 nhân vật — bỏ bớt trước khi thêm")
     in_shot = {c.id.split("@")[0] for c in sh.characters}

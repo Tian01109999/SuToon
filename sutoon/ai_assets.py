@@ -1,10 +1,10 @@
-"""Tạo tài nguyên còn thiếu (nhân vật / bối cảnh / ảnh chèn) bằng Claude (Claude Code), đúng phong cách kho đang có.
+"""Tạo tài nguyên còn thiếu (nhân vật / bối cảnh / đạo cụ) bằng Claude (Claude Code), đúng phong cách kho đang có.
 
 Claude KHÔNG viết code: nó chỉ trả về một "công thức" JSON theo schema chặt (claude_code.generate chạy không công cụ,
-không đọc/ghi tệp). App tự vẽ công thức bằng chính bộ vẽ của kho (puppetgen + hist_chars cho nhân vật, các hàm cảnh trong
-hist_locs, hình khối skia cho ảnh chèn), nên tài nguyên mới cùng phong cách cutout và không có mã lạ nào được chạy.
+không đọc/ghi tệp). App tự vẽ công thức bằng chính bộ vẽ của kho (render.chibi cho nhân vật, các hàm cảnh trong hist_locs, hình khối
+skia cho đạo cụ), nên tài nguyên mới cùng phong cách và không có mã lạ nào được chạy.
 
-Tài nguyên tạo ra mang mã `ai_<tên>` và nằm ngay trong kho (assets/characters, locations, inserts) để dùng như tài
+Tài nguyên tạo ra mang mã `ai_<tên>` và nằm ngay trong kho (assets/characters, locations, props) để dùng như tài
 nguyên có sẵn; công thức được lưu kèm (khoá "recipe") để vẽ lại khi cần. Xoá được bất cứ lúc nào.
 """
 from __future__ import annotations
@@ -23,39 +23,43 @@ import skia
 
 from . import settings
 from .asset_match import slug
-from .paths import CHARACTERS, INSERTS, LOCATIONS, PROPS
+from .paths import CHARACTERS, LOCATIONS, PROPS
 from .render.skutil import color, fill, oval, poly, rrect, save_png, shade, smooth, stroke
 
 log = logging.getLogger("sutoon.ai_assets")
 PREFIX = "ai_"
-KINDS = {"character": "nhân vật", "location": "bối cảnh", "insert": "ảnh chèn", "prop": "đạo cụ"}
-PLAN_KINDS = ("character", "location", "insert", "prop")   # rà dự án: tài nguyên thiếu / trùng (đạo cụ = đồ cầm tay thiếu)
+KINDS = {"character": "nhân vật", "location": "bối cảnh", "prop": "đạo cụ"}
+PLAN_KINDS = ("character", "location", "prop")   # rà dự án: tài nguyên thiếu / trùng (đạo cụ = đồ cầm tay thiếu)
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # ------------------------------------------------------------------ từ vựng cho phép (khớp bộ vẽ hiện có)
-HAIR = ["short_side_part", "buzz", "bald", "bun", "grey_short", "long_straight", "long_ponytail", "low_ponytail_bangs"]
-FACIAL = ["none", "stubble", "mustache", "goatee", "white_goatee", "long_mustache", "long_beard"]
-OUTFITS = {
-    "hoang_bao": "hoàng bào cổ tròn tay thụng (vua, hoàng đế) — màu: robe, trim, belt, shoes",
-    "quan_phuc": "quan phục cổ tròn có bổ tử trước ngực — màu: robe, trim, bo_tu, belt",
-    "giao_linh": "áo giao lĩnh cổ chéo (nho sĩ, quân sư, thường dân khá giả, thầy thuốc) — màu: robe, trim, lower, sash",
-    "cung_phuc": "cung phục nữ tay thụng, váy dài (hoàng hậu, công chúa, tiểu thư, cung nữ) — màu: robe, skirt, trim, sash, shoes",
-    "tu_than": "áo tứ thân + yếm + váy (phụ nữ bình dân Việt) — màu: top, yem, skirt, sash",
-    "ao_nau": "áo cánh + quần ống xắn, chân đất (nông dân, ngư dân, phu, người nghèo) — màu: top, pants, sash",
-    "giap": "giáp trụ vảy, ủng (tướng, võ quan) — màu: plate, armor, pants, boots, helm, plume",
-    "ao_linh": "áo nẹp lính có huy hiệu tròn, quần + xà cạp (lính, vệ binh) — màu: top, trim, pants, belt, shoes",
-}
-HATS = {
-    "none": "đầu trần / búi tóc",
-    "mu_xung_thien": "mũ xung thiên (vua Việt)", "mu_canh_chuon": "mũ cánh chuồn (quan văn Việt)",
-    "mu_mien": "mũ miện có rèm ngọc (hoàng đế Trung Hoa)", "mu_o_sa": "mũ ô sa cánh dài (quan Trung Hoa)",
-    "khan_xep": "khăn xếp (nho sĩ, thường dân Việt)", "khan_mo_qua": "khăn mỏ quạ (phụ nữ Việt)",
-    "non_la": "nón lá", "non_dau": "nón dấu (lính Việt)", "mu_tru": "mũ trụ chùm lông (tướng)",
-    "phuong_quan": "phượng quan (hoàng hậu, công chúa)", "tieu_quan": "mũ quan nhỏ búi tóc (nho sĩ Trung Hoa)",
-    "tram_cai": "trâm cài tóc (thiếu nữ, tiểu thư)",
-}
-COLOR_PARTS = ["robe", "trim", "top", "lower", "pants", "skirt", "yem", "sash", "belt", "shoes", "boots", "bo_tu",
-               "armor", "plate", "helm", "plume", "hat", "beard"]
+# nhân vật chibi (render.chibi): đầu tròn to, thân trụ, không tay chân — nét riêng nằm ở mặt, tóc, mũ, áo giáp
+CH_EYES = {"dash": "gạch dọc (mặc định, hiền)", "serif": "gạch có chân (vua, người đứng đắn)", "fierce": "xếch dữ (võ tướng)",
+           "closed": "nhắm cười (sư, người hiền)", "round": "chấm tròn có ánh (trẻ, dân)", "soft": "dịu có mi (nữ)",
+           "phoenix": "mắt phượng dài xếch (người tài, kiêu)", "glare": "trợn tròn (mãnh tướng, hung dữ)",
+           "old": "mắt có nếp nhăn (người già)"}
+CH_BROWS = {"none": "không vẽ mày", "thin": "mảnh", "fierce": "xếch dữ", "sad": "chau buồn", "thick": "rậm",
+            "silkworm": "mày tằm nằm (dày cong, đuôi xếch)", "wild": "rậm dựng ngược", "white": "mày bạc (người già)"}
+CH_MOUTH = {"none": "không vẽ miệng", "line": "mím", "smile": "mỉm cười", "shout": "há quát"}
+CH_BEARD = {"none": "không râu (nữ luôn none)", "mustache": "ria", "goatee": "chòm cằm", "mustache_goatee": "ria + chòm",
+            "long": "râu dài nhọn", "full": "râu quai nón", "flowing": "râu dài óng tới bụng",
+            "thin3": "râu mảnh ba chòm (nho sĩ)", "tiger": "râu hùm tua tủa"}
+CH_HAIR = {"slick": "chải ngược gọn", "fringe": "mái lọn nhọn", "topknot": "búi tó trên đỉnh", "long_slick": "dài xoã sau lưng",
+           "long_fringe": "dài có mái", "bun_f": "búi lệch có trâm (nữ)", "bald": "trọc"}
+CH_HATS = {"none": "đầu trần", "crown": "mũ vua có vương miện vàng", "official": "mũ cánh chuồn / ô sa (quan)",
+           "helmet": "mũ trụ có tua (tướng, lính)", "general": "mũ tướng có sừng + chùm lông đỏ", "headband": "khăn buộc trán",
+           "conical": "nón lá / nón dấu", "turban": "khăn xếp / khăn vấn", "mongol": "mũ lông (giặc phương Bắc)",
+           "pheasant": "mũ cắm hai lông trĩ dài (mãnh tướng)", "scarf": "khăn trùm buộc nút trên đỉnh",
+           "luan": "khăn luân cao xếp nếp (quân sư)", "phoenix": "phượng quan (hậu, công chúa)"}
+CH_OUTFITS = {"robe": "áo bào cổ chéo, đai lưng (vua, quan, nho sĩ, quân sư)",
+              "armor": "giáp vảy, hộ tâm kính / mặt thú, vạt giáp (tướng, lính)",
+              "robe_armor": "áo bào khoác ngoài giáp, lộ giáp ở ngực (võ tướng sang)",
+              "peasant": "áo cánh vá, thắt lưng (dân, phu, nghĩa quân)",
+              "dress": "áo dài nữ có vạt trước, nơ đai (hậu, tiểu thư, thôn nữ)", "monk": "áo nâu sồng + cà sa, tràng hạt (sư)"}
+CH_EXTRAS = {"cape": "áo choàng sau lưng", "flag": "cờ lệnh cắm sau lưng", "spear": "giáo dựng bên trái",
+             "sword": "kiếm đeo hông", "guandao": "đại đao lưỡi trăng", "snake_spear": "xà mâu lưỡi uốn",
+             "halberd": "kích hai lưỡi trăng", "fan": "quạt lông vũ trước ngực", "tassels": "dải tua vương miện"}
+CH_SKINS = {"sang": "trắng sáng", "hong": "hồng", "nau": "rám nắng", "dam": "ngăm", "do": "đỏ (mặt đỏ)", "den": "đen sạm"}
 
 LOC_ELEMENTS = {
     "mountains": "dãy núi xa: y = chân núi, h = độ cao, color, count = số đỉnh (5–9)",
@@ -87,7 +91,7 @@ LOC_ELEMENTS = {
     "fire": "đống lửa: tâm x, chân y, cỡ w (cháy ban đêm/hoàng hôn)",
     "glow": "quầng sáng: tâm x,y, bán kính w, color",
 }
-INSERT_SHAPES = {
+SHAPES = {
     "rect": "chữ nhật x,y,w,h", "rrect": "chữ nhật bo góc x,y,w,h, r = độ bo (tỉ lệ cạnh ngắn, 0–0.5)",
     "oval": "elip tâm x,y, bán trục w,h", "circle": "tròn tâm x,y, bán kính w",
     "poly": "đa giác points [x1,y1,x2,y2,...]", "smooth": "hình cong mềm qua points (khép kín)",
@@ -96,10 +100,10 @@ INSERT_SHAPES = {
     "brush_text": "chữ cọ trừu tượng (không đọc được) trong khung x,y,w,h, count = số cột",
 }
 
-PROP_SHAPES = {k: v for k, v in INSERT_SHAPES.items() if k not in ("shadow", "brush_text")}
+PROP_SHAPES = {k: v for k, v in SHAPES.items() if k not in ("shadow", "brush_text")}
 
 STYLE = """PHONG CÁCH CHUNG (bắt buộc giữ đồng bộ với kho):
-- Hoạt hình rối giấy 2D (cutout) phẳng, mảng màu đặc, chuyển màu mềm, KHÔNG viền đen, KHÔNG chữ thật, KHÔNG logo.
+- Hoạt hình chibi 2D: mảng màu phẳng, VIỀN ĐEN DÀY nét bút lông, hình khối tròn đơn giản, KHÔNG chữ thật, KHÔNG logo.
 - Bảng màu ấm, hơi trầm kiểu tranh lịch sử: đỏ son #b8282a, vàng kim #e0b43c, nâu gỗ #5a3a22, ngọc #4fa37a,
   chàm #2a4a8a, đất #9a8a62, giấy dó #f0e8d6. Tránh màu neon, tránh đen tuyền diện rộng.
 - Chủ đề phong kiến Việt Nam / Trung Quốc; chi tiết đúng thời đại, cách điệu đơn giản, dễ đọc ở khung nhỏ.
@@ -119,16 +123,19 @@ def schema(kind: str) -> dict:
     s = {"type": "string"}
     words = {"type": "array", "items": s}
     if kind == "character":
+        def en(d):
+            return {"type": "string", "enum": list(d)}
         return {"type": "object", "properties": {
             "id": s, "label": s, "era": {"type": "string", "enum": ["viet", "trung"]}, "roles": words,
             "gender": {"type": "string", "enum": ["male", "female"]},
             "age": {"type": "string", "enum": ["child", "young", "adult", "old"]},
-            "build": {"type": "string", "enum": ["slim", "normal", "heavy"]},
-            "skin": s, "hair_style": {"type": "string", "enum": HAIR}, "hair_color": s,
-            "outfit": {"type": "string", "enum": list(OUTFITS)}, "hat": {"type": "string", "enum": list(HATS)},
-            "facial_hair": {"type": "string", "enum": FACIAL}, "lip_color": s,
-            "colors": {"type": "array", "items": {"type": "object", "properties": {
-                "part": {"type": "string", "enum": COLOR_PARTS}, "color": s}}}}}
+            "skin": s, "eyes": en(CH_EYES), "brows": en(CH_BROWS), "mouth": en(CH_MOUTH), "beard": en(CH_BEARD),
+            "beard_color": s, "blush": {"type": "boolean"},
+            "hair_style": en(CH_HAIR), "hair_color": s,
+            "hat": en(CH_HATS), "hat_color": s, "hat_trim": s, "hat_accent": s,
+            "outfit": en(CH_OUTFITS), "main": s, "second": s, "trim": s, "belt": s, "skirt": s, "hem": s,
+            "armor_color": s, "chest": {"type": "string", "enum": ["mirror", "beast"]}, "pauldrons": {"type": "boolean"},
+            "extras": {"type": "array", "items": en(CH_EXTRAS)}, "cape_color": s, "flag_color": s, "pole_color": s}}
     if kind == "location":
         return {"type": "object", "properties": {
             "id": s, "label": s, "era": {"type": "string", "enum": ["viet", "trung", "chung"]}, "tags": words,
@@ -142,9 +149,7 @@ def schema(kind: str) -> dict:
             "id": s, "label": s, "tags": words, "size": num, "grip_x": num, "grip_y": num,
             "grounded": {"type": "boolean"}, "angle": num,
             "shapes": {"type": "array", "items": _el_schema(list(PROP_SHAPES))}}}
-    return {"type": "object", "properties": {
-        "id": s, "label": s, "tags": words, "background": {"type": "string", "enum": ["wood", "silk", "dark", "paper"]},
-        "shapes": {"type": "array", "items": _el_schema(list(INSERT_SHAPES))}}}
+    raise ValueError(kind)
 
 
 def _bullets(d: dict) -> str:
@@ -158,7 +163,7 @@ def _library_hint(kind: str) -> str:
         from .render.handheld import NAMES_VI
         return "\n".join([f"{k}: {v} (vẽ sẵn)" for k, v in NAMES_VI.items()] +
                          [f"{p['id']}: {p['label']}" for p in cat.get("props", [])][-20:])
-    key = {"character": "characters", "location": "locations", "insert": "inserts"}[kind]
+    key = {"character": "characters", "location": "locations"}[kind]
     seen, out = set(), []
     for it in cat[key]:
         lb = it["label"].split(" — ")[0]
@@ -168,13 +173,14 @@ def _library_hint(kind: str) -> str:
     return "\n".join(out)
 
 
-CHAR_EXAMPLE = {"id": "tuong_viet", "label": "Tướng Việt (giáp trụ, mũ trụ)", "era": "viet",
-                "roles": ["tướng", "tướng quân", "chủ tướng"], "gender": "male", "age": "adult", "build": "heavy",
-                "skin": "#c9926a", "hair_style": "short_side_part", "hair_color": "#1c1a1f", "outfit": "giap",
-                "hat": "mu_tru", "facial_hair": "long_mustache", "lip_color": "",
-                "colors": [{"part": "plate", "color": "#b9a26a"}, {"part": "armor", "color": "#8a2a24"},
-                           {"part": "helm", "color": "#c9b27a"}, {"part": "plume", "color": "#c8282e"},
-                           {"part": "pants", "color": "#4a1a18"}, {"part": "boots", "color": "#2a1e1a"}]}
+CHAR_EXAMPLE = {"id": "quan_vu", "label": "Quan Vũ (mặt đỏ, râu dài, thanh long đao)", "era": "trung",
+                "roles": ["quan vũ", "quan công", "vân trường"], "gender": "male", "age": "adult",
+                "skin": "do", "eyes": "phoenix", "brows": "silkworm", "mouth": "none", "beard": "flowing",
+                "beard_color": "#1f1b20", "blush": False, "hair_style": "slick", "hair_color": "#1f1b20",
+                "hat": "scarf", "hat_color": "#2f7a4a", "hat_trim": "#e8b93a", "hat_accent": "#f2efe4",
+                "outfit": "robe_armor", "main": "#2f7a4a", "second": "#1f5a36", "trim": "#e8b93a", "belt": "#c8323a",
+                "skirt": "#2f7a4a", "hem": "#1f5a36", "armor_color": "#c9a243", "chest": "mirror", "pauldrons": True,
+                "extras": ["guandao"], "cape_color": "", "flag_color": "", "pole_color": "#2f5a3a"}
 
 
 def _e(kind, x=0, y=0, w=0, h=0, color="", color2="", count=0, points=None, **kw) -> dict:
@@ -199,18 +205,6 @@ LOC_EXAMPLE = {
             _e("banyan", x=0.85, y=0.72, h=1.0, color="#4a6a3a", color2="#5a4636"),
             _e("bamboo", x=0.03, y=0.79, h=0.42, color="#4a6a2a", count=6)]}
 
-INSERT_EXAMPLE = {
-    "id": "ngoc_ty", "label": "Ấn ngọc (ngọc tỷ) trên gối lụa", "tags": ["ấn", "ngọc tỷ", "quốc ấn"], "background": "silk",
-    "shapes": [_e("shadow", x=0.5, y=0.76, w=0.24, h=0.08),
-               _e("rrect", x=0.26, y=0.61, w=0.48, h=0.16, r=0.35, color="#c8282a", shaded=True),
-               _e("rrect", x=0.37, y=0.45, w=0.26, h=0.18, r=0.12, color="#3f9a72", shaded=True),
-               _e("smooth", points=[0.4, 0.45, 0.41, 0.32, 0.48, 0.25, 0.56, 0.28, 0.6, 0.37, 0.6, 0.45],
-                  color="#4fb088", shaded=True),
-               _e("curve", points=[0.44, 0.37, 0.5, 0.3, 0.56, 0.35], color="#2f7a5a", width=0.012),
-               _e("oval", x=0.45, y=0.31, w=0.023, h=0.018, color="#ffffff", alpha=0.35),
-               _e("glow", x=0.5, y=0.44, w=0.27, color="#ffe6a0", alpha=0.25)]}
-
-
 PROP_EXAMPLE = {
     "id": "kiem_vua", "label": "Kiếm báu chuôi rồng (vua)", "tags": ["kiếm", "gươm", "bảo kiếm"], "size": 0.5,
     "grip_x": 0.5, "grip_y": 0.82, "grounded": False, "angle": 35,
@@ -233,9 +227,6 @@ VARIATIONS = {
                  "đổi bố cục: nhìn từ xa, nhiều hậu cảnh, công trình nhỏ hơn", "thêm mặt nước (sông, hồ, ao sen)",
                  "đổi mùa: thu lá vàng đỏ", "đổi địa hình: đồi núi dốc, rừng cây rậm",
                  "đổi bảng màu tổng thể (mái, tường, đất)", "đổi loại công trình chính / chi tiết đặc trưng khác"],
-    "insert": ["đổi nền (gỗ / lụa / giấy / tối)", "đổi góc đặt vật: nghiêng, đặt chéo khung",
-               "đổi chất liệu / màu chính của vật", "thêm đồ vật phụ đi kèm làm bối cảnh",
-               "phóng to vật, cận cảnh chi tiết hoa văn", "đổi kiểu dáng vật sang mẫu khác cùng loại"],
     "prop": ["đổi chất liệu / màu chính (gỗ, đồng, ngọc, sắt, sơn son thếp vàng)", "đổi kiểu dáng sang mẫu khác cùng loại",
              "thêm hoa văn, tua, dải lụa trang trí", "làm giản dị, mộc mạc hơn (đồ của lính, dân)",
              "làm sang trọng hơn (đồ của vua, tướng)", "đổi tỉ lệ: dài / ngắn, to / mảnh hơn"],
@@ -247,12 +238,13 @@ def summarize(kind: str, aid: str) -> str:
     try:
         if kind == "character":
             d = json.loads((CHARACTERS / aid / "character.json").read_text(encoding="utf-8"))
-            prof, rec = d.get("profile", {}), (d.get("recipe") or {}).get("params") or {}
+            prof, rec = d.get("profile", {}), d.get("recipe") or {}
             bits = [prof.get("label", aid)]
-            if rec:
-                bits.append(f"trang phục {rec.get('outfit_type')}, mũ {','.join(rec.get('accessories') or ['none'])}, "
-                            f"tóc {rec.get('hair_style')}, râu {rec.get('facial_hair')}, màu "
-                            + ", ".join(f"{k} {v}" for k, v in (rec.get("colors") or {}).items()))
+            if rec.get("outfit"):
+                o, h = rec.get("outfit") or {}, rec.get("hat") or {}
+                bits.append(f"trang phục {o.get('style')} màu {o.get('main')}/{o.get('second')}, mũ {h.get('style', 'none')} "
+                            f"{h.get('color', '')}, tóc {(rec.get('hair') or {}).get('style')}, mắt {rec.get('eyes')}, "
+                            f"râu {rec.get('beard', 'none')}, đồ kèm {','.join(rec.get('extras') or []) or 'không'}")
             return "; ".join(bits)
         if kind == "location":
             d = json.loads((LOCATIONS / aid / "location.json").read_text(encoding="utf-8"))
@@ -267,12 +259,7 @@ def summarize(kind: str, aid: str) -> str:
             d = json.loads((PROPS / f"{aid}.json").read_text(encoding="utf-8"))
             rec = d.get("recipe") or {}
             return "; ".join([d.get("label", aid), "màu " + ", ".join(dict.fromkeys(e["color"] for e in rec.get("shapes", [])[:8]))])
-        d = json.loads((INSERTS / f"{aid}.json").read_text(encoding="utf-8"))
-        rec = d.get("recipe") or {}
-        bits = [d.get("label", aid)]
-        if rec:
-            bits.append(f"nền {rec.get('background')}; màu " + ", ".join(dict.fromkeys(e["color"] for e in rec.get("shapes", [])[:8])))
-        return "; ".join(bits)
+        return aid
     except (OSError, ValueError, KeyError, TypeError):
         return aid
 
@@ -297,7 +284,7 @@ def project_context(project: str) -> str:
     from . import series   # phim nhiều tập: tài nguyên đã tạo cho mọi tập của bộ phim
     s = series.series_of(project)
     owners = set(series.episodes(s)) | {project} if s else {project}
-    mine = [(k, it["id"]) for k, key in (("character", "characters"), ("location", "locations"), ("insert", "inserts"),
+    mine = [(k, it["id"]) for k, key in (("character", "characters"), ("location", "locations"),
                                          ("prop", "props"))
             for it in cat[key] if it.get("project") in owners and "__" not in it["id"]]
     if mine:
@@ -330,14 +317,18 @@ def build_prompt(kind: str, desc: str, era: str = "", feedback: str = "", avoid:
     base += ["", "Kho đang có (đừng làm trùng — tạo cái khác, nhưng giữ cùng phong cách):", _library_hint(kind), ""]
     if kind == "character":
         base += [
-            "Nhân vật được ghép từ bộ phận có sẵn của engine. Chọn:",
-            "- outfit (trang phục):", _bullets(OUTFITS),
-            "- hat (mũ / khăn):", _bullets(HATS),
-            f"- hair_style: {', '.join(HAIR)}; facial_hair: {', '.join(FACIAL)} (nữ luôn none).",
-            "- skin: màu da tự nhiên (#d8a882 … #f3d7c0 sáng; #b07e56 … #c9926a rám nắng).",
-            "- colors: 3–7 cặp {part, color} tô các phần của trang phục/mũ (xem gợi ý màu ở từng trang phục).",
-            "  Dùng màu khác các nhân vật đang có để dễ phân biệt, nhưng vẫn hợp thời đại và địa vị.",
-            "- lip_color: \"\" hoặc màu môi (nữ).",
+            "Nhân vật chibi kiểu búp bê gỗ: đầu tròn rất to, thân trụ ngắn, KHÔNG tay chân. Nét riêng của nhân vật",
+            "nằm ở KHUÔN MẶT (mắt, mày, râu, màu da), TÓC + MŨ và TRANG PHỤC / GIÁP + đồ kèm. Ghép từ bộ phận có sẵn:",
+            "- eyes:", _bullets(CH_EYES), "- brows:", _bullets(CH_BROWS), "- mouth:", _bullets(CH_MOUTH),
+            "- beard (nữ luôn none):", _bullets(CH_BEARD), "- hair_style:", _bullets(CH_HAIR),
+            "- hat:", _bullets(CH_HATS), "- outfit:", _bullets(CH_OUTFITS), "- extras (0–3 thứ):", _bullets(CH_EXTRAS),
+            "- skin: một trong " + ", ".join(f"{k} ({v})" for k, v in CH_SKINS.items()) + " — hoặc #rrggbb.",
+            "- Màu: main = màu chính áo, second = màu phụ (vạt, nẹp), trim = viền / kim loại, belt = đai, skirt = vạt dưới,",
+            "  hem = gấu áo, armor_color = màu giáp lộ ở ngực (robe_armor), hat_color / hat_trim / hat_accent (lông, ngọc,",
+            "  lông trĩ...), cape_color / flag_color / pole_color (cán vũ khí). Trường không dùng: \"\".",
+            "  Phối màu tương phản rõ, khác các nhân vật đang có để nhận ra từ xa, nhưng hợp thời đại và địa vị.",
+            "- chest: mirror (hộ tâm kính) / beast (mặt thú); pauldrons: có giáp vai (armor, robe_armor).",
+            "- blush: má hồng (nữ, trẻ con).",
             "- id: snake_case không dấu, ngắn (vd tu_si_phat_giao). label: tên tiếng Việt + mô tả trang phục trong ngoặc.",
             "- roles: 4–10 từ khoá vai tiếng Việt (chữ thường) mà kịch bản hay dùng để gọi nhân vật này.",
             "Ví dụ (nhân vật đã có):", json.dumps(CHAR_EXAMPLE, ensure_ascii=False)]
@@ -374,18 +365,6 @@ def build_prompt(kind: str, desc: str, era: str = "", feedback: str = "", avoid:
             "- Dùng 6–30 hình. Các hình (kind):", _bullets(PROP_SHAPES),
             "- id: snake_case không dấu. label: tên vật + chi tiết ngắn. tags: 4–8 từ khoá tiếng Việt chữ thường.",
             "Ví dụ (kiếm):", json.dumps(PROP_EXAMPLE, ensure_ascii=False)]
-    else:
-        base += [
-            "Ảnh chèn = cận cảnh MỘT đạo cụ/vật đặt giữa khung 16:9 trên nền (background: wood gỗ, silk lụa đỏ,",
-            "dark tối, paper giấy). App tự thêm vignette. Toạ độ x, y, w, h, points là TỈ LỆ 0–1 theo chiều rộng /",
-            "chiều cao khung (w,h của oval/circle/glow/shadow là bán kính). width = độ dày nét theo tỉ lệ chiều rộng.",
-            "r của rrect = độ bo. alpha 0–1. rotate = độ xoay (độ) quanh tâm hình. shaded = true để có khối sáng tối",
-            "kiểu rối giấy (nên dùng cho thân vật chính). Vẽ theo thứ tự, phần tử sau đè phần tử trước.",
-            "- Vật chiếm khoảng 40–70% khung, có bóng đổ (shadow) bên dưới, thêm vài mảng sáng nhỏ (alpha 0.2–0.4).",
-            "- Dùng 10–40 hình. Không chữ thật; chữ viết dùng brush_text.",
-            "Các hình (kind):", _bullets(INSERT_SHAPES),
-            "- id: snake_case không dấu. label: tên vật + chi tiết ngắn. tags: 5–10 từ khoá tiếng Việt chữ thường.",
-            "Ví dụ (ảnh chèn đã có):", json.dumps(INSERT_EXAMPLE, ensure_ascii=False)]
     return "\n".join(base)
 
 
@@ -418,23 +397,48 @@ def _words(v, n: int = 14) -> list[str]:
     return [str(x).strip().lower() for x in (v or []) if str(x).strip()][:n]
 
 
+def _pick(v, d: dict, default: str) -> str:
+    return v if v in d else default
+
+
 def clean_character(r: dict) -> dict:
     gender = r.get("gender") if r.get("gender") in ("male", "female") else "male"
-    params = {"gender": gender, "age": r.get("age") if r.get("age") in ("child", "young", "adult", "old") else "adult",
-              "build": r.get("build") if r.get("build") in ("slim", "normal", "heavy") else "normal",
-              "skin": _hex(r.get("skin"), "#e2b08a"),
-              "hair_style": r.get("hair_style") if r.get("hair_style") in HAIR else "short_side_part",
-              "hair_color": _hex(r.get("hair_color"), "#1c1a1f"),
-              "outfit_type": r.get("outfit") if r.get("outfit") in OUTFITS else "giao_linh",
-              "facial_hair": r.get("facial_hair") if r.get("facial_hair") in FACIAL and gender == "male" else "none",
-              "colors": {c["part"]: c["color"] for c in r.get("colors") or []
-                         if isinstance(c, dict) and c.get("part") in COLOR_PARTS and HEX.match(str(c.get("color", "")))}}
-    if r.get("hat") in HATS and r["hat"] != "none":
-        params["accessories"] = [r["hat"]]
-    if HEX.match(str(r.get("lip_color") or "")):
-        params["lip_color"] = r["lip_color"]
+    age = r.get("age") if r.get("age") in ("child", "young", "adult", "old") else "adult"
+    skin = r.get("skin") if r.get("skin") in CH_SKINS else _hex(r.get("skin"), "sang")
+    outfit = _pick(r.get("outfit"), CH_OUTFITS, "robe")
+    main = _hex(r.get("main"), "#2f4a6a")
+    second = _hex(r.get("second"), "#a8303c")
+    trim = _hex(r.get("trim"), "#e8b33a")
+    o = {"style": outfit, "main": main, "second": second, "trim": trim}
+    for k in ("belt", "skirt", "hem"):
+        if HEX.match(str(r.get(k) or "")):
+            o[k] = r[k]
+    if outfit in ("armor", "robe_armor"):
+        o["chest"] = "beast" if r.get("chest") == "beast" else "mirror"
+        o["pauldrons"] = bool(r.get("pauldrons"))
+        if HEX.match(str(r.get("armor_color") or "")):
+            o["armor"] = o["pauldron_color"] = r["armor_color"]
+    hat = _pick(r.get("hat"), CH_HATS, "none")
+    h = {"style": hat, "color": _hex(r.get("hat_color"), "#2a2a36"), "trim": _hex(r.get("hat_trim"), "#e8b33a")}
+    acc = r.get("hat_accent")
+    if HEX.match(str(acc or "")):
+        h.update({"plume": acc, "jewel": acc, "fur": acc, "feather": acc})
+    chibi = {"skin": skin, "look": .2, "eyes": _pick(r.get("eyes"), CH_EYES, "dash"),
+             "brows": _pick(r.get("brows"), CH_BROWS, "none"), "mouth": _pick(r.get("mouth"), CH_MOUTH, "none"),
+             "beard": _pick(r.get("beard"), CH_BEARD, "none") if gender == "male" else "none",
+             "blush": bool(r.get("blush")),
+             "hair": {"style": _pick(r.get("hair_style"), CH_HAIR, "slick"), "color": _hex(r.get("hair_color"), "#2f2a30")},
+             "hat": h, "outfit": o,
+             "extras": list(dict.fromkeys(x for x in (r.get("extras") or []) if x in CH_EXTRAS))[:3]}
+    if HEX.match(str(r.get("beard_color") or "")):
+        chibi["beard_color"] = r["beard_color"]
+    for src, dst in (("cape_color", "cape"), ("pole_color", "pole")):
+        if HEX.match(str(r.get(src) or "")):
+            chibi[dst] = r[src]
+    if HEX.match(str(r.get("flag_color") or "")):
+        chibi["flag"] = {"color": r["flag_color"], "border": trim, "mark": True}
     return {"label": str(r.get("label") or "Nhân vật mới")[:80], "era": r.get("era") if r.get("era") in ("viet", "trung") else "viet",
-            "roles": _words(r.get("roles")), "params": params}
+            "roles": _words(r.get("roles")), "gender": gender, "age": age, "chibi": chibi}
 
 
 def _clean_el(e: dict, kinds) -> dict | None:
@@ -459,12 +463,6 @@ def clean_location(r: dict) -> dict:
             "variants": variants,
             "far": [x for x in (_clean_el(e, LOC_ELEMENTS) for e in (r.get("far") or [])[:40]) if x],
             "mid": [x for x in (_clean_el(e, LOC_ELEMENTS) for e in (r.get("mid") or [])[:80]) if x]}
-
-
-def clean_insert(r: dict) -> dict:
-    bg = r.get("background") if r.get("background") in ("wood", "silk", "dark", "paper") else "wood"
-    return {"label": str(r.get("label") or "Ảnh chèn mới")[:80], "tags": _words(r.get("tags")), "background": bg,
-            "shapes": [x for x in (_clean_el(e, INSERT_SHAPES) for e in (r.get("shapes") or [])[:120]) if x]}
 
 
 def clean_prop(r: dict) -> dict:
@@ -495,7 +493,7 @@ def _pts(e: dict, W: float, H: float) -> list[tuple[float, float]]:
 
 
 def _draw_shape(c: skia.Canvas, e: dict, W: float, H: float) -> None:
-    """Hình cơ bản dùng chung cho bối cảnh và ảnh chèn."""
+    """Hình cơ bản dùng chung cho bối cảnh và đạo cụ."""
     from .gen.hist_locs import glow, soft
     k, col, a = e["kind"], e["color"], e["alpha"]
     x, y, w, h = e["x"] * W, e["y"] * H, e["w"] * W, e["h"] * H
@@ -692,42 +690,6 @@ def render_location(aid: str, rec: dict, out_root: Path = LOCATIONS) -> list[str
     return ids
 
 
-# ---- ảnh chèn
-def render_insert(aid: str, rec: dict, out_root: Path = INSERTS) -> str:
-    from .gen import hist_inserts as hi
-    W, H = hi.W, hi.H
-    s = skia.Surface(W, H)
-    c = s.getCanvas()
-    if rec["background"] == "paper":
-        c.drawRect(hi.R(0, 0, W, H), fill("#e8dcc0"))
-        rng = random.Random(5)
-        for _ in range(60):
-            c.drawCircle(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(20, 90), fill("#d8c8a4", rng.uniform(0.1, 0.3)))
-    else:
-        hi._bg(c, rec["background"])
-    for e in rec["shapes"]:
-        if e["kind"] == "brush_text":
-            x, y = e["x"] * W, e["y"] * H
-            cols = max(1, min(16, e["count"] or 5))
-            hi._brush_text(c, x, y, x + e["w"] * W, y + e["h"] * H, cols, max(2, int(cols * 0.9)),
-                           e["color"], seed=int(x + y) % 97)
-        else:
-            _draw_shape(c, e, W, H)
-    hi._vig(c)
-    img = s.makeImageSnapshot()
-    out_root.mkdir(parents=True, exist_ok=True)
-    save_png(img, out_root / f"{aid}.png")
-    th = skia.Surface(480, 270)
-    th.getCanvas().drawImageRect(img, hi.R(0, 0, 480, 270), skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear))
-    (out_root / "thumbs").mkdir(exist_ok=True)
-    save_png(th.makeImageSnapshot(), out_root / "thumbs" / f"{aid}.png")
-    meta = {"id": aid, "label": rec["label"], "tags": rec["tags"], "image": f"{aid}.png", "style": "cutout",
-            "camera_default": "push_in_slow", "provenance": {"kind": "ai_recipe", "generator": "sutoon.ai_assets"},
-            "recipe": rec}
-    (out_root / f"{aid}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    return aid
-
-
 # ---- đạo cụ cầm tay
 PROP_PX = 1024
 
@@ -769,19 +731,12 @@ def render_prop(aid: str, rec: dict, out_root: Path = PROPS) -> str:
 
 # ---- nhân vật
 def render_character(aid: str, rec: dict, out_root: Path = CHARACTERS) -> str:
-    from .gen import hist_chars as hc
-    from .render import puppetgen as pg
-    hc.register()
-    meta = {"label": rec["label"], "tags": rec["roles"], "library": True}
-    path = pg.make_character(aid, dict(rec["params"]), out_root, meta=meta, preview=True)
-    data = json.loads(path.read_text(encoding="utf-8"))
-    prof = data.setdefault("profile", {})
-    prof.update({"label": rec["label"], "era": rec["era"], "roles": rec["roles"],
-                 "tags": list(dict.fromkeys(rec["roles"] + prof.get("tags", []))),
-                 "gender": rec["params"].get("gender", "male"), "age": rec["params"].get("age", "adult")})
-    data["provenance"] = {"kind": "ai_recipe", "generator": "sutoon.ai_assets", "note": "Nhân vật tạo bằng Claude."}
-    data["recipe"] = rec
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    from .gen.chibi_cast import profile
+    from .render import chibi
+    rc = dict(rec["chibi"], id=aid, name=rec["label"].split(" (")[0],
+              request=rec.get("request", ""), project=rec.get("project", ""), engine=rec.get("engine", ""))
+    chibi.make_character(aid, rc, out_root, profile(rec),
+                         {"kind": "ai_recipe", "generator": "sutoon.ai_assets", "note": "Nhân vật tạo bằng Claude."})
     return aid
 
 
@@ -791,9 +746,7 @@ def _exists(kind: str, aid: str) -> bool:
         return (CHARACTERS / aid).exists()
     if kind == "location":
         return (LOCATIONS / aid).exists() or any(LOCATIONS.glob(f"{aid}__*"))
-    if kind == "prop":
-        return (PROPS / f"{aid}.json").exists()
-    return (INSERTS / f"{aid}.json").exists()
+    return (PROPS / f"{aid}.json").exists()
 
 
 def delete(kind: str, aid: str) -> None:
@@ -806,14 +759,13 @@ def delete(kind: str, aid: str) -> None:
         for d in [LOCATIONS / aid, *LOCATIONS.glob(f"{aid}__*")]:
             shutil.rmtree(d, ignore_errors=True)
     else:
-        root = PROPS if kind == "prop" else INSERTS
-        for f in (root / f"{aid}.json", root / f"{aid}.png", root / "thumbs" / f"{aid}.png"):
+        for f in (PROPS / f"{aid}.json", PROPS / f"{aid}.png", PROPS / "thumbs" / f"{aid}.png"):
             f.unlink(missing_ok=True)
 
 
 def thumb(kind: str, aid: str) -> str:
     return {"character": f"/assets/characters/{aid}/preview.png", "location": f"/assets/locations/{aid}/thumb.png",
-            "insert": f"/assets/inserts/thumbs/{aid}.png", "prop": f"/assets/props/thumbs/{aid}.png"}[kind] + f"?v={int(time.time())}"
+            "prop": f"/assets/props/thumbs/{aid}.png"}[kind] + f"?v={int(time.time())}"
 
 # ------------------------------------------------------------------ bộ AI: chỉ Claude (ChatGPT chỉ dùng để chuyển thể / chia shot)
 ENGINE_NAMES = {"claude": "Claude"}
@@ -865,7 +817,7 @@ def create(kind: str, desc: str, era: str = "", feedback: str = "", avoid: list[
         raise ValueError("Hãy mô tả tài nguyên cần tạo.")
     eng = eng or engine()
     r = _generate(build_prompt(kind, desc, era, feedback, avoid, project), schema(kind), eng)
-    rec = {"character": clean_character, "location": clean_location, "insert": clean_insert, "prop": clean_prop}[kind](r)
+    rec = {"character": clean_character, "location": clean_location, "prop": clean_prop}[kind](r)
     rec["request"] = desc.strip()[:600]
     rec["project"] = project
     rec["engine"] = eng
@@ -878,10 +830,8 @@ def create(kind: str, desc: str, era: str = "", feedback: str = "", avoid: list[
         render_character(aid, rec)
     elif kind == "location":
         render_location(aid, rec)
-    elif kind == "prop":
-        render_prop(aid, rec)
     else:
-        render_insert(aid, rec)
+        render_prop(aid, rec)
     log.info("%s tạo %s: %s", ENGINE_NAMES[eng], kind, aid)
     return {"kind": kind, "id": aid, "label": rec["label"], "thumb": thumb(kind, aid)}
 
@@ -903,7 +853,7 @@ def plan_schema() -> dict:
 
 
 def audit(project: str) -> dict:
-    """Rà TỪNG SHOT của dự án (máy làm, không cần AI): mọi vai / bối cảnh / ảnh chèn / đồ cầm tay đang dùng, cái nào
+    """Rà TỪNG SHOT của dự án (máy làm, không cần AI): mọi vai / bối cảnh / đồ cầm tay đang dùng, cái nào
     thiếu tài nguyên, những vai / nơi đang dùng CHUNG một tài nguyên (có thể là trùng), và tài nguyên của cả bộ phim
     (các tập khác) để đồng bộ. Vai đám đông, bản riêng theo shot (id@shot) tính theo vai gốc."""
     from . import asset_library as lib
@@ -917,19 +867,13 @@ def audit(project: str) -> dict:
     cat = lib.catalog()
     cm = {c["id"]: c for c in cat["characters"]}
     lm = {l["id"]: l for l in cat["locations"]}
-    im = {i["id"]: i for i in cat["inserts"]}
     ser = S.series_of(project)
     owners = (set(S.episodes(ser)) | {project}) if ser else {project}
     shots_c: dict[str, list[str]] = {}
     shots_l: dict[str, list[str]] = {}
-    inserts, props = [], {}
+    props = {}
     for sh in sb.shots:
-        if sh.location.startswith("insert:"):
-            if sh.location[7:] not in im:
-                inserts.append({"id": sh.id, "name": f"Ảnh chèn shot {sh.id}", "asset": sh.location[7:], "missing": True,
-                                "text": " ".join(ln.text for ln in sh.lines)[:200] or (sh.subtitle or "")})
-        else:
-            shots_l.setdefault(sh.location, []).append(sh.id)
+        shots_l.setdefault(sh.location, []).append(sh.id)
         for ci in sh.characters:
             shots_c.setdefault(ci.id.split("@")[0], []).append(sh.id)
             if ci.prop and not handheld.resolve(ci.prop):   # đồ cầm tay không có trong kho
@@ -979,7 +923,7 @@ def audit(project: str) -> dict:
         return {a: ids + outside.get(a, []) for a, ids in g.items() if len(ids) + len(outside.get(a, [])) > 1}
     lib_c = [c for c in cat["characters"] if c.get("project") in owners and c["id"].startswith(PREFIX)]
     lib_l = [l for l in cat["locations"] if l.get("project") in owners and l["id"] == l["base"]]
-    return {"title": sb.title, "chars": chars, "locs": locs, "inserts": inserts,
+    return {"title": sb.title, "chars": chars, "locs": locs,
             "props": [{"id": k, "name": k, "targets": v} for k, v in props.items()],
             "others_c": others_c, "others_l": others_l,
             "dup_c": clusters(chars, "asset", others_c), "dup_l": clusters(locs, "base", others_l),
@@ -1009,7 +953,6 @@ def plan_prompt(project: str, a: dict | None = None) -> str:
         "", project_context(project), "",
         "NHÂN VẬT CỦA TẬP:", *map(cl, a["chars"]), "",
         "BỐI CẢNH CỦA TẬP:", *map(ll, a["locs"]), "",
-        "ẢNH CHÈN THIẾU:", *([f"- id={i['id']}: câu: {i['text']}" for i in a["inserts"]] or ["- (không có)"]), "",
         "ĐỒ CẦM TAY THIẾU:", *([f"- {p['name']}: " + ", ".join(t["id"] + f" ({t['who']})" for t in p["targets"])
                                for p in a["props"]] or ["- (không có)"]), "",
         "NHÂN VẬT ĐANG DÙNG CHUNG MỘT HÌNH (mã hình: các vai):", *dl(a["dup_c"]), "",
@@ -1024,7 +967,7 @@ def plan_prompt(project: str, a: dict | None = None) -> str:
         "  \"~tên\" cho vai / nơi của tập khác). Khác nhau -> mỗi người / nơi khác cần 1 item riêng. Trong một nhóm,",
         "  tối đa MỘT nhóm cùng nhau được giữ tài nguyên đang dùng (ưu tiên nhóm xuất hiện nhiều shot nhất).",
         "- Vai đám đông: hai đội quân / đám dân KHÁC phe, khác tầng lớp phải khác hình; cùng một đội ngũ thì giữ chung.",
-        "- targets: các id cùng dùng tài nguyên mới (cùng một người / một nơi). kind=insert: id shot. kind=prop: \"shot|vai\".",
+        "- targets: các id cùng dùng tài nguyên mới (cùng một người / một nơi). kind=prop: \"shot|vai\".",
         "- action=reuse chỉ khi reuse_id ở danh sách tài nguyên của bộ phim và đúng là người / nơi đó, không đang là",
         "  người / nơi khác.",
         "- name: tên ngắn tiếng Việt. desc: mô tả hình ảnh cụ thể đủ để hoạ sĩ vẽ (nhân vật: trang phục, màu, tuổi, nét",
@@ -1050,8 +993,6 @@ def _auto_desc(kind: str, e: dict) -> str:
         tod = {"night": "ban đêm", "dusk": "lúc hoàng hôn", "fog": "trời sương", "indoor": "trong nhà"}.get(e.get("tod"), "ban ngày")
         extra = e["desc"] if e["desc"] and same_key(e["desc"]) != same_key(e["name"]) else ""
         return ". ".join(x for x in (e["name"], extra, f"Cảnh {tod}, đúng thời đại của phim") if x)
-    if kind == "insert":
-        return f"Ảnh chèn cận cảnh minh hoạ: {e.get('text') or e['name']}"
     return f"Đồ cầm tay: {e['name']}"
 
 
@@ -1063,9 +1004,8 @@ def plan(project: str, eng: str | None = None) -> list[dict]:
     a = audit(project)
     cat = lib.catalog()
     thumbs = {(k, it["id"]): it["thumb"] for k, key in (("character", "characters"), ("location", "locations"),
-                                                         ("insert", "inserts"), ("prop", "props")) for it in cat[key]}
+                                                         ("prop", "props")) for it in cat[key]}
     ents = {"character": {c["id"]: c for c in a["chars"]}, "location": {l["id"]: l for l in a["locs"]},
-            "insert": {i["id"]: i for i in a["inserts"]},
             "prop": {t["id"]: {**t, "name": p["name"], "missing": True} for p in a["props"] for t in p["targets"]}}
     out: list[dict] = []
     taken: set[tuple[str, str]] = set()
@@ -1088,7 +1028,7 @@ def plan(project: str, eng: str | None = None) -> list[dict]:
         if not targets or not desc.strip():
             return
         if reuse and (reuse not in {i["id"] for i in cat[{"character": "characters", "location": "locations",
-                                                        "insert": "inserts", "prop": "props"}[kind]]}
+                                                        "prop": "props"}[kind]]}
                       or used_by(kind, reuse) - set(targets)):
             if auto:
                 return   # đồng bộ tự động mà tài nguyên đang là người / nơi khác: bỏ qua
@@ -1119,7 +1059,7 @@ def plan(project: str, eng: str | None = None) -> list[dict]:
                         "Đồng bộ với các tập khác của bộ phim (cùng tên).", reuse=rid, auto=True)
     # 2) AI phân định
     r = _generate(plan_prompt(project, a), plan_schema(), eng) if any(
-        (a["dup_c"], a["dup_l"], a["inserts"], a["props"], [c for c in a["chars"] if c["missing"]],
+        (a["dup_c"], a["dup_l"], a["props"], [c for c in a["chars"] if c["missing"]],
          [l for l in a["locs"] if l["missing"]])) else {}
     for it in (r.get("items") or [])[:PLAN_MAX]:
         kind = it.get("kind")
@@ -1170,7 +1110,7 @@ def plan(project: str, eng: str | None = None) -> list[dict]:
     def n_of(x):
         return sum(ents[x["kind"]].get(t, {}).get("n", 1) for t in x["targets"])
     out.sort(key=lambda x: (x["reuse"] == "", not any(ents[x["kind"]][t].get("missing") for t in x["targets"]),
-                            {"character": 0, "location": 1, "insert": 2, "prop": 3}[x["kind"]], -n_of(x)))
+                            {"character": 0, "location": 1, "prop": 3}[x["kind"]], -n_of(x)))
     return out
 
 
@@ -1200,10 +1140,6 @@ def apply_to_project(project: str, item: dict, aid: str) -> str:
             best = next((l["id"] for l in variants if l["time_of_day"] == want), None) or \
                 next((l["id"] for l in variants if l["time_of_day"] == {"indoor": "day", "day": "indoor"}.get(want)), aid)
             P.replace(project, sh.id, "location", best, None, "all")
-        elif kind == "insert":
-            if not any(s.id == t for s in sb.shots):
-                continue
-            P.replace(project, t, "insert", aid, None, "shot")
         elif kind == "prop":
             sid, _, cid = t.partition("|")
             if not any(s.id == sid for s in sb.shots):
@@ -1212,7 +1148,7 @@ def apply_to_project(project: str, item: dict, aid: str) -> str:
         done += 1
     if not done:
         return "đã thêm vào kho"
-    return f"đã gắn cho {done} {'shot' if kind in ('insert', 'prop') else KINDS[kind]}"
+    return f"đã gắn cho {done} {'shot' if kind == 'prop' else KINDS[kind]}"
 
 
 # ------------------------------------------------------------------ chạy nền (một việc một lúc)

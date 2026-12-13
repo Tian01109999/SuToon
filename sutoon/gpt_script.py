@@ -15,7 +15,7 @@ from . import asset_library as lib
 from . import chatgpt, settings
 from .gen import hist_actions
 from .schema import CharacterDef, CharacterInShot, Line, LocationDef, Overlay, Shot, Storyboard
-from .asset_match import guess_era, guess_gender, low, pick_character, pick_insert, pick_location, slug
+from .asset_match import guess_era, guess_gender, low, pick_character, pick_location, slug
 
 log = logging.getLogger("sutoon.gpt")
 PROPS = ["sword", "spear", "scroll", "fan", "flag", "torch_fire", "hot", "oil_lamp", "cane", "knife"]
@@ -33,8 +33,10 @@ SYSTEM = """Bạn là biên kịch kiêm đạo diễn phân cảnh cho phim ho�
 Nhiệm vụ: đọc kịch bản người dùng đưa (văn xuôi, truyện kể, bài sử hay kịch bản có thoại) và {task}
 
 KỸ THUẬT (luôn tuân theo)
-1. Chỉ dùng mã tài nguyên có trong DANH MỤC KHO bên dưới (nhân vật, bối cảnh, ảnh chèn, động tác, đồ cầm tay).
-   Chọn tài nguyên hợp triều đại (Việt hay Trung), vai (vua, quan, tướng, lính, dân...), giới tính, tuổi.
+1. Chỉ dùng mã tài nguyên có trong DANH MỤC KHO bên dưới (nhân vật, bối cảnh, động tác, đồ cầm tay).
+   Kho nhân vật / bối cảnh rất ít: app tạo riêng cho từng dự án. Chỉ gán "asset" khi tài nguyên trong kho ĐÚNG là
+   người / nơi đó (vd Lữ Bố -> lu_bo); còn lại để asset = "" và mô tả kỹ (description: trang phục, tuổi, nét riêng;
+   tên cảnh: công trình, cảnh vật) để app vẽ mới.
 2. Mỗi nhân vật có tên riêng khai báo MỘT lần trong "characters", tên viết thống nhất trong mọi shot.
    "title": danh xưng ngắn hiện trên thẻ tên (2–6 từ, vd "Tiết chế nhà Trần", "Vua nước Đại Việt").
    "importance": "main" (nhân vật chính), "supporting" (vai quan trọng: vua, chủ tướng, người có vai trò rõ
@@ -44,8 +46,9 @@ KỸ THUẬT (luôn tuân theo)
    "Bá quan" (vd "Quân Nam Hán", "Quân Trần", "Dân làng"), importance "crowd". Trong shot chỉ đặt vai đám đông
    MỘT lần: máy tự nhân thành đội hình nhiều hàng người đồng phục, không rõ mặt, phía sau nhân vật chính.
    Đừng khai báo từng người lính riêng lẻ không tên.
-3. "scenes": mỗi địa điểm + thời điểm khác nhau là một cảnh; chọn asset bối cảnh có hậu tố thời điểm phù hợp
-   (__night = đêm, __dusk = hoàng hôn, __fog = sương...). Mã không hậu tố là ban ngày / trong nhà.
+3. "scenes": mỗi địa điểm + thời điểm khác nhau là một cảnh, tên cảnh nêu rõ nơi và thời điểm (vd "Doanh trại quân
+   Thanh ban đêm"); nếu kho có đúng nơi đó thì chọn asset có hậu tố thời điểm phù hợp (__night = đêm, __dusk = hoàng
+   hôn, __fog = sương...), không thì asset = "".
 4. Mỗi shot dài khoảng 2–7 giây: tối đa 1–2 câu thoại ngắn, hoặc 1 câu lời dẫn. Lời dẫn dùng speaker "narrator".
    Shot chỉ có hành động, không lời ("lines" rỗng) là hợp lệ và nên dùng để phim có nhịp.
 5. Mỗi shot tối đa 4 nhân vật; người nói phải có mặt trong shot. Đặt slot khác nhau; hai người đối thoại thì
@@ -58,8 +61,7 @@ KỸ THUẬT (luôn tuân theo)
 6. Framing: "wide" mở cảnh / đông người / trận đánh; "medium" đối thoại; "close" câu thoại hoặc phản ứng cảm xúc mạnh.
    Camera: "static", "push_in_slow" (nhấn mạnh), "pan_left"/"pan_right" (lướt cảnh rộng), "shake" (chấn động,
    giao chiến), "zoom_in"/"zoom_out".
-7. "insert" (ảnh chèn toàn khung) cho cận cảnh đồ vật có trong kho (bản đồ, chiếu chỉ, ngọc tỷ, lệnh bài...).
-   Shot chèn thì "characters" rỗng; không dùng thì insert = "".
+7. Không có ảnh chèn toàn khung: đồ vật cần cận cảnh thì cho nhân vật cầm ("prop") và dùng framing "close".
 8. Động tác và biểu cảm khớp nội dung: quỳ tâu, vái, chỉ tay, vung kiếm, giận dữ, sợ hãi, khóc...
    Hạn chế "neutral": câu hô xung trận, ra lệnh gấp -> angry; mưu kế đắc ý -> smirk/happy; lo âu -> nervous;
    thất bại, hoảng loạn -> scared/shocked. Không viết câu thoại chỉ là tiếng kêu vô nghĩa ("A!", "Hả?", "Ồ!");
@@ -87,7 +89,7 @@ STYLES = {
     "film": ("CHUYỂN THỂ kịch bản thành phim hoạt hình: kể chuyện bằng hình ảnh, hành động và lời thoại của nhân vật.",
              """CÁCH CHUYỂN THỂ — PHIM, ÍT LỜI DẪN
 - "Show, don't tell": phần kể, mô tả trong kịch bản phải biến thành việc nhân vật LÀM trên màn hình (động tác, biểu cảm,
-  bối cảnh, ảnh chèn) và lời nhân vật NÓI với nhau. Ví dụ: "Vua giận dữ ra lệnh xuất quân" -> shot vua đập tay giận dữ
+  bối cảnh) và lời nhân vật NÓI với nhau. Ví dụ: "Vua giận dữ ra lệnh xuất quân" -> shot vua đập tay giận dữ
   + câu thoại của vua ra lệnh + shot tướng quỳ nhận lệnh "Thần tuân chỉ!".
 - Viết lời thoại tự nhiên, ngắn (thường dưới 20 từ), xưng hô đúng thời phong kiến: trẫm, khanh, thần, bệ hạ,
   tướng quân, ta, ngươi, phụ hoàng, nương nương... Nhân vật có thể nói điều kịch bản chỉ kể gián tiếp.
@@ -134,8 +136,7 @@ STYLES = {
   trầm, căng thẳng, báo hiệu biến động -> cang_thang; bí ẩn, mưu tính -> huyen_bi.
 - "MÀN HÌNH TỐI DẦN" -> "effects" ["fade_black"] ở shot cuối trước đó. "CHỮ HIỆN LÊN: ..." -> một shot "chapter" =
   dòng chữ ấy (vd "Hết tập 01 — Tập 02: Hai người con, một ngôi chúa"), không nhân vật, không lời.
-- Đồ vật được máy quay cận (viên ngọc, cháp hoa, chiếu chỉ...): dùng ảnh chèn "insert" nếu kho có, không thì shot
-  "close" vào nhân vật đang cầm.
+- Đồ vật được máy quay cận (viên ngọc, cháp hoa, chiếu chỉ...): shot "close" vào nhân vật đang cầm.
 - Một nhân vật ở nhiều độ tuổi (vd lúc sơ sinh và khi lớn) vẫn là MỘT vai, cùng tên.
 - Tôn trọng "QUY ƯỚC CHUYỂN THỂ" của tác giả (nếu có) ở cuối đề bài."""),
     "faithful": ("chia thành danh sách SHOT để dựng, bám sát nguyên văn.",
@@ -156,7 +157,6 @@ def _catalog_text() -> str:
     for l in cat["locations"]:
         lines.append(f"- {l['id']}: {l['label']} · {era.get(l['era'], l['era'])} · {l['time_of_day']} · "
                      f"{', '.join(l.get('slots', []))}")
-    lines += ["", "Ảnh chèn:"] + [f"- {i['id']}: {i['label']}" for i in cat["inserts"]]
     lines += ["", "Động tác:"] + [f"- {k}: {v}" for k, v in hist_actions.LABELS.items()]
     lines += ["", "Đồ cầm tay:"] + [f"- {k}: {v}" for k, v in PROPS_VI.items()]
     snd = _sound()
@@ -182,7 +182,7 @@ def response_schema() -> dict:
     enum = lambda vals: {"type": "string", "enum": list(vals)}  # noqa: E731
     slots = sorted({x for l in cat["locations"] for x in l.get("slots", [])} | set(GENERIC_SLOTS))
     snd = _sound()
-    scene_p = {"name": s(), "asset": enum(l["id"] for l in cat["locations"])}
+    scene_p = {"name": s(), "asset": enum([""] + [l["id"] for l in cat["locations"]])}
     shot_snd = {}
     if snd["ambience"]:
         scene_p["ambience"] = enum([""] + [i["id"] for i in snd["ambience"]])
@@ -199,12 +199,11 @@ def response_schema() -> dict:
             "characters": {"type": "array", "items": {"type": "object", "properties": {
                 "name": s(), "title": s(), "importance": enum(["main", "supporting", "minor", "crowd"]),
                 "description": s(), "gender": enum(["male", "female"]),
-                "age": enum(["child", "young", "adult", "old"]), "asset": enum(c["id"] for c in cat["characters"])}}},
+                "age": enum(["child", "young", "adult", "old"]), "asset": enum([""] + [c["id"] for c in cat["characters"]])}}},
             "scenes": {"type": "array", "items": {"type": "object", "properties": scene_p}},
             "shots": {"type": "array", "items": {"type": "object", "properties": {
                 "chapter": s(),
                 "scene": s(),
-                "insert": enum([""] + [i["id"] for i in cat["inserts"]]),
                 "framing": enum(["wide", "medium", "close"]),
                 "camera": enum(["static", "zoom_in", "zoom_out", "pan_left", "pan_right", "push_in_slow", "shake"]),
                 "characters": {"type": "array", "items": {"type": "object", "properties": {
@@ -237,7 +236,6 @@ class Builder:
         cat = lib.catalog()
         self.cmeta = {c["id"]: c for c in cat["characters"]}
         self.lmeta = {l["id"]: l for l in cat["locations"]}
-        self.ins_ids = {i["id"] for i in cat["inserts"]}
         self.sb, self.keep, self.keep_locs = sb, keep or {}, keep_locs or {}
         self.by_name = {low(c.name): c.id for c in sb.characters if "@" not in c.id}
         self.used = {c.asset_id for c in sb.characters if c.asset_id}
@@ -266,7 +264,8 @@ class Builder:
         kk = self.keep.get(" ".join(key.split())) or self.keep.get(key)
         manual = kk in self.cmeta
         aid = kk if manual else asset if asset in self.cmeta else pick_character(f"{name} {desc}", self.used, self.era)
-        self.used.add(aid)
+        if aid:
+            self.used.add(aid)
         m = self.cmeta.get(aid, {})
         tags = [importance] if importance in ("main", "supporting", "minor", "crowd") else []
         sb.characters.append(CharacterDef(id=cid, name=name.strip(), role=(title or desc).strip(), description=desc,
@@ -287,7 +286,7 @@ class Builder:
         aid = kl if kl in self.lmeta else asset if asset in self.lmeta else pick_location(name, None, self.era)
         lid = self._new_loc_id()
         self.sb.locations.append(LocationDef(id=lid, name=name.strip(), description=name.strip(), asset_id=aid,
-                                             time_of_day=self.lmeta.get(aid, {}).get("time_of_day", "day")))
+                                             time_of_day=self.lmeta.get(aid, {}).get("time_of_day") or _guess_tod(name)))
         self.scenes[low(name)] = lid
         if ambience in self.amb_ids:
             self.sb.audio.setdefault("ambience", {})[lid] = ambience
@@ -308,10 +307,8 @@ class Builder:
     def scene_for(self, name: str, last: str | None) -> str | None:
         if low(name) in self.scenes:
             return self.scenes[low(name)]
-        if name.strip():   # GPT nêu cảnh chưa khai báo -> tự gán
-            kl = self.keep_locs.get(" ".join(low(name).split()))
-            if kl in self.lmeta or pick_location(name, None, self.era):
-                return self._add_loc(name)
+        if name.strip():   # GPT nêu cảnh chưa khai báo -> thêm (kho không có thì để trống, tạo riêng cho dự án)
+            return self._add_loc(name)
         return last or (self.sb.locations[0].id if self.sb.locations else None)
 
     def shots(self, raws: list[dict], ids: list[str], last_loc: str | None = None) -> list[Shot]:
@@ -321,18 +318,12 @@ class Builder:
             ov = []
             if (raw.get("chapter") or "").strip():
                 ov.append(Overlay(kind="chapter_card", title=raw["chapter"].strip()))
-            ins = raw.get("insert") or ""
-            if ins and ins not in self.ins_ids:
-                ins = pick_insert(ins) or ""
-            if ins:
-                location, chars = f"insert:{ins}", []
-            else:
-                lid = self.scene_for(raw.get("scene") or "", last_loc)
-                if lid is None:
-                    lid = self.scene_for("Kinh thành, cổng thành", None)
-                last_loc, location = lid, lid   # thẻ địa điểm: location_cards() đặt sau khi có đủ shot
-                chars = _cast(sb, raw.get("characters") or [], lines, self.add_char,
-                              self.lmeta.get(sb.location(lid).asset_id, {}))
+            lid = self.scene_for(raw.get("scene") or "", last_loc)
+            if lid is None:
+                lid = self.scene_for("Kinh thành, cổng thành", None)
+            last_loc, location = lid, lid   # thẻ địa điểm: location_cards() đặt sau khi có đủ shot
+            chars = _cast(sb, raw.get("characters") or [], lines, self.add_char,
+                          self.lmeta.get(sb.location(lid).asset_id, {}))
             sh_lines = []
             for x in lines:
                 sp = (x.get("speaker") or "narrator").strip()
@@ -341,13 +332,12 @@ class Builder:
                 else:
                     who = self.add_char(sp)
                 sh_lines.append(Line(speaker=who, text=x["text"].strip()))
-            if not ins:   # người nói phải có trong khung
-                present = {c.id for c in chars}
-                for ln in sh_lines:
-                    if ln.speaker != "narrator" and ln.speaker not in present and len(chars) < 4:
-                        chars.append(CharacterInShot(id=ln.speaker, action="talk"))
-                        present.add(ln.speaker)
-                _fix_slots(chars, self.lmeta.get(sb.location(location).asset_id, {}))
+            present = {c.id for c in chars}   # người nói phải có trong khung
+            for ln in sh_lines:
+                if ln.speaker != "narrator" and ln.speaker not in present and len(chars) < 4:
+                    chars.append(CharacterInShot(id=ln.speaker, action="talk"))
+                    present.add(ln.speaker)
+            _fix_slots(chars, self.lmeta.get(sb.location(location).asset_id, {}))
             focus = next((ln.speaker for ln in sh_lines if ln.speaker != "narrator"), None)
             mood = raw.get("music")
             out.append(Shot(id=sid_, location=location,
@@ -360,6 +350,18 @@ class Builder:
                             else "cut",
                             effects=list(dict.fromkeys(x for x in raw.get("effects") or [] if x in GPT_EFFECTS))[:3]))
         return out
+
+
+def _guess_tod(name: str) -> str:
+    """Thời điểm của cảnh chưa có bối cảnh trong kho, đoán theo tên cảnh (để Claude vẽ đúng đêm / hoàng hôn...)."""
+    t = low(name)
+    if any(w in t for w in ("đêm", "khuya", "tối")):
+        return "night"
+    if any(w in t for w in ("hoàng hôn", "chiều tà", "chạng vạng", "bình minh")):
+        return "dusk"
+    if any(w in t for w in ("trong điện", "trong nhà", "trong phòng", "trong lều", "trong trướng", "nội điện")):
+        return "indoor"
+    return "day"
 
 
 def location_cards(sb: Storyboard) -> None:
@@ -629,7 +631,7 @@ def _merge(name: str, i: int, raw: dict, keep: dict, keep_locs: dict) -> int:
         idx = lambda s: int(m.group(1)) if (m := _SID.match(s.id)) else 0  # noqa: E731
         sb.shots = [s for s in sb.shots if idx(s) != i + 1]
         pos = next((k for k, s in enumerate(sb.shots) if idx(s) > i + 1), len(sb.shots))
-        last = next((s.location for s in reversed(sb.shots[:pos]) if not s.location.startswith("insert:")), None)
+        last = next((s.location for s in reversed(sb.shots[:pos])), None)
         raws = raw.get("shots") or []
         new = b.shots(raws, [f"s{i + 1:02d}{k + 1:02d}" for k in range(len(raws))], last)
         sb.shots[pos:pos] = new

@@ -1,8 +1,8 @@
 # SửToon — dựng phim hoạt hình lịch sử từ kịch bản
 
-Bạn viết kịch bản, tool tách thành các shot rồi dựng từng shot thành video. Dựng xong, bạn có thể **chọn bất kỳ tài nguyên nào trong một shot** (bối cảnh, nhân vật, ảnh chèn) và **thay bằng tài nguyên khác trong kho**. Tool chỉ dựng lại đúng shot đó.
+Bạn viết kịch bản, tool tách thành các shot rồi dựng từng shot thành video. Dựng xong, bạn có thể **chọn bất kỳ tài nguyên nào trong một shot** (bối cảnh, nhân vật, đạo cụ) và **thay bằng tài nguyên khác trong kho**. Tool chỉ dựng lại đúng shot đó.
 
-Engine dựng (rối giấy 2D, skia) lấy từ dự án `Animation`. Toàn bộ kho tài nguyên là bộ mới, vẽ bằng code theo cùng phong cách, chủ đề **phong kiến Việt Nam và Trung Quốc**. Tool không chép asset nào của dự án gốc.
+Nhân vật theo phong cách **chibi**: đầu tròn to, thân trụ, không tay chân, viền đen dày, màu phẳng, nét bút lông. Nói = gật đầu, đi = trượt. Kho dựng sẵn chỉ có 4 nhân vật mẫu Tam Quốc; nhân vật, bối cảnh, đạo cụ của từng phim do Claude vẽ riêng cho dự án (nút **✨ Tài nguyên riêng cho dự án**), chủ đề **phong kiến Việt Nam và Trung Quốc**.
 
 ## Chạy
 
@@ -39,7 +39,7 @@ Lệnh này tạo `dist\SuToon-Update-<phiên bản>.zip` kèm `.sha256` và đ�
 
 1. Bấm **+ Dự án mới**, đặt tên.
 2. Ở tab **Kịch bản**, dán kịch bản hoặc bấm **📂 Mở tệp kịch bản…** (.txt, .md, .srt, Word .docx). Truyện kể, văn xuôi hay kịch bản có thoại đều dùng được.
-3. Bấm **✨ Chuyển thể bằng ChatGPT**. GPT chuyển thể kịch bản thành phim: chia shot, viết lời thoại, giảm lời dẫn, rồi chọn nhân vật, bối cảnh, ảnh chèn, động tác, biểu cảm và đồ cầm tay **chỉ trong kho**. Cần đăng nhập ChatGPT trước.
+3. Bấm **✨ Chuyển thể bằng ChatGPT**. GPT chuyển thể kịch bản thành phim: chia shot, viết lời thoại, giảm lời dẫn, rồi chọn động tác, biểu cảm, đồ cầm tay; nhân vật / bối cảnh chỉ gắn khi kho có đúng người / nơi đó, còn lại để trống chờ tạo riêng cho dự án. Cần đăng nhập ChatGPT trước.
    - **Kịch bản phân cảnh** được nhận ra tự động. Dấu hiệu là có `## CẢNH 01: …` cùng các mục `**DIỄN BIẾN:**`, `**LỜI DẪN CHUYỆN:**`, `**LỜI THOẠI – TÊN:**`, `**ÂM THANH:**`, `**KẾT CẢNH:**`. Khi đó:
      - Mỗi CẢNH là một đoạn, và shot đầu mỗi CẢNH có thẻ tiêu đề.
      - Lời dẫn và lời thoại giữ **nguyên văn**, mỗi câu một shot, và nhân vật không được thêm thoại.
@@ -54,7 +54,6 @@ Lệnh này tạo `dist\SuToon-Update-<phiên bản>.zip` kèm `.sha256` và đ�
      - Các đoạn khác, cùng chỉnh sửa và bản dựng của chúng, giữ nguyên. Shot đặt tên theo đoạn: `s0305` là shot 5 của đoạn 3.
 4. Ở tab **Lồng tiếng**, xem từng nhân vật đã được chia giọng nào, đổi giọng và bấm **▶ Nghe thử**. Đổi giọng xong, các shot liên quan chuyển sang *cần dựng lại*.
 5. Ở tab **Shot**, bấm **Dựng các shot chưa dựng**. Danh sách bên trái hiện mỗi shot một dòng. Bấm một shot để mở khung bên phải: video (có tiếng) và các tài nguyên trong shot. Mỗi tài nguyên có nút **Đổi** để chọn tài nguyên khác trong kho, áp dụng cho *Chỉ shot này* hoặc *Mọi shot*.
-   - Bối cảnh có thể đổi sang **ảnh chèn** toàn khung, và ngược lại.
    - Với nhân vật, có thể chỉnh động tác, biểu cảm, hướng, vị trí và đồ cầm tay.
    - **Mọi chỉnh sửa trong shot tự lưu ngay** (khung hình, máy quay, nhân vật, đạo cụ, đồ trong cảnh, lời đọc, thẻ, âm thanh, tài nguyên đổi từ kho hoặc Claude vẽ) nhưng **chưa dựng lại**: shot chuyển sang “cần dựng lại”. Sửa xong một loạt shot, bấm **Dựng … shot mới / đã sửa** ở thanh trên để dựng lại tất cả một thể; muốn xem ngay một shot thì bấm **🎬 Dựng lại shot này**.
    - Hộp **Âm thanh** của shot có thanh kéo **Âm lượng tiếng nền** và **Âm lượng hiệu ứng** riêng cho shot đó (0–200%, nhân với mức chung ở tab Cài đặt; 0% = tắt).
@@ -125,14 +124,14 @@ Hai tài khoản có hai việc riêng: **ChatGPT** chỉ chuyển thể kịch 
 - Chọn mô hình (Sonnet/Opus/Haiku) và mức suy luận ngay trong thẻ này. App tự tìm `claude.exe` (PATH, bản cài native, npm, extension VS Code/Cursor), hoặc bạn chỉ đường dẫn.
 - Claude Code được gọi ở chế độ không công cụ (`claude -p --tools ""`): không đọc, ghi tệp hay chạy lệnh, không dùng MCP, chỉ trả JSON. Lượt dùng tính vào tài khoản Claude của bạn.
 
-**Tài nguyên riêng cho dự án.** Ở tab **Shot**, bấm **✨ Tài nguyên riêng cho dự án**. Claude đọc kịch bản, danh sách nhân vật, bối cảnh, shot ảnh chèn và kho hiện có, rồi đề xuất 3–10 tài nguyên nên tạo riêng cho phim: nhân vật chính đang mượn hình chung, nơi chốn chưa khớp truyện, đạo cụ then chốt. Mỗi đề xuất kèm lý do và mô tả sửa được. Bỏ chọn mục không cần rồi bấm **Tạo**. App tạo lần lượt, gắn vào mọi shot liên quan (bối cảnh có đúng biến thể ngày/đêm mà cảnh cần), rồi dựng lại các shot thay đổi. Mỗi tài nguyên mới được tạo kèm đoạn kịch bản và các tài nguyên đã làm cho dự án, nên cả phim giữ cùng bảng màu và khí chất.
+**Tài nguyên riêng cho dự án.** Ở tab **Shot**, bấm **✨ Tài nguyên riêng cho dự án**. Claude đọc kịch bản, danh sách nhân vật, bối cảnh và kho hiện có, rồi đề xuất 3–10 tài nguyên nên tạo riêng cho phim: nhân vật chính đang mượn hình chung, nơi chốn chưa khớp truyện, đạo cụ then chốt. Mỗi đề xuất kèm lý do và mô tả sửa được. Bỏ chọn mục không cần rồi bấm **Tạo**. App tạo lần lượt, gắn vào mọi shot liên quan (bối cảnh có đúng biến thể ngày/đêm mà cảnh cần), rồi dựng lại các shot thay đổi. Mỗi tài nguyên mới được tạo kèm đoạn kịch bản và các tài nguyên đã làm cho dự án, nên cả phim giữ cùng bảng màu và khí chất.
 
 Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm **✨ Tạo bằng Claude** ở tab **Kho tài nguyên**. Bạn cũng có thể bấm **✨ Tạo mới bằng Claude** trong hộp chọn tài nguyên khi đổi tài nguyên của một shot; app tự điền sẵn mô tả lấy từ kịch bản. Viết mô tả rồi bấm **Tạo**. Sau khoảng 1–3 phút, app hiện ảnh xem trước. Bạn có thể **Dùng tài nguyên này**, **Làm lại** (kèm góp ý) hoặc **Xoá**.
 
 - Claude **không viết code**. Nó chỉ trả về một công thức JSON: chọn bộ phận, trang phục, mũ và màu cho nhân vật, hoặc bố cục các phần tử vẽ sẵn (nhà mái cong, cây đa, tre, núi, đèn lồng…) cho bối cảnh. App vẽ công thức đó bằng chính bộ vẽ của kho, nên tài nguyên mới cùng phong cách, và không có mã nào do AI viết được chạy.
 - Tài nguyên tạo ra có mã `ai_…` và gắn nhãn **AI** trong kho. Bấm vào một tài nguyên AI ở tab Kho để làm lại hoặc xoá. Công thức được lưu trong tệp JSON của tài nguyên. Khi cập nhật app, các tài nguyên này được giữ nguyên.
 
-**Tạo lại cho từng shot.** Chưa ưng bối cảnh, đạo cụ hay nhân vật trong một shot? Mở shot đó và bấm **✨ Tạo lại** ngay cạnh tài nguyên, hoặc **✨ Tạo lại bằng Claude…** rồi chọn phần cần tạo lại: bối cảnh, một nhân vật, một **đạo cụ nhân vật đang cầm** (kiếm, giáo, cờ, hốt…), hoặc đổi cả shot thành ảnh chèn cận cảnh. Tạo xong, app tự thay vào **riêng shot đó** và dựng lại. Các shot khác không đổi.
+**Tạo lại cho từng shot.** Chưa ưng bối cảnh, đạo cụ hay nhân vật trong một shot? Mở shot đó và bấm **✨ Tạo lại** ngay cạnh tài nguyên, hoặc **✨ Tạo lại bằng Claude…** rồi chọn phần cần tạo lại: bối cảnh, một nhân vật, hoặc một **đạo cụ nhân vật đang cầm** (kiếm, giáo, cờ, hốt…). Tạo xong, app tự thay vào **riêng shot đó** và dựng lại. Các shot khác không đổi.
 
 **Tâm khung (góc máy lấy nhân vật làm trung tâm).** Cạnh **Khung hình** và **Máy quay** của shot có ô **Tâm khung**: *(tự động)* hoặc tên một nhân vật trong shot. Chọn một người thì máy quay đặt người đó giữa khung (trung cảnh, cận cảnh); toàn cảnh thu hẹp lại một chút để lấy người đó làm tâm. Lia / zoom chạy quanh người đó. Người đứng sát mép bối cảnh thì khung chỉ lệch được tới mép ảnh nền. Chọn tâm khung sẽ bỏ khung máy quay đã khoá bằng **📍 Đặt vị trí**.
 
@@ -165,7 +164,7 @@ Nếu kho chưa có nhân vật, bối cảnh hay đạo cụ bạn cần, bấm
   - Cạnh ô có ghi độ dài của bản đã dựng và giây kết thúc lời đọc.
 
 **Tài nguyên riêng cho dự án.** Nút **✨ Tài nguyên riêng cho dự án** rà từng shot của tập và lập danh sách:
-- nhân vật, bối cảnh, ảnh chèn, đồ cầm tay **còn thiếu** trong kho;
+- nhân vật, bối cảnh, đồ cầm tay **còn thiếu** trong kho (phim mới thường thiếu gần hết — đây là bước bắt buộc trước khi dựng);
 - những vai **khác nhau** đang dùng chung một hình (ví dụ hai ông vua, hai đội quân khác phe) và những nơi khác nhau đang dùng chung một bối cảnh. Claude phân định ai / nơi nào thật sự là một: cùng một nơi khác giờ ("Cung riêng ban đêm" / "ban ngày", "… một năm sau") vẫn dùng chung, còn lại được tạo riêng;
 - vai / nơi đã có tài nguyên ở **tập khác của bộ phim** được dùng lại đúng tài nguyên đó (đồng bộ cả bộ).
 
@@ -194,9 +193,9 @@ Công tắc bật sẵn cho mọi dự án, kể cả dự án cũ. Vì vậy, s
 
 **Động tác khóc (che mặt):** mỗi bàn tay úp lên đúng mắt bên mình, khuỷu tay dạt ra hai bên. Hai tay không còn bắt chéo che kín cả mặt; vẫn thấy miệng mếu và nước mắt.
 
-**Tài nguyên trong shot.** Bảng bên phải luôn có đủ 4 mục: **Bối cảnh · Nhân vật · Đạo cụ · Ảnh chèn**. Mục nào trống vẫn hiện, kèm nút thêm. Nhân vật: thêm người đã có trong phim, chọn từ kho, hoặc **✨ Claude vẽ nhân vật mới**; máy tự đặt vào chỗ trống và quay mặt vào giữa cảnh, nút ✕ Bỏ để bớt người (người đang nói thoại thì không bỏ được). Đạo cụ: chọn người cầm rồi chọn đạo cụ trong kho, hoặc **✨ Claude vẽ đạo cụ** để tự gắn vào tay. Ảnh chèn: thay cả shot bằng cận cảnh một vật (chọn từ kho hoặc Claude vẽ); shot ảnh chèn có nút đổi về bối cảnh. Mỗi lần thêm hay bỏ, shot được dựng lại; nếu dự án đang dựng dở thì shot được dựng ngay sau khi việc đó xong.
+**Tài nguyên trong shot.** Bảng bên phải luôn có đủ 3 mục: **Bối cảnh · Nhân vật · Đạo cụ**. Mục nào trống vẫn hiện, kèm nút thêm. Nhân vật: thêm người đã có trong phim, chọn từ kho, hoặc **✨ Claude vẽ nhân vật mới**; máy tự đặt vào chỗ trống và quay mặt vào giữa cảnh, nút ✕ Bỏ để bớt người (người đang nói thoại thì không bỏ được). Đạo cụ: chọn người cầm rồi chọn đạo cụ trong kho, hoặc **✨ Claude vẽ đạo cụ** để tự gắn vào tay. Mỗi lần thêm hay bỏ, shot được dựng lại; nếu dự án đang dựng dở thì shot được dựng ngay sau khi việc đó xong.
 
-**Tạo lại cả shot.** Bấm **✨ Tạo lại cả shot** ở chi tiết shot (hoặc chọn mục **Cả shot** đầu danh sách trong hộp tạo lại). Hộp thoại liệt kê mọi thành phần của shot: bối cảnh (hoặc ảnh chèn), từng nhân vật, từng đạo cụ đang cầm, tất cả đều được chọn sẵn. Bỏ chọn phần muốn giữ rồi bấm tạo: Claude làm lần lượt từng phần, xong phần nào app tự gắn ngay vào riêng shot đó (bối cảnh lấy đúng biến thể ngày/đêm của cảnh), shot chờ dựng lại cùng các shot đã sửa. Mỗi phần hiện trạng thái chờ / đang tạo / đã gắn / lỗi; phần lỗi không làm dừng các phần còn lại.
+**Tạo lại cả shot.** Bấm **✨ Tạo lại cả shot** ở chi tiết shot (hoặc chọn mục **Cả shot** đầu danh sách trong hộp tạo lại). Hộp thoại liệt kê mọi thành phần của shot: bối cảnh, từng nhân vật, từng đạo cụ đang cầm, tất cả đều được chọn sẵn. Bỏ chọn phần muốn giữ rồi bấm tạo: Claude làm lần lượt từng phần, xong phần nào app tự gắn ngay vào riêng shot đó (bối cảnh lấy đúng biến thể ngày/đêm của cảnh), shot chờ dựng lại cùng các shot đã sửa. Mỗi phần hiện trạng thái chờ / đang tạo / đã gắn / lỗi; phần lỗi không làm dừng các phần còn lại.
 
 **Tạo lại đạo cụ.** Nhân vật nào đang cầm đồ thì có thêm nút **✨ Đạo cụ**. Claude vẽ lại đúng đạo cụ đó cho riêng shot đang mở; đạo cụ của các nhân vật khác trong shot giữ nguyên. Đạo cụ mới nằm trong kho (tab **Kho tài nguyên → Đạo cụ cầm tay**, mã `ai_…`) và có trong danh sách **Cầm** của mọi shot. Các phương án đã tạo hiện dưới hộp thoại, bấm để dùng lại.
 
@@ -230,20 +229,16 @@ Tab **Thumbnail** ghép ảnh bìa 1280×720 từ bối cảnh và nhân vật c
 
 | Loại | Nội dung |
 |---|---|
-| Nhân vật (16) | **Việt:** vua (xung thiên, hoàng bào), hoàng hậu, quan văn (mũ cánh chuồn, bổ tử), tướng, lính (nón dấu), nông dân (nón lá), thôn nữ (yếm, khăn mỏ quạ), nho sĩ, bà lão. **Trung:** hoàng đế (mũ miện), hoàng hậu (phượng quan), quan (ô sa), tướng, lính, quân sư (quạt lông), tiểu thư |
-| Bối cảnh (9 cảnh, kèm biến thể ngày/hoàng hôn/đêm/sương) | điện rồng Việt, điện rồng Trung, cổng thành, làng quê, sông Bạch Đằng (bãi cọc, chiến thuyền), doanh trại, phố cổ, vườn phủ, chiến trường |
-| Ảnh chèn (8) | ngọc tỷ, chiếu chỉ, bản đồ hành quân, kiếm báu, trống đồng, lệnh bài, bình rượu, bút nghiên |
-| Động tác (24) | đứng, nói, đi, chạy, chỉ tay, gật, lắc đầu, vái, ôm quyền, quỳ, quỳ tâu, khấu đầu, giơ tay, chém kiếm, cầm vũ khí, suy nghĩ, giận, sợ, ngồi, khóc, nằm (mở mắt), ngủ (nằm trên giường), bị thương nằm, tử trận |
+| Nhân vật mẫu (4) | Tam Quốc: Lữ Bố, Quan Vũ, Trương Phi, Gia Cát Lượng. Nhân vật khác: Claude vẽ riêng cho từng dự án |
+| Động tác (24) | đứng, nói (gật gù), đi / chạy (trượt, nảy), chỉ, gật, lắc đầu, vái, ôm quyền, quỳ, quỳ tâu, khấu đầu, hô xung trận, chém kiếm, cầm vũ khí, suy nghĩ, giận (rung), sợ (run lùi), ngồi (hạ thấp), khóc, nằm, ngủ, bị thương nằm, tử trận (ngã nằm) |
+| Biểu cảm | đổi mắt / mày + má đỏ, mồ hôi, nước mắt, gân giận |
 | Đồ cầm tay | kiếm, giáo, cuộn chiếu, quạt lông, cờ, đuốc, hốt, đèn dầu, gậy… |
 
-Sinh lại kho (sau khi sửa code vẽ trong `sutoon/gen/`):
+Sinh lại nhân vật mẫu và động tác (sau khi sửa `sutoon/render/chibi.py` / `sutoon/gen/`):
 
 ```
-runtime\python\python.exe -X utf8 tools\build_assets.py --only chars --sheet
-runtime\python\python.exe -X utf8 tools\build_assets.py --only locs --locs pho_co
+runtime\python\python.exe -X utf8 tools\build_assets.py --sheet
 ```
-
-`--only` nhận `chars`, `locs`, `inserts`, `actions`. Bỏ `--only` thì tool sinh lại tất cả.
 
 ## Cấu hình
 
@@ -260,7 +255,8 @@ SuToon-Desktop-Portable.exe   app (cửa sổ WinForms + WebView2)
 desktop/           mã nguồn C# của app + biểu tượng
 runtime/           Python portable, ffmpeg, node (CapCut TTS), codex (ChatGPT), rhubarb (nhép miệng)
 sutoon/            engine dựng + bộ tách kịch bản + quản lý dự án + backend cục bộ
-  gen/             code vẽ kho tài nguyên lịch sử (nhân vật, bối cảnh, ảnh chèn, động tác)
+  gen/             nhân vật mẫu (chibi_cast), động tác, code vẽ bối cảnh
+  render/chibi.py  bộ vẽ nhân vật chibi theo công thức
   web/             giao diện hiển thị trong cửa sổ app
 assets/            kho tài nguyên đã sinh (sfx/, music/: kho âm thanh)
 projects/<tên>/    script.txt, storyboard.json, shots/*.mp4, final.mp4

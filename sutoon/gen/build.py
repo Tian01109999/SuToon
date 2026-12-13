@@ -1,46 +1,24 @@
-"""Sinh kho assets lịch sử: ghi vào sutoon.paths.ASSETS (characters/ locations/ inserts/ actions/)."""
+"""Sinh kho assets lịch sử: ghi vào sutoon.paths.ASSETS (characters/ actions/).
+
+Bối cảnh / ảnh chèn phong cách chibi chưa có bộ sinh sẵn: tạo bằng Claude (ai_assets) hoặc nhập ảnh."""
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 
-from ..paths import ACTIONS, ASSETS, CHARACTERS, INSERTS, LOCATIONS, LOGS
+from ..paths import ACTIONS, CHARACTERS, LOGS
 
 log = logging.getLogger("sutoon.gen")
 
 
 def build_characters(only: list[str] | None = None) -> list[Path]:
-    from ..render import puppetgen as pg
-    from . import hist_chars as hc
-    hc.register()
+    """Nhân vật thư viện theo phong cách chibi (gen.chibi_cast -> render.chibi)."""
+    from . import chibi_cast
     out = []
-    for cid, d in hc.CHARACTERS.items():
-        if only and cid not in only:
-            continue
-        meta = {"label": d["label"], "tags": d.get("roles", []), "library": True}
-        path = pg.make_character(cid, dict(d["params"]), CHARACTERS, meta=meta, preview=True)
-        data = json.loads(path.read_text(encoding="utf-8"))
-        prof = data.setdefault("profile", {})
-        prof.update({"label": d["label"], "era": d["era"], "roles": d.get("roles", []),
-                     "tags": list(dict.fromkeys(d.get("roles", []) + prof.get("tags", []))),
-                     "gender": d["params"].get("gender", "male"), "age": d["params"].get("age", "adult")})
-        data["provenance"] = {"kind": "procedural", "generator": "sutoon.gen.hist_chars",
-                              "note": "Nhân vật lịch sử gốc, vẽ bằng code."}
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        log.info("nhân vật: %s", cid)
-        out.append(path)
+    for d in chibi_cast.build(CHARACTERS, only):
+        log.info("nhân vật: %s", d.name)
+        out.append(d / "character.json")
     return out
-
-
-def build_locations(only: list[str] | None = None) -> list[Path]:
-    from . import hist_locs as hl
-    return hl.build(LOCATIONS, only)
-
-
-def build_inserts(only: list[str] | None = None) -> list[Path]:
-    from . import hist_inserts as hi
-    return hi.build(INSERTS, only)
 
 
 def build_actions() -> list[Path]:

@@ -204,8 +204,6 @@ def main() -> None:
     LOGS.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s",
                         handlers=[logging.FileHandler(LOGS / "render.log", encoding="utf-8"), logging.StreamHandler()])
-    from .gen import hist_chars
-    hist_chars.register()
     job = Job(a.project)
     try:
         render_shots(a.project, a.shots, a.force, job, revoice=a.revoice)

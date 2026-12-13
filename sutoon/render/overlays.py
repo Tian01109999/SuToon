@@ -1405,15 +1405,6 @@ def character_portrait(spec: str | None, w: int, h: int) -> skia.Image | None:
     if not spec or spec == "blank":
         return None
     cid = spec.split(":", 1)[1] if ":" in spec else spec
-    try:   # gói A (nếu đã có): ảnh thẻ đẹp với biểu cảm
-        from . import puppetgen  # type: ignore
-        fn = getattr(puppetgen, "render_portrait", None)
-        if fn is not None:
-            img = fn(cid, size=(w, h))
-            if img is not None:
-                return img.makeRasterImage() if img.isTextureBacked() else img
-    except Exception as e:  # noqa: BLE001
-        log.debug("render_portrait(%s) không dùng được: %s", cid, e)
     try:
         from .backend import get_backend
         from .rig import Rig

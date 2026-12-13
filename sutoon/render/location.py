@@ -1,4 +1,4 @@
-"""Nạp địa điểm (nền + lớp parallax + slot + biển hiệu), ảnh chèn (insert:<id>) và nền dự phòng.
+"""Nạp địa điểm (nền + lớp parallax + slot + biển hiệu) và nền dự phòng.
 
 - Nền có thể chỉ là 1 ảnh bg.png phẳng (ảnh có sẵn trong kho) — lớp far/mid/near là tuỳ chọn.
 - Biển hiệu (signs) được vẽ thành lớp chữ trên nền (không để AI vẽ chữ) và "nướng" vào ảnh nền 1 lần.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import skia
 
-from ..paths import INSERTS, LOCATIONS
+from ..paths import LOCATIONS
 from .skutil import color, fill, font, load_image, nfc, rrect, stroke
 
 log = logging.getLogger("storytoon.render")
@@ -206,30 +206,8 @@ def _fit(im: skia.Image, size: tuple[int, int]) -> skia.Image:
     return s.makeImageSnapshot()
 
 
-@lru_cache(maxsize=16)
-def _load_insert_cached(iid: str, roots: tuple[str, ...]) -> LocationAsset:
-    img = None
-    for r in roots:
-        p = _find_image(Path(r), iid)
-        if p:
-            img = load_image(p)
-            if img is not None:
-                break
-    placeholder = img is None
-    if placeholder:
-        raise FileNotFoundError(f"Không có ảnh chèn trong kho: {iid}")
-    size = (img.width(), img.height())
-    return LocationAsset(id=f"insert:{iid}", size=size, layers=[(img, 1.0)], floor_y=size[1] * 0.9,
-                         time_of_day="neutral", is_insert=True, placeholder=placeholder,
-                         slots=default_slots(size, size[1] * 0.9))
-
-
 def load_location(location: str, project_dir: Path | None = None, time_of_day: str | None = None) -> LocationAsset:
-    """`location` = id địa điểm hoặc 'insert:<id>'. Tìm trong project_dir/locations trước, rồi assets/locations."""
-    if location.startswith("insert:"):
-        iid = location.split(":", 1)[1].strip()
-        roots = tuple(str(r) for r in ([project_dir / "inserts"] if project_dir else []) + [INSERTS])
-        return _load_insert_cached(iid, roots)
+    """`location` = id địa điểm. Tìm trong project_dir/locations trước, rồi assets/locations."""
     root = LOCATIONS
     if project_dir and (project_dir / "locations" / location / "location.json").exists():
         root = project_dir / "locations"
@@ -246,4 +224,3 @@ def load_location(location: str, project_dir: Path | None = None, time_of_day: s
 
 def clear_caches() -> None:
     _load_location_cached.cache_clear()
-    _load_insert_cached.cache_clear()

@@ -1,0 +1,427 @@
+{
+ "id": "gia_cat_luong",
+ "height_px": 1000.0,
+ "image_scale": 1.0,
+ "canvas": [
+  600,
+  1000
+ ],
+ "head_box": [
+  42.0,
+  -144.0,
+  558.0,
+  491.4
+ ],
+ "bones": {
+  "root": {
+   "parent": null,
+   "pivot": [
+    300.0,
+    1000.0
+   ]
+  },
+  "hip": {
+   "parent": "root",
+   "pivot": [
+    300.0,
+    980.34
+   ]
+  },
+  "torso": {
+   "parent": "hip",
+   "pivot": [
+    435.14,
+    987.71
+   ]
+  },
+  "neck": {
+   "parent": "torso",
+   "pivot": [
+    300.0,
+    474.2
+   ]
+  },
+  "head": {
+   "parent": "neck",
+   "pivot": [
+    300.0,
+    474.2
+   ]
+  },
+  "hand_l": {
+   "parent": "torso",
+   "pivot": [
+    103.44,
+    749.39
+   ]
+  },
+  "hand_r": {
+   "parent": "torso",
+   "pivot": [
+    496.56,
+    749.39
+   ]
+  }
+ },
+ "parts": [
+  {
+   "name": "body",
+   "bone": "torso",
+   "image": "parts/body.png",
+   "offset": [
+    114.624,
+    435.999
+   ],
+   "z": 0
+  },
+  {
+   "name": "head",
+   "bone": "head",
+   "image": "parts/head.png",
+   "offset": [
+    41.624,
+    -10.001
+   ],
+   "z": 10
+  },
+  {
+   "name": "eyes",
+   "bone": "head",
+   "slot": "eyes",
+   "images": {
+    "open": "parts/eyes_open.png",
+    "half": "parts/eyes_half.png",
+    "closed": "parts/eyes_closed.png",
+    "happy": "parts/eyes_happy.png",
+    "wide": "parts/eyes_wide.png",
+    "big": "parts/eyes_big.png",
+    "shock": "parts/eyes_shock.png",
+    "teary": "parts/eyes_teary.png",
+    "droop": "parts/eyes_droop.png",
+    "wince": "parts/eyes_wince.png",
+    "angry": "parts/eyes_angry.png"
+   },
+   "z": 11,
+   "offset": [
+    176.624,
+    240.999
+   ]
+  },
+  {
+   "name": "brows",
+   "bone": "head",
+   "slot": "brows",
+   "images": {
+    "neutral": "parts/brows_neutral.png",
+    "angry": "parts/brows_angry.png",
+    "sad": "parts/brows_sad.png",
+    "surprised": "parts/brows_surprised.png",
+    "evil": "parts/brows_evil.png",
+    "worried_asym": "parts/brows_worried_asym.png",
+    "low": "parts/brows_low.png",
+    "smirk": "parts/brows_smirk.png"
+   },
+   "z": 12,
+   "offset": [
+    175.624,
+    174.999
+   ]
+  },
+  {
+   "name": "head_over",
+   "bone": "head",
+   "image": "parts/head_over.png",
+   "offset": [
+    20.624,
+    -144.001
+   ],
+   "z": 13
+  },
+  {
+   "name": "fx_flush",
+   "bone": "head",
+   "slot": "fx_flush",
+   "images": {
+    "on": "parts/fx_flush.png"
+   },
+   "z": 14,
+   "offset": [
+    184.624,
+    321.999
+   ],
+   "default": "off"
+  },
+  {
+   "name": "fx_sweat",
+   "bone": "head",
+   "slot": "fx_sweat",
+   "images": {
+    "on": "parts/fx_sweat.png"
+   },
+   "z": 14,
+   "offset": [
+    464.624,
+    159.999
+   ],
+   "default": "off"
+  },
+  {
+   "name": "fx_tears",
+   "bone": "head",
+   "slot": "fx_tears",
+   "images": {
+    "on": "parts/fx_tears.png"
+   },
+   "z": 14,
+   "offset": [
+    197.624,
+    306.999
+   ],
+   "default": "off"
+  },
+  {
+   "name": "fx_vein",
+   "bone": "head",
+   "slot": "fx_vein",
+   "images": {
+    "on": "parts/fx_vein.png"
+   },
+   "z": 14,
+   "offset": [
+    396.624,
+    105.999
+   ],
+   "default": "off"
+  }
+ ],
+ "expressions": {
+  "neutral": {
+   "eyes": "open",
+   "brows": "neutral",
+   "fx": []
+  },
+  "happy": {
+   "eyes": "happy",
+   "brows": "neutral",
+   "fx": [
+    "flush"
+   ]
+  },
+  "sad": {
+   "eyes": "droop",
+   "brows": "sad",
+   "fx": []
+  },
+  "angry": {
+   "eyes": "angry",
+   "brows": "angry",
+   "fx": [
+    "vein"
+   ]
+  },
+  "scared": {
+   "eyes": "wide",
+   "brows": "sad",
+   "fx": [
+    "sweat"
+   ]
+  },
+  "evil": {
+   "eyes": "half",
+   "brows": "evil",
+   "fx": []
+  },
+  "surprised": {
+   "eyes": "big",
+   "brows": "surprised",
+   "fx": []
+  },
+  "nervous": {
+   "eyes": "open",
+   "brows": "worried_asym",
+   "fx": [
+    "sweat"
+   ]
+  },
+  "shocked": {
+   "eyes": "shock",
+   "brows": "surprised",
+   "fx": [
+    "sweat"
+   ]
+  },
+  "crying": {
+   "eyes": "teary",
+   "brows": "sad",
+   "fx": [
+    "tears"
+   ]
+  },
+  "tired": {
+   "eyes": "half",
+   "brows": "low",
+   "fx": []
+  },
+  "smirk": {
+   "eyes": "half",
+   "brows": "smirk",
+   "fx": []
+  },
+  "laughing": {
+   "eyes": "happy",
+   "brows": "surprised",
+   "fx": [
+    "flush"
+   ]
+  },
+  "pained": {
+   "eyes": "wince",
+   "brows": "sad",
+   "fx": [
+    "sweat"
+   ]
+  },
+  "shout_angry": {
+   "eyes": "angry",
+   "brows": "angry",
+   "fx": [
+    "vein",
+    "flush"
+   ]
+  },
+  "wailing": {
+   "eyes": "wince",
+   "brows": "sad",
+   "fx": [
+    "tears"
+   ]
+  }
+ },
+ "views": [
+  "front"
+ ],
+ "hand_prop_anchor": {
+  "bone": "hand_r",
+  "point": [
+   496.56,
+   769.39
+  ]
+ },
+ "generator": {
+  "kind": "chibi",
+  "version": 1
+ },
+ "provenance": {
+  "kind": "procedural",
+  "generator": "sutoon.gen.chibi_cast",
+  "note": "Nhân vật chibi vẽ bằng code."
+ },
+ "profile": {
+  "label": "Gia Cát Lượng (khăn luân, quạt lông vũ)",
+  "era": "trung",
+  "roles": [
+   "gia cát lượng",
+   "khổng minh",
+   "ngọa long",
+   "gia cát khổng minh"
+  ],
+  "gender": "male",
+  "age": "adult",
+  "description": "gia cát lượng, khổng minh, ngọa long, gia cát khổng minh",
+  "tags": [
+   "gia cát lượng",
+   "khổng minh",
+   "ngọa long",
+   "gia cát khổng minh",
+   "male",
+   "adult"
+  ],
+  "provenance": "procedural_library",
+  "style": "chibi",
+  "coverage": "full_body",
+  "actions": [
+   "idle",
+   "talk",
+   "walk",
+   "run",
+   "point",
+   "nod",
+   "shake_head",
+   "bow",
+   "salute",
+   "kneel",
+   "kneel_report",
+   "kowtow",
+   "raise_arm",
+   "sword_strike",
+   "hold_weapon",
+   "think",
+   "angry",
+   "scared",
+   "sit",
+   "cry",
+   "lie",
+   "sleep",
+   "lie_wounded",
+   "dead"
+  ],
+  "lipsync": false,
+  "views": [
+   "front"
+  ],
+  "expressions": [
+   "neutral",
+   "happy",
+   "sad",
+   "angry",
+   "scared",
+   "evil",
+   "surprised",
+   "nervous",
+   "shocked",
+   "crying",
+   "tired",
+   "smirk"
+  ],
+  "extra_expressions": [
+   "laughing",
+   "pained",
+   "shout_angry",
+   "wailing"
+  ],
+  "outfit": "robe",
+  "hair_style": "slick"
+ },
+ "recipe": {
+  "skin": "sang",
+  "look": 0.15,
+  "eyes": "phoenix",
+  "brows": "thin",
+  "beard": "thin3",
+  "beard_color": "#2a2428",
+  "mouth": "smile",
+  "hair": {
+   "style": "slick",
+   "color": "#2a2428"
+  },
+  "hat": {
+   "style": "luan",
+   "color": "#2c3146",
+   "trim": "#2c3146"
+  },
+  "outfit": {
+   "style": "robe",
+   "main": "#f2efe6",
+   "second": "#2c3146",
+   "trim": "#2c3146",
+   "skirt": "#f2efe6",
+   "hem": "#2c3146",
+   "belt": "#3a5a8c"
+  },
+  "extras": [
+   "fan"
+  ],
+  "id": "gia_cat_luong",
+  "name": "Gia Cát Lượng"
+ }
+}
