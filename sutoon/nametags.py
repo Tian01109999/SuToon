@@ -165,6 +165,8 @@ def set_cards(sb: Storyboard, sid: str, items: list[dict]) -> None:
         title = str(it.get("title") or "").strip()[:200]
         sub = str(it.get("subtitle") or "").strip()[:80] or None
         cid = it.get("character_id") if kind == "nametag" else None
+        if kind == "nametag" and sub is None:
+            sub = ""                 # danh xưng để trống = không hiện dòng danh xưng (không lấy role mặc định)
         if kind == "nametag" and cid not in ids:
             continue
         heading = it.get("heading")

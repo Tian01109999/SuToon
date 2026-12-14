@@ -2575,7 +2575,11 @@ def build_overlays(shot: Shot, sb: Storyboard, tls: list[TimedLine], duration: f
                 cid = ov.character_id or ""
                 cdef = sb.character(cid) if cid else None
                 name = ov.title or (cdef.name if cdef else cid)
-                role = ov.subtitle if ov.subtitle is not None else (cdef.role if cdef else None)
+                # thẻ máy tự đặt / người dùng sửa: danh xưng trống = không có dòng danh xưng (như ô trên giao diện)
+                if ov.subtitle is not None or (d.get("auto") or d.get("manual")):
+                    role = ov.subtitle or None
+                else:
+                    role = cdef.role if cdef else None
                 img = render_nametag(name, role, H)
                 iw, ih = img.width(), img.height()
 
