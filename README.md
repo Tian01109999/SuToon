@@ -94,6 +94,27 @@ Vào tab **Tài khoản & Cài đặt** và bấm **Đăng nhập ChatGPT**. Tr�
 - Lượt dùng tính vào tài khoản ChatGPT của bạn. Có thể nhập tên mô hình riêng; để trống thì dùng mô hình mặc định của tài khoản.
 - Kết quả gần nhất GPT trả về được lưu ở `projects/<dự án>/gpt_response.json`. Nếu GPT chọn mã không có trong kho hoặc xếp hai người trùng vị trí, app tự sửa lại.
 
+## Video mẫu: học nhịp dựng của một kênh
+
+Tab **Video mẫu** đo cách một kênh dựng phim để ChatGPT chia shot theo đúng nhịp đó. App chỉ học **cách dựng**: không giữ hình, nhân vật hay nội dung của video mẫu.
+
+1. Bấm **+ Hồ sơ kênh mẫu** và đặt tên.
+2. Bấm **＋ Thêm video mẫu…** và chọn 2–5 video tiêu biểu đã tải về máy (mp4, mkv, mov, webm…). Mỗi phút phim đo mất khoảng 5–10 giây. Xong thì app chỉ giữ số đo và hai ảnh tổng hợp; video gốc không được lưu lại.
+3. App đo:
+   - số cảnh và độ dài từng cảnh;
+   - máy quay từng cảnh: đẩy vào, lùi ra, lia trái/phải, rung hay đứng yên, nhanh hay chậm;
+   - chuyển cảnh: cắt thẳng, mờ qua đen, lóe trắng;
+   - màu và độ sáng;
+   - khoảng lặng của lời đọc, và tỉ lệ điểm cắt rơi đúng chỗ ngắt lời.
+4. (Tuỳ chọn) Bấm **✨ Claude xem & nhận xét**. Claude xem ảnh tổng hợp các cảnh, viết ghi chú phong cách (khung hình, cách minh hoạ lời kể, chữ trên hình, cao trào…) và ước lượng tỉ lệ cảnh toàn / trung / cận. Ghi chú sửa tay được.
+5. Bật **Dùng khi chuyển thể kịch bản**. Từ lần chuyển thể sau, ChatGPT nhận khung **ChatGPT sẽ nhận** để:
+   - giữ số từ mỗi shot để shot dài đúng như cảnh mẫu, câu dài thì tách thành nhiều shot;
+   - phân bổ chuyển động máy quay và chuyển cảnh theo tỉ lệ của kênh mẫu.
+
+   Shot không lời cũng lấy độ dài theo cảnh ngắn của kênh mẫu (mặc định là 2,5 giây). Mỗi lúc chỉ một hồ sơ được bật, và áp dụng cho mọi dự án. Các shot đã chia trước đó không đổi.
+
+Dữ liệu nằm ở `style_refs/`. Ý tưởng đo theo `video-clone` của [reelmimic](https://github.com/edenfunf/reelmimic) (MIT), viết lại chỉ bằng numpy + ffmpeg.
+
 ## Lồng tiếng
 
 - Có hai bộ đọc, giống StoryToon: **CapCut TTS** (32 giọng tiếng Việt Bắc/Nam, module Node trong `sutoon\vendor\capcut_tts`) và **Microsoft Edge TTS**. Cả hai đều cần mạng khi dựng. Nếu CapCut lỗi, app tạm dùng giọng Edge cùng giới để việc dựng không dừng giữa chừng.
@@ -260,6 +281,7 @@ sutoon/            engine dựng + bộ tách kịch bản + quản lý dự án
   web/             giao diện hiển thị trong cửa sổ app
 assets/            kho tài nguyên đã sinh (sfx/, music/: kho âm thanh)
 projects/<tên>/    script.txt, storyboard.json, shots/*.mp4, final.mp4
+style_refs/<mã>/   hồ sơ video mẫu: profile.json, mỗi video một thư mục (report.json, ảnh tổng hợp)
 tools/             build_desktop.py, build_assets.py, build_audio.py, make_icon.py, render_job.py
 logs/render.log    nhật ký dựng (xem khi gặp lỗi)
 ```

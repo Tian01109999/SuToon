@@ -28,6 +28,7 @@ DEFAULTS = {
         "model": "",                                      # trống = mặc định của tài khoản
         "effort": "medium",                               # mức suy luận (low/medium/high...), trống = mặc định mô hình
         "style": "film",                                  # film: chuyển thể ít lời dẫn · balanced · faithful: giữ nguyên văn
+        "pace_ref": "",                                   # hồ sơ nhịp phim từ video mẫu (tab 🎬 Video mẫu), trống = không dùng
     },
     "ai": {                                               # tạo tài nguyên mới (nhân vật / bối cảnh / đạo cụ)
         "engine": "claude",                               # tạo tài nguyên chỉ dùng Claude Code (GPT chỉ chuyển thể kịch bản)

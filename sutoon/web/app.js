@@ -143,6 +143,7 @@ function showTab(t) {
   $$(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   $$(".pane").forEach(p => p.classList.toggle("on", p.id === "tab-" + t));
   if (t === "library") renderLibrary();
+  if (t === "pace") paceOpen();
   if (t === "voice") renderCast();
   if (t === "thumb" && window.thOpen) thOpen();
   if (t === "settings") { renderSettings(); refreshGpt(); if (!UPD.info && !UPD.poll) updCheck(true); }
@@ -2031,3 +2032,254 @@ function planFollow() {
     if (["running", "done"].includes(s.state)) updFollow();
   }).catch(() => {});
 })();
+
+
+// ------------------------------------------------------------------ video mẫu -> hồ sơ nhịp phim
+const PACE = {sel: null, d: null, list: null, poll: null, up: {}};
+const CAM_VI = {static: "đứng yên", push_in: "đẩy vào", pull_out: "lùi ra", pan_left: "lia trái", pan_right: "lia phải",
+  tilt: "lia dọc", roll: "xoay", shake: "rung"};
+const PACE_VI = {still: "đứng yên", slow: "chậm", medium: "vừa", fast: "nhanh"};
+const TRANS_VI = {cut: "cắt thẳng", fade_black: "mờ qua đen", fade_white: "qua trắng"};
+const pct = x => Math.round((x || 0) * 100) + "%";
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const num = (x, d = 1) => (x ?? 0).toLocaleString("vi-VN", {maximumFractionDigits: d, minimumFractionDigits: d});
+
+async function paceOpen() {
+  try {
+    PACE.list = await api("/api/pace");
+    if (!PACE.sel || !PACE.list.profiles.some(p => p.id === PACE.sel))
+      PACE.sel = PACE.list.active || PACE.list.profiles[0]?.id || null;
+    paceRenderList();
+    if (PACE.sel) await paceLoad(); else paceRenderMain();
+  } catch (e) { uiError(e.message); }
+}
+function paceRenderList() {
+  const L = PACE.list || {profiles: []};
+  $("#paceItems").innerHTML = L.profiles.map(p => `<button class="pace-item ${p.id === PACE.sel ? "on" : ""}" data-pid="${p.id}">
+      <b>${esc(p.name)}</b><span class="muted small">${p.videos} video${p.id === L.active ? " · <span class='on-tag'>đang dùng</span>" : ""}${p.busy ? " · đang phân tích…" : ""}</span>
+    </button>`).join("") || `<p class="muted small">Chưa có hồ sơ nào.</p>`;
+  $$("#paceItems [data-pid]").forEach(b => b.onclick = () => { PACE.sel = b.dataset.pid; paceRenderList(); paceLoad(); });
+}
+async function paceLoad() {
+  if (!PACE.sel) return;
+  try { PACE.d = await api(`/api/pace/${PACE.sel}`); } catch (e) { PACE.d = null; }
+  paceRenderMain();
+  paceAutoPoll();
+}
+function paceBusy(d) {
+  return !!d && (d.videos.some(v => ["running", "uploading"].includes(v.state)) || d.claude?.state === "running"
+    || Object.keys(PACE.up).length > 0);
+}
+function paceAutoPoll() {
+  clearTimeout(PACE.poll);
+  if (!paceBusy(PACE.d)) return;
+  PACE.poll = setTimeout(async () => {
+    if (!$("#tab-pace").classList.contains("on")) { PACE.poll = null; return; }
+    const was = PACE.d?.id;
+    try {
+      const d = await api(`/api/pace/${was}`);
+      if (PACE.sel !== was) return;
+      const notesBox = $("#paceNotes");
+      const editing = notesBox && document.activeElement === notesBox;
+      PACE.d = d;
+      if (!editing) paceRenderMain(); else paceRenderVideos();
+      PACE.list = await api("/api/pace"); paceRenderList();
+    } catch (e) { /* thử lại lượt sau */ }
+    paceAutoPoll();
+  }, 1500);
+}
+$("#paceNew").onclick = async () => {
+  const name = await uiPrompt({title: "Hồ sơ kênh mẫu mới", message: "Đặt tên để nhận ra (vd tên kênh, kiểu phim).",
+    ok: "Tạo", input: {placeholder: "Kênh lịch sử hoạt hình"}});
+  if (name == null) return;
+  try {
+    const p = await api("/api/pace", {name});
+    PACE.sel = p.id;
+    await paceOpen();
+  } catch (e) { uiError(e.message); }
+};
+$("#paceFile").onchange = e => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (PACE.sel) paceUpload(PACE.sel, files);
+};
+async function paceUpload(pid, files) {
+  for (const f of files) {
+    const key = Math.random().toString(36).slice(2);
+    PACE.up[key] = {name: f.name, k: 0};
+    paceRenderVideos();
+    try {
+      await new Promise((ok, bad) => {
+        const x = new XMLHttpRequest();
+        x.open("POST", `/api/pace/${pid}/upload?name=${encodeURIComponent(f.name)}`);
+        x.setRequestHeader("Content-Type", "application/octet-stream");
+        x.upload.onprogress = ev => { if (ev.lengthComputable) { PACE.up[key].k = ev.loaded / ev.total; paceRenderUploads(); } };
+        x.onload = () => {
+          let j = {};
+          try { j = JSON.parse(x.responseText); } catch (_) { /* */ }
+          x.status < 300 ? ok(j) : bad(new Error(j.error || j.detail || x.statusText));
+        };
+        x.onerror = () => bad(new Error("Mất kết nối khi chép video."));
+        x.send(f);
+      });
+    } catch (e) { uiError(`${f.name}: ${e.message}`); }
+    delete PACE.up[key];
+    if (PACE.sel === pid) await paceLoad();
+  }
+}
+function paceRenderUploads() {
+  Object.entries(PACE.up).forEach(([k, u]) => {
+    const el = $(`[data-up="${k}"] i`);
+    if (el) el.style.width = pct(u.k);
+  });
+}
+
+function paceBars(rows, opts = {}) {
+  // một chuỗi số liệu -> một màu; nhãn chữ dùng màu chữ, rê chuột xem số
+  const max = Math.max(...rows.map(r => r.v), 0.0001);
+  return `<div class="pbars ${opts.vertical ? "v" : "h"}">${rows.map(r => `
+    <div class="pbar" title="${esc(r.tip || `${r.label}: ${pct(r.v)}`)}">
+      <span class="pl">${esc(r.label)}</span>
+      <span class="pt"><i style="${opts.vertical ? "height" : "width"}:${Math.max(r.v > 0 ? 2 : 0, r.v / max * 100)}%"></i></span>
+      <span class="pv">${esc(r.text ?? pct(r.v))}</span>
+    </div>`).join("")}</div>`;
+}
+function paceTile(label, value, sub) {
+  return `<div class="ptile"><span class="muted small">${esc(label)}</span><b>${esc(value)}</b>${sub ? `<span class="muted small">${esc(sub)}</span>` : ""}</div>`;
+}
+
+function paceRenderMain() {
+  const box = $("#paceMain"), d = PACE.d;
+  if (!d) {
+    box.innerHTML = `<div class="pace-empty"><h3>Học nhịp dựng từ kênh mẫu</h3>
+      <p class="muted">Bấm <b>+ Hồ sơ kênh mẫu</b>, rồi thêm 2–5 video tiêu biểu của kênh (tải về máy trước, tệp mp4 / mkv / mov…).
+      App đo số cảnh, độ dài cảnh, cách máy quay chuyển động, chuyển cảnh, màu sắc và chỗ ngắt lời,
+      rồi đưa “hồ sơ nhịp” này cho ChatGPT khi chuyển thể kịch bản.</p></div>`;
+    return;
+  }
+  const s = d.summary, cl = d.claude || {};
+  let h = `<div class="toolbar pace-head">
+      <input id="paceName" class="pace-name" value="${esc(d.name)}" title="Đổi tên hồ sơ">
+      <label class="switch" title="ChatGPT chia shot theo nhịp này ở các lần chuyển thể sau (mọi dự án)">
+        <input type="checkbox" id="paceOn" ${d.active ? "checked" : ""} ${s ? "" : "disabled"}> Dùng khi chuyển thể kịch bản</label>
+      <span class="spacer"></span>
+      <button id="paceAdd" class="primary">＋ Thêm video mẫu…</button>
+      <button id="paceClaude" class="ghost" ${s && cl.state !== "running" ? "" : "disabled"}
+        title="Claude xem ảnh tổng hợp các cảnh, viết ghi chú phong cách và ước lượng tỉ lệ cảnh toàn / trung / cận">✨ Claude xem & nhận xét</button>
+      <button id="paceDel" class="ghost danger">Xoá hồ sơ</button>
+    </div>`;
+  if (s) {
+    const cams = s.camera.map(c => ({label: CAM_VI[c.kind] || c.kind, v: c.share,
+      tip: `${CAM_VI[c.kind] || c.kind}: ${pct(c.share)} số cảnh, ${pct(c.time_share)} thời lượng`}));
+    const tr = Object.entries(s.transitions || {}), trTot = tr.reduce((a, [, n]) => a + n, 0) || 1;
+    const a = s.audio;
+    h += `<div class="ptiles">
+        ${paceTile("Video đã đo", s.videos, fmtT(s.seconds) + " tổng")}
+        ${paceTile("Số cảnh", s.shots, num(s.shots_per_min, 0) + " cảnh / phút")}
+        ${paceTile("Cảnh trung bình", num(s.avg_len) + " giây", "trung vị " + num(s.median_len) + " s · phần lớn " + num(s.p10_len) + "–" + num(s.p90_len) + " s")}
+        ${paceTile("Máy quay chuyển động", pct(s.moving_share), "số cảnh có zoom / lia / rung")}
+        ${paceTile("Shot có lời ≈", d.words + " từ", "shot không lời " + num(d.min_duration) + " s")}
+      </div>
+      <div class="pgrid">
+        <div class="card-box"><h4>Độ dài cảnh</h4>${paceBars(s.buckets.map(b => ({label: b.label, v: b.share,
+            tip: `${b.label}: ${pct(b.share)} số cảnh`})), {vertical: true})}</div>
+        <div class="card-box"><h4>Máy quay <span class="muted small">— % số cảnh</span></h4>${paceBars(cams)}</div>
+        <div class="card-box"><h4>Chuyển cảnh & âm thanh</h4>
+          ${paceBars(tr.map(([k, n]) => ({label: TRANS_VI[k] || k, v: n / trTot, tip: `${TRANS_VI[k] || k}: ${n} lần`})))}
+          <ul class="pfacts">
+            ${s.flashes_per_min ? `<li>Lóe sáng ~${num(s.flashes_per_min)} lần / phút</li>` : ""}
+            ${a?.cuts_on_pause != null && a.pauses_per_min > 0 ? `<li>${pct(a.cuts_on_pause)} điểm cắt rơi vào chỗ ngắt lời</li>` : ""}
+            ${a ? `<li>${num(a.pauses_per_min, 0)} khoảng lặng / phút · im ${pct(a.quiet_ratio)} thời gian</li>` : `<li>Không có tiếng</li>`}
+            ${a?.bpm?.length ? `<li>Nhạc nền ~${a.bpm.map(b => Math.round(b)).join(" / ")} BPM</li>` : ""}
+          </ul></div>
+        <div class="card-box"><h4>Màu & ánh sáng</h4>
+          <div class="pswatch">${s.palette.map(c => `<span style="background:${c}" title="${c}"></span>`).join("")}</div>
+          <ul class="pfacts">
+            <li>Độ sáng ${pct(s.look.brightness)} · tương phản ${pct(s.look.contrast)}</li>
+            <li>Vùng tối ${pct(s.look.dark_ratio)} khung · độ rực ${pct(s.look.colourfulness)}</li>
+            ${d.framing ? `<li>Khung hình (Claude): toàn ${d.framing.wide}% · trung ${d.framing.medium}% · cận ${d.framing.close}%</li>` : ""}
+          </ul></div>
+      </div>
+      <div class="pgrid two">
+        <div class="card-box"><h4>Ghi chú phong cách <span class="muted small">— Claude viết sau khi xem; bạn sửa được, ChatGPT sẽ làm theo</span></h4>
+          ${cl.state ? `<div class="analyze ${cl.state}"><span class="spin"></span><span>${esc(cl.state === "error" ? "Claude lỗi: " + cl.message : cl.message || "")}</span></div>` : ""}
+          <textarea id="paceNotes" class="pace-notes" placeholder="vd: - Mở phim bằng cảnh toàn bản đồ, chữ năm to giữa khung&#10;- Lời dẫn minh hoạ bằng cảnh rộng, thoại thì cận mặt">${esc(d.notes || "")}</textarea></div>
+        <div class="card-box"><h4>ChatGPT sẽ nhận <span class="muted small">— ${d.active ? "đang dùng khi chuyển thể" : "chưa bật"}</span></h4>
+          <pre class="pace-prompt">${esc(d.prompt)}</pre></div>
+      </div>`;
+  } else {
+    h += `<div class="pace-empty"><p class="muted">Thêm 2–5 video tiêu biểu của kênh mẫu (đã tải về máy). Mỗi video mất khoảng
+      5–10 giây cho mỗi phút phim để đo. Chỉ giữ lại số đo và ảnh tổng hợp; video gốc không được lưu lại.</p></div>`;
+  }
+  h += `<h4 class="pace-vh">Video mẫu</h4><div id="paceVideos" class="pace-videos"></div>`;
+  box.innerHTML = h;
+  paceRenderVideos();
+  $("#paceAdd").onclick = () => $("#paceFile").click();
+  $("#paceName").onchange = async e => {
+    try { PACE.d = await api(`/api/pace/${d.id}`, {name: e.target.value}); PACE.list = await api("/api/pace"); paceRenderList(); }
+    catch (err) { uiError(err.message); }
+  };
+  $("#paceOn").onchange = async e => {
+    try { PACE.d = await api(`/api/pace/${d.id}/activate`, {on: e.target.checked}); PACE.list = await api("/api/pace"); paceRenderList(); paceRenderMain(); }
+    catch (err) { uiError(err.message); }
+  };
+  $("#paceDel").onclick = async () => {
+    if (!(await uiConfirm({title: `Xoá hồ sơ “${d.name}”?`, icon: "warn", ok: "Xoá", tone: "danger",
+      message: "Số đo và ảnh tổng hợp của mọi video trong hồ sơ sẽ bị xoá."}))) return;
+    try { PACE.list = await api(`/api/pace/${d.id}/delete`, {}); PACE.sel = null; PACE.d = null; paceOpen(); }
+    catch (err) { uiError(err.message); }
+  };
+  $("#paceClaude").onclick = async () => {
+    try { PACE.d = await api(`/api/pace/${d.id}/claude`, {}); paceRenderMain(); paceAutoPoll(); }
+    catch (err) { uiError(err.message); }
+  };
+  const notes = $("#paceNotes");
+  if (notes) notes.onchange = async () => {
+    try { PACE.d = await api(`/api/pace/${d.id}`, {notes: notes.value}); $(".pace-prompt").textContent = PACE.d.prompt; }
+    catch (err) { uiError(err.message); }
+  };
+}
+
+function paceRenderVideos() {
+  const box = $("#paceVideos"), d = PACE.d;
+  if (!box || !d) return;
+  const ST = {uploading: "đang chép…", running: "đang đo…", done: "xong", error: "lỗi"};
+  let h = Object.entries(PACE.up).map(([k, u]) => `<div class="pvid running" data-up="${k}"><div class="pvh">
+      <b>${esc(u.name)}</b><span class="muted small">đang chép vào app…</span>
+      <span class="pbar-run"><i style="width:${pct(u.k)}"></i></span></div></div>`).join("");
+  h += d.videos.slice().reverse().map(v => {
+    const det = d.details?.[v.id], vs = v.summary;
+    const head = `<div class="pvh"><b>${esc(v.name)}</b>
+        <span class="badge ${v.state === "done" ? "ok" : v.state === "error" ? "stale" : "busy"}">${ST[v.state] || v.state}</span>
+        ${vs ? `<span class="muted small">${fmtT(det?.source?.analyzed_seconds || vs.seconds)} · ${vs.shots} cảnh · TB ${num(vs.avg_len)} s · máy động ${pct(vs.moving_share)}</span>` : ""}
+        ${["running", "uploading"].includes(v.state) ? `<span class="muted small">${esc(v.message || "")}</span>
+          <span class="pbar-run"><i style="width:${pct(v.progress)}"></i></span>` : ""}
+        ${v.state === "error" ? `<span class="err small">${esc(v.message)}</span>` : ""}
+        <span class="spacer"></span>
+        ${["running", "uploading"].includes(v.state) ? "" : `<button class="ghost danger small-btn" data-delvid="${v.id}">Xoá</button>`}
+      </div>`;
+    if (v.state !== "done" || !det) return `<div class="pvid ${v.state}">${head}</div>`;
+    const img = f => `/api/pace/${d.id}/file/${v.id}/${f}`;
+    return `<details class="pvid done"><summary>${head}</summary>
+        <div class="psheets">
+          <figure><img loading="lazy" src="${img("sheet_shots.jpg")}" alt="Ảnh giữa từng cảnh"><figcaption class="muted small">Mỗi ô = khung giữa một cảnh (số · độ dài · máy quay)</figcaption></figure>
+          <figure><img loading="lazy" src="${img("sheet_time.jpg")}" alt="Khung theo thời gian"><figcaption class="muted small">Khung rải đều theo thời gian</figcaption></figure>
+        </div>
+        <div class="ptable-wrap"><table class="ptable"><thead><tr><th>#</th><th>Bắt đầu</th><th>Dài</th><th>Vào bằng</th><th>Máy quay</th><th>Tốc độ</th><th>Sáng</th><th>Màu</th></tr></thead>
+        <tbody>${det.shots.map(s => `<tr><td>${s.n}</td><td>${fmtT(s.start)}</td><td>${num(s.len)} s</td>
+          <td>${s.in === "start" ? "—" : TRANS_VI[s.in] || s.in}</td>
+          <td>${CAM_VI[s.camera.kind] || s.camera.kind}${(s.camera.also || []).length ? " + " + s.camera.also.map(k => CAM_VI[k] || k).join(", ") : ""}</td>
+          <td>${PACE_VI[s.camera.pace] || ""}</td><td>${pct(s.look.brightness)}</td>
+          <td><span class="pswatch mini">${s.look.dominant.map(c => `<span style="background:${c}" title="${c}"></span>`).join("")}</span></td></tr>`).join("")}</tbody></table></div>
+      </details>`;
+  }).join("");
+  box.innerHTML = h || `<p class="muted">Chưa có video nào — bấm <b>＋ Thêm video mẫu…</b></p>`;
+  $$(".psheets img", box).forEach(im => im.onclick = () => im.classList.toggle("zoom"));
+  $$("[data-delvid]", box).forEach(b => b.onclick = async ev => {
+    ev.preventDefault();
+    if (!(await uiConfirm({title: "Xoá video này khỏi hồ sơ?", icon: "warn", ok: "Xoá", tone: "danger",
+      message: "Số đo của video bị bỏ khỏi hồ sơ nhịp."}))) return;
+    try { PACE.d = await api(`/api/pace/${d.id}/videos/${b.dataset.delvid}/delete`, {}); paceRenderMain(); PACE.list = await api("/api/pace"); paceRenderList(); }
+    catch (err) { uiError(err.message); }
+  });
+}

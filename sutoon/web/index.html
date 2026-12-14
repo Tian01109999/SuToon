@@ -18,6 +18,7 @@
     <button data-tab="shots" class="tab">Shot</button>
     <button data-tab="voice" class="tab">Lồng tiếng</button>
     <button data-tab="thumb" class="tab">Thumbnail</button>
+    <button data-tab="pace" class="tab" title="Đo nhịp dựng của kênh mẫu để ChatGPT chia shot theo">Video mẫu</button>
     <button data-tab="library" class="tab">Kho tài nguyên</button>
     <button data-tab="settings" class="tab">Tài khoản & Cài đặt</button>
   </nav>
@@ -154,6 +155,22 @@
       </div>
       <aside class="th-props" id="thProps"></aside>
     </div>
+  </section>
+
+  <!-- VIDEO MẪU (sutoon/pace_ref.py) -->
+  <section id="tab-pace" class="pane">
+    <div class="pace-wrap">
+      <aside class="pace-side">
+        <button id="paceNew" class="primary">+ Hồ sơ kênh mẫu</button>
+        <div id="paceItems" class="pace-items"></div>
+        <p class="muted small">Đưa vài video của kênh bạn muốn học cách dựng. App đo độ dài cảnh, chuyển động máy quay,
+          chuyển cảnh, màu và chỗ ngắt lời — chỉ học <b>cách dựng</b>, không lấy hình, nhân vật hay nội dung.</p>
+        <p class="muted small">Bật <i>Dùng khi chuyển thể</i> thì ChatGPT chia shot theo đúng nhịp này ở các lần chuyển thể
+          sau.</p>
+      </aside>
+      <div id="paceMain" class="pace-main"></div>
+    </div>
+    <input type="file" id="paceFile" accept="video/*,.mkv,.flv,.ts,.m4v" multiple hidden>
   </section>
 
   <!-- KHO -->

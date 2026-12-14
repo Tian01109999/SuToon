@@ -188,8 +188,11 @@ def ready() -> bool:
     return s["installed"] and s["logged_in"]
 
 
-def generate(prompt: str, schema: dict, model: str = "", timeout: int = 600, effort: str = "") -> str:
-    """Gửi prompt, nhận JSON đúng schema (chuỗi) — cùng giao diện với chatgpt.generate."""
+def generate(prompt: str, schema: dict, model: str = "", timeout: int = 600, effort: str = "",
+             read_files: list[tuple[str, Path]] | None = None, system: str = "") -> str:
+    """Gửi prompt, nhận JSON đúng schema (chuỗi) — cùng giao diện với chatgpt.generate.
+
+    read_files: [(tên, đường dẫn)] — chép vào thư mục làm việc tạm và chỉ cho Claude dùng công cụ Read (xem ảnh)."""
     from .chatgpt import strict_schema
     exe = executable()
     if exe is None:
@@ -198,12 +201,17 @@ def generate(prompt: str, schema: dict, model: str = "", timeout: int = 600, eff
     if not st["logged_in"]:
         raise RuntimeError("Chưa đăng nhập Claude — vào Tài khoản & Cài đặt → Đăng nhập Claude.")
     args = [str(exe), "-p", "--output-format", "json", "--json-schema", json.dumps(strict_schema(schema), ensure_ascii=False),
-            "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--system-prompt", SYSTEM]
+            "--tools", "Read" if read_files else "", "--strict-mcp-config", "--no-session-persistence",
+            "--system-prompt", system or SYSTEM]
+    if read_files:
+        args += ["--allowedTools", "Read"]
     if model.strip():
         args += ["--model", model.strip()]
     if effort in EFFORTS:
         args += ["--effort", effort]
     with tempfile.TemporaryDirectory(prefix="sutoon-claude-") as tmp:   # thư mục trống: không có CLAUDE.md/dự án nào
+        for name, src in read_files or []:
+            shutil.copyfile(src, Path(tmp) / name)
         try:
             r = subprocess.run(args, cwd=tmp, env=_env(), input=prompt, capture_output=True, text=True, encoding="utf-8",
                                errors="replace", timeout=timeout, creationflags=FLAGS)

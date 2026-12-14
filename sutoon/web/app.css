@@ -457,3 +457,58 @@ body.locked{overflow:hidden}
 .th-swatch{display:flex;gap:3px;flex-wrap:wrap;margin:2px 0 4px 92px}
 .th-swatch i{width:17px;height:17px;border-radius:4px;cursor:pointer;border:1px solid #0006}
 .th-hint{font-size:12px;color:var(--muted);margin:4px 0}
+
+/* ---- tab Video mẫu ---- */
+.pace-wrap{display:flex;gap:14px;flex:1;min-height:0}
+.pace-side{width:250px;flex:none;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.pace-items{display:flex;flex-direction:column;gap:6px}
+.pace-item{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;background:var(--panel)}
+.pace-item.on{border-color:var(--gold);background:#3a2f25}
+.pace-item .on-tag{color:#7cc47c}
+.pace-main{flex:1;min-width:0;overflow:auto;padding-right:4px}
+.pace-head{position:sticky;top:0;background:var(--bg);z-index:2;padding-bottom:6px}
+.pace-name{font-size:16px;font-weight:600;min-width:220px}
+.pace-empty{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:16px;max-width:760px}
+.pace-empty h3{color:var(--gold);margin:0 0 6px}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+.ptile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.ptile b{font-size:22px;color:var(--text)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px}
+.pgrid.two{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.pgrid .card-box{max-width:none;padding:12px}
+.pgrid h4,.pace-vh{margin:0 0 8px;color:var(--gold)}
+.pbars.h{display:flex;flex-direction:column;gap:5px}
+.pbars.h .pbar{display:grid;grid-template-columns:86px 1fr 40px;gap:8px;align-items:center;font-size:12px}
+.pbars.h .pt{height:12px;background:var(--panel2);border-radius:0 4px 4px 0;overflow:hidden}
+.pbars.h .pt i{display:block;height:100%;background:var(--gold);border-radius:0 4px 4px 0}
+.pbars.v{display:flex;gap:6px;align-items:stretch;height:150px}
+.pbars.v .pbar{flex:1;display:flex;flex-direction:column-reverse;align-items:center;gap:3px;font-size:12px;min-width:0}
+.pbars.v .pt{flex:1;width:100%;display:flex;align-items:flex-end;border-bottom:1px solid var(--line);border-radius:4px 4px 0 0;overflow:hidden}
+.pbars.v .pt i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0}
+.pbars.v .pl{white-space:nowrap;color:var(--muted)}
+.pbar .pv{text-align:right;color:var(--text)}
+.pbar:hover .pt i{filter:brightness(1.2)}
+.pfacts{margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--text)}
+.pswatch{display:flex;gap:4px}
+.pswatch span{flex:1;height:26px;border-radius:4px;border:1px solid #0006}
+.pswatch.mini span{flex:none;width:14px;height:14px;border-radius:3px}
+.pace-notes{width:100%;min-height:170px;resize:vertical;background:#15110e;border:1px solid var(--line);border-radius:8px;padding:8px;font:13px/1.5 "Segoe UI",sans-serif;color:var(--text)}
+.pace-prompt{white-space:pre-wrap;font:12px/1.5 Consolas,monospace;background:#15110e;padding:8px;border-radius:6px;max-height:260px;overflow:auto;margin:0}
+.pace-videos{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.pvid{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.pvid summary{cursor:pointer;list-style:none}
+.pvid summary::-webkit-details-marker{display:none}
+.pvh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pvh .spacer{flex:1}
+.pvid .err{color:#ff9d8c}
+.small-btn{padding:2px 10px;font-size:12px}
+.pbar-run{width:160px;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}
+.pbar-run i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.psheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px;margin:10px 0}
+.psheets figure{margin:0}
+.psheets img{width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.psheets img.zoom{position:fixed;inset:20px;width:calc(100% - 40px);height:calc(100% - 40px);object-fit:contain;background:#000d;z-index:50;cursor:zoom-out}
+.ptable-wrap{max-height:320px;overflow:auto}
+.ptable{border-collapse:collapse;width:100%;font-size:12px}
+.ptable th{position:sticky;top:0;background:var(--panel2);text-align:left;font-weight:600}
+.ptable th,.ptable td{padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap}

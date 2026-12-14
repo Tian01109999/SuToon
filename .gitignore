@@ -5,6 +5,7 @@
 /logs/
 /projects/
 /settings.json
+/style_refs/
 /.vscode/
 /.venv/
 __pycache__/

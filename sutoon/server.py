@@ -10,7 +10,7 @@ import sys
 import time
 from pathlib import Path
 
-from fastapi import Body, FastAPI, Header, HTTPException
+from fastapi import Body, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -865,6 +865,128 @@ def series_action(name: str, body: dict = Body(...)):
     return {**_summary(name), "synced": n, "overview": series.overview(name)}
 
 
+# ------------------------------------------------------------------ video mẫu -> hồ sơ nhịp phim (sutoon/pace_ref.py)
+@app.get("/api/pace")
+def pace_list():
+    from . import pace_ref as R
+    from . import settings
+    act = settings.gpt().get("pace_ref") or ""
+    return {"active": act, "profiles": [{"id": p["id"], "name": p["name"], "videos": len(p.get("videos", [])),
+                                         "busy": any(v.get("state") in ("running", "uploading") for v in p.get("videos", []))
+                                         or (p.get("claude") or {}).get("state") == "running"}
+                                        for p in R.list_profiles()]}
+
+
+@app.post("/api/pace")
+def pace_create(body: dict = Body(...)):
+    from . import pace_ref as R
+    return R.create(str(body.get("name") or ""))
+
+
+@app.get("/api/pace/{pid}")
+def pace_get(pid: str):
+    from . import pace_ref as R
+    try:
+        return R.profile_view(pid)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.post("/api/pace/{pid}")
+def pace_update(pid: str, body: dict = Body(...)):
+    from . import pace_ref as R
+    try:
+        R.update(pid, name=body.get("name"), notes=body.get("notes"))
+        return R.profile_view(pid)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/pace/{pid}/delete")
+def pace_delete(pid: str):
+    from . import pace_ref as R
+    from . import settings
+    try:
+        R.delete(pid)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if settings.gpt().get("pace_ref") == pid:
+        settings.save({"gpt": {"pace_ref": ""}})
+    return pace_list()
+
+
+@app.post("/api/pace/{pid}/activate")
+def pace_activate(pid: str, body: dict = Body(...)):
+    from . import pace_ref as R
+    from . import settings
+    try:
+        R.load(pid)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    on = bool(body.get("on"))
+    cur = settings.gpt().get("pace_ref") or ""
+    settings.save({"gpt": {"pace_ref": pid if on else ("" if cur == pid else cur)}})
+    return R.profile_view(pid)
+
+
+@app.post("/api/pace/{pid}/upload")
+async def pace_upload(pid: str, request: Request, name: str = ""):
+    """Thân yêu cầu = nội dung tệp video (ghi dần từng khúc, không giữ trong RAM); xong thì phân tích ở luồng nền."""
+    from . import pace_ref as R
+    try:
+        vid, dst = R.new_video(pid, name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    size = 0
+    try:
+        with open(dst, "wb") as f:
+            async for chunk in request.stream():
+                f.write(chunk)
+                size += len(chunk)
+    except Exception as e:  # noqa: BLE001
+        dst.unlink(missing_ok=True)
+        R.fail_upload(pid, vid, "Chép video bị gián đoạn — hãy thêm lại.")
+        raise HTTPException(400, f"Chép video bị gián đoạn: {e}")
+    if size < 1024:
+        dst.unlink(missing_ok=True)
+        R.fail_upload(pid, vid, "Tệp rỗng.")
+        raise HTTPException(400, "Tệp rỗng.")
+    R.start(pid, vid, dst)
+    return {"id": vid}
+
+
+@app.post("/api/pace/{pid}/videos/{vid}/delete")
+def pace_video_delete(pid: str, vid: str):
+    from . import pace_ref as R
+    try:
+        R.delete_video(pid, vid)
+        return R.profile_view(pid)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/pace/{pid}/file/{vid}/{fname}")
+def pace_file(pid: str, vid: str, fname: str):
+    from . import pace_ref as R
+    try:
+        f = R.file_path(pid, vid, fname)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not f.is_file():
+        raise HTTPException(404, "Chưa có ảnh.")
+    return FileResponse(f, headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/pace/{pid}/claude")
+def pace_claude(pid: str):
+    from . import pace_ref as R
+    try:
+        R.start_claude(pid)
+        return R.profile_view(pid)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.get("/api/sound")
 def sound_library():
     from .audio import sound
@@ -995,6 +1117,8 @@ def main() -> None:
         os.environ["SUTOON_FFMPEG"] = str(ff)   # tiến trình dựng con kế thừa biến này
     from .gen import build
     build.build_actions()             # chỉ ghi khi đổi
+    from . import pace_ref
+    pace_ref.recover()                # video mẫu đang phân tích dở khi app tắt -> báo lỗi để thêm lại
     if not (ASSETS / "characters" / "lu_bo" / "character.json").exists():
         print("Chưa có nhân vật chibi — đang sinh (chạy 1 lần)…", flush=True)
         build.build_characters()
