@@ -655,6 +655,19 @@ def ai_delete(body: dict = Body(...)):
     return library()
 
 
+@app.post("/api/ai-assets/delete-all")
+def ai_delete_all(body: dict = Body(default={})):
+    """Xoá toàn bộ tài nguyên AI trong kho + gỡ khỏi mọi dự án: {unassign?: true}."""
+    from . import ai_assets
+    if ai_assets.job().get("state") == "running":
+        raise HTTPException(409, "Claude đang tạo tài nguyên — chờ xong hoặc huỷ rồi hãy xoá toàn bộ.")
+    try:
+        n = ai_assets.delete_all(bool(body.get("unassign", True)))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return {**library(), "deleted": n}
+
+
 @app.post("/api/projects/{name}/shots/{sid}/replace")
 def replace(name: str, sid: str, body: dict = Body(...)):
     try:

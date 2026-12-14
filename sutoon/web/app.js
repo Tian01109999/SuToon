@@ -1570,6 +1570,24 @@ function renderLibrary() {
   });
 }
 $("#libAi").onclick = () => aiOpen({kind: AI_KIND[$("#libKind").value], era: $("#libEra").value});
+$("#libDeleteAll").onclick = async () => {
+  const all = [...(S.lib?.characters || []), ...(S.lib?.locations || []).filter(x => !x.id.includes("__")), ...(S.lib?.props || [])]
+    .filter(x => x.ai);
+  if (!all.length) { uiError("Kho không có tài nguyên nào do Claude tạo."); return; }
+  const ok = await uiConfirm({title: "Xoá toàn bộ tài nguyên AI?", icon: "warn", ok: "Xoá toàn bộ", tone: "danger",
+    message: `${all.length} tài nguyên do Claude tạo (nhân vật, bối cảnh, đạo cụ) sẽ bị xoá khỏi kho, và bị gỡ khỏi mọi dự án ` +
+      `đang dùng: các vai / nơi đó trở về "chưa có tài nguyên". Bấm "✨ Tài nguyên riêng cho dự án" để tạo lại, rồi dựng lại ` +
+      `các shot. Không hoàn tác được.`});
+  if (!ok) return;
+  try {
+    const r = await api("/api/ai-assets/delete-all", {unassign: true});
+    S.lib = sortLib(r);
+    renderLibrary();
+    if (S.proj) apply(await api("/api/projects/" + enc(S.proj)));
+    const d = r.deleted || {};
+    await uiAlert("Đã xoá", `Đã xoá ${d.character || 0} nhân vật, ${d.location || 0} bối cảnh, ${d.prop || 0} đạo cụ; gỡ khỏi ${d.projects || 0} dự án.`);
+  } catch (e) { uiError(e.message); }
+};
 
 // ------------------------------------------------------------------ tạo tài nguyên bằng Claude (Claude Code)
 // Hai chế độ: "lib" (tab Kho / hộp chọn) và "shot" (tạo lại bối cảnh / đạo cụ / nhân vật cho đúng 1 shot).

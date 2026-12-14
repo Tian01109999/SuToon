@@ -277,8 +277,34 @@ def face_cx(rc):
     return rc.get("look", 0.0) * .26
 
 
+LONG_HAIR = ("long_slick", "long_fringe", "half_up", "long_center", "long_wild")
+MED_HAIR = ("side_swept", "bob", "curly")                          # tóc sau gáy dài ngang vai
+SLICK_LINE = ("slick", "topknot", "bun_f", "long_slick", "ponytail", "half_up", "high_bun", "braids", "low_tail", "side_bun",
+              "ribbon_bun", "loops", "coiled", "curly")
+FRINGE_LINE = ("fringe", "long_fringe", "wild", "twin_buns", "long_wild")
+BALDISH = ("bald", "tuft", "khitan", "balding")
+TOP_OK = ("none", "headband", "phoenix", "feathers")          # mũ không che đỉnh đầu -> búi / đuôi tóc vẫn lộ
+
+
 def hairline(style, cx, part):
     """Đường chân tóc trái -> phải (x, y, nhọn?). Vùng mặt = phía dưới đường này."""
+    if style == "long_center":           # rẽ ngôi giữa, hai mảng tóc ôm trán
+        return [(-1.3, .4, True), (-.9, .4, True), (-.88, .05, False), (cx - .62, -.3, False), (cx - .22, -.5, False),
+                (cx, -.64, True), (cx + .22, -.5, False), (cx + .62, -.3, False), (.88, .05, False), (.9, .4, True),
+                (1.3, .4, True)]
+    if style == "side_swept":           # mái lệch hất chéo che một bên trán
+        return [(-1.3, .45, True), (-.92, .45, True), (-.9, .02, False), (cx - .66, -.12, False), (cx - .4, -.1, True),
+                (cx - .22, -.22, False), (cx + .12, -.42, False), (cx + .5, -.44, False), (.78, -.12, False), (.86, .35, True),
+                (1.3, .35, True)]
+    if style == "bob":                  # mái bằng, hai bên ngang cằm
+        return [(-1.3, .72, True), (-.8, .72, True), (-.8, .1, False), (-.78, -.22, True), (cx * .5, -.26, False),
+                (.78, -.22, True), (.8, .1, False), (.8, .72, True), (1.3, .72, True)]
+    if style in SLICK_LINE:
+        style = "slick"
+    elif style in FRINGE_LINE:
+        style = "fringe"
+    elif style in BALDISH:
+        style = "bald"
     if style in ("slick", "topknot", "bun_f", "long_slick"):
         return [(-1.3, .32, True), (-.82, .32, True), (-.74, -.02, False), (cx - .62, -.34, False), (cx - .3, -.5, False),
                 (cx + .02, -.53, False), (cx + .34, -.49, False), (cx + .64, -.32, False), (.76, -.02, False),
@@ -324,13 +350,81 @@ def _head_base(c, rc, back):
     hat = rc.get("hat", {}).get("style", "none")
 
     # ---- phía sau đầu (lớp sau): tóc dài, áo choàng trùm...
-    if hs.startswith("long"):
+    hacc = hair.get("pin", hair.get("band", "#c8323a"))
+    if hs in MED_HAIR:
+        sh = spath([(-.96, -.2, False), (-1.05, .4, False), (-1.04, .86, False), (-.9, 1.06, True), (-.72, .92, False),
+                    (.72, .92, False), (.9, 1.06, True), (1.04, .86, False), (1.05, .4, False), (.96, -.2, False), (0, -1.0, False)])
+        fill(back, sh, dk(hcol, .12), OUT * .85)
+    if hs == "low_tail":                       # buộc thấp sau gáy, đuôi buông sau vai
+        tp, _, _ = ribbon([(-.55, .55), (-.86, .95), (-.98, 1.45), (-.94, 1.95)], .36, .08, .32)
+        fill(back, tp, hcol, OUT * .85)
+        fill(back, oval(-.66, .72, .13, .1, -35), hacc, DET)
+    if hs == "ribbon_bun" and hat in TOP_OK:    # búi tó buộc dải lụa dài bay sau
+        for k, (dy, ln_) in enumerate(((0, 1.0), (.16, .8))):
+            rb, _, _ = ribbon([(cx * .2 - .1, -1.1), (-.6, -1.05 + dy), (-1.15, -.8 + dy), (-1.55 * ln_, -.35 + dy * 2)], .16, .06, .2)
+            fill(back, rb, hacc if k == 0 else dk(hacc, .2), DET * .9)
+        fill(c, circle(cx * .2, -1.12, .28), hcol, OUT * .85)
+        ln(c, [(cx * .2 - .16, -1.26), (cx * .2, -1.34), (cx * .2 + .15, -1.25)], DET * .8)
+        fill(c, rect(cx * .2 - .3, -.98, cx * .2 + .3, -.86, .05), hacc, DET)
+    if hs == "loops" and hat in TOP_OK:          # song hoàn: hai vòng tóc cao trên đỉnh (thiếu nữ, cung nữ)
+        for s_ in (-1, 1):
+            ring = op(oval(s_ * .4, -1.22, .25, .34, s_ * 18), oval(s_ * .4, -1.26, .11, .18, s_ * 18), DIFF)
+            fill(c, ring, hcol, OUT * .85)
+            fill(c, circle(s_ * .3, -.92, .08), hacc, DET * .7)
+    if hs == "side_bun":                        # búi thấp sau gáy, lộ một bên (phụ nữ, mẹ, bà)
+        fill(c, circle(-.94, .02, .3), hcol, OUT * .85)
+        ln(c, [(-1.08, -.1), (-.96, -.2), (-.82, -.14)], DET * .7)
+        ln(c, [(-1.28, -.26), (-.7, .2)], DET * 1.1, INK, False)
+        ln(c, [(-1.28, -.26), (-.7, .2)], DET * .55, hacc, False)
+    if hs in LONG_HAIR:
         sh = spath([(-.96, -.2, False), (-1.04, .5, False), (-1.06, 1.3, False), (-1.0, 1.72, True), (-.86, 1.5, False),
                     (-.76, 1.78, True), (-.62, 1.55, False), (.62, 1.55, False), (.76, 1.78, True), (.86, 1.5, False),
                     (1.0, 1.72, True), (1.06, 1.3, False), (1.04, .5, False), (.96, -.2, False), (0, -1.0, False)])
         fill(back, sh, dk(hcol, .12), OUT * .85)
         for s in (-1, 1):
             ln(back, [(s * .9, .7), (s * .94, 1.2), (s * .88, 1.55)], DET * .9)
+    if hs == "ponytail" and hat in TOP_OK + ("guan",):  # đuôi ngựa buộc cao, vắt ra sau lưng
+        tp, _, _ = ribbon([(-.3, -1.02), (-.82, -1.2), (-1.24, -.92), (-1.38, -.25), (-1.3, .5), (-1.1, 1.15)], .42, .06, .5)
+        fill(back, tp, hcol, OUT * .85)
+        ln(back, [(-.9, -1.05), (-1.18, -.7), (-1.22, .1)], DET * .7, lt(hcol, .2))
+        fill(c, oval(-.52, -1.02, .14, .12, -20), hacc, DET)
+    if hat == "futou":                         # phốc đầu: hai dải khăn buông sau tai
+        for s in (-1, 1):
+            rb, _, _ = ribbon([(s * .5, -1.1), (s * 1.1, -1.25), (s * 1.55, -1.05), (s * 1.7, -.7)], .1, .16)
+            fill(back, rb, lt(rc["hat"].get("color", "#22222c"), .12), OUT * .7)
+    if hs == "half_up" and hat in TOP_OK:      # búi nửa đầu + dải buộc
+        for s in (-1, 1):
+            rb, _, _ = ribbon([(cx * .2, -1.1), (cx * .2 - .3 + s * .12, -.85), (cx * .2 - .55 + s * .1, -.45)], .1, .05)
+            fill(back, rb, hacc, DET * .8)
+        fill(c, circle(cx * .2, -1.08, .22), hcol, OUT * .85)
+        fill(c, rect(cx * .2 - .24, -.96, cx * .2 + .24, -.86, .04), hacc, DET)
+    if hs == "twin_buns" and hat in TOP_OK:    # hai búi tròn hai bên (trẻ, thị nữ)
+        for s in (-1, 1):
+            fill(c, circle(s * .74, -.84, .3), hcol, OUT * .85)
+            ln(c, [(s * .58, -1.0), (s * .78, -1.1), (s * .94, -.96)], DET * .7)
+            fill(c, spath([(s * .5, -.66, True), (s * .66, -.58, False), (s * .96, -.62, True), (s * .9, -.52, False),
+                           (s * .52, -.56, True)]), hacc, DET * .8)
+    if hs == "high_bun" and hat in TOP_OK + ("buyao",):     # búi cao hai vòng (cung phi, mệnh phụ)
+        bun = op(op(circle(cx * .2 - .3, -1.28, .32), circle(cx * .2 + .3, -1.28, .32), UNION),
+                 oval(cx * .2, -1.0, .5, .24), UNION)
+        fill(c, bun, hcol, OUT * .85)
+        for s in (-1, 1):
+            ln(c, [(cx * .2 + s * .12, -1.0), (cx * .2 + s * .3, -1.42), (cx * .2 + s * .5, -1.3)], DET * .7)
+        ln(c, [(cx * .2 - .75, -1.16), (cx * .2 + .7, -1.4)], DET * 1.1, INK, False)
+        ln(c, [(cx * .2 - .75, -1.16), (cx * .2 + .7, -1.4)], DET * .55, hacc, False)
+        fill(c, circle(cx * .2 + .72, -1.4, .07), hacc, DET * .7)
+    if hs == "braids":                          # hai bím tóc buông trước vai
+        for s in (-1, 1):
+            for i in range(6):
+                y = .3 + i * .22
+                fill(c, oval(s * (.88 - i * .015), y, .13, .14), hcol, DET * .8)
+            fill(c, rect(s * .82 - .09, 1.6, s * .82 + .09, 1.68, .03), hacc, DET * .7)
+            fill(c, spath([(s * .82 - .07, 1.68, True), (s * .82, 1.9, True), (s * .82 + .07, 1.68, True)]), hcol, DET * .7)
+    if hs == "khitan":                          # cạo đỉnh, hai vòng tóc tết bên tai (phương Bắc)
+        for s in (-1, 1):
+            fill(c, op(oval(s * .98, .3, .2, .3), oval(s * .98, .3, .08, .15), DIFF), hcol, DET * .9)
+    if hat in ("guan", "lotus") and hs not in ("half_up", "high_bun"):      # búi tó dưới kim quan
+        fill(c, circle(cx * .2, -1.08, .26), hcol, OUT * .85)
     if hat == "official":                      # cánh chuồn: hai cánh ngang sau mũ (xoay theo đầu -> lớp đầu, vẽ trước)
         for s in (-1, 1):
             wing = spath([(s * .5, -1.06, True), (s * 1.62, -1.2, False), (s * 1.7, -1.06, False), (s * 1.6, -.95, False),
@@ -377,33 +471,84 @@ def _head_over(c, rc):
     head = circle(0, 0, 1)
     draw_face(c, rc, cx)
     draw_beard(c, rc, cx, skin, phase="over")
+    draw_adorn(c, rc, cx, "face")
 
     # ---- mái tóc
-    if hs != "bald":
+    if hs not in BALDISH:
         hl = hairline(hs, cx, part)
         face = spath(hl + [(1.3, 2.0, True), (-1.3, 2.0, True)])
-        vol = oval(cx * .1, -.08, 1.05, 1.05)
+        if hs == "curly":                      # tóc xoăn: vòm gồm nhiều lọn tròn
+            vol = oval(cx * .1, -.08, 1.05, 1.05)
+            for i in range(9):
+                a = math.pi + math.pi * (i + .5) / 9
+                vol = op(vol, circle(cx * .1 + math.cos(a) * .98, -.1 + math.sin(a) * .98, .25), UNION)
+        elif hs in ("wild", "long_wild"):      # tóc bờm xờm dựng tua tủa
+            n = 13
+            pts = [(-1.0, .3, True)]
+            for i in range(n):
+                a = math.pi + math.pi * (i + .5) / n
+                r_ = 1.3 if i % 2 else 1.02
+                pts.append((cx * .1 + math.cos(a) * r_ * (1.04 if i % 2 else 1), -.1 + math.sin(a) * r_, True))
+            pts.append((1.0, .3, True))
+            vol = spath(pts)
+        else:
+            vol = oval(cx * .1, -.08, 1.05, 1.05)
         cap = op(op(vol, head, UNION), face, DIFF)
         fill(c, cap, hcol, 0)
         clip(c, cap)
         for pts in hair_lines(hs, cx, part):
             ln(c, pts, DET)
-        if hs == "bun_f":      # mái chéo
-            pass
         c.restore()
         c.drawPath(cap, pen(OUT * .88))
+        if hs == "coiled":                     # tóc vấn trần: lọn tóc to quấn vòng quanh đầu (phụ nữ Việt)
+            band = spath([(-1.06, -.3, True), (-.8, -.72, False), (0, -.9, False), (.8, -.72, False), (1.06, -.3, True),
+                          (1.0, -.08, True), (.7, -.44, False), (0, -.6, False), (-.7, -.44, False), (-1.0, -.08, True)])
+            fill(c, band, dk(hcol, .05), OUT * .85)
+            clip(c, band)
+            for i in range(-6, 7):
+                x = i * .17
+                ln(c, [(x - .1, -.42 - .3 * (1 - abs(x))), (x + .12, -.6 - .3 * (1 - abs(x)))], DET * .6, lt(hcol, .25), False)
+            c.restore()
     else:
         for s in (-1, 1):
             ln(c, [(cx + s * .38, -.62), (cx + s * .46, -.66)], DET * .7)
+        if hs == "tuft":                       # để chỏm (trẻ con Việt)
+            fill(c, spath([(cx * .3 - .2, -.9, True), (cx * .3 - .26, -1.08, False), (cx * .3, -1.3, True), (cx * .3 + .12, -1.1, False),
+                           (cx * .3 + .2, -.9, True), (cx * .3, -.96, False)]), hcol, OUT * .8)
+            fill(c, rect(cx * .3 - .14, -.98, cx * .3 + .14, -.9, .03), hair.get("band", "#c8323a"), DET * .7)
+        elif hs == "balding":                  # hói đỉnh, còn tóc hai bên thái dương (ông già, thầy đồ)
+            for s in (-1, 1):
+                pad = op(spath([(s * 1.08, -.5, True), (s * .88, -.4, False), (s * .82, -.05, False), (s * .88, .28, True), (s * 1.08, .28, True)]),
+                         circle(0, 0, 1.02), INTER)
+                fill(c, pad, hcol, OUT * .8)
+                ln(c, [(s * .86, -.3), (s * .82, 0)], DET * .6, lt(hcol, .25))
+        elif hs == "khitan":                   # chỏm tóc nhỏ trước trán
+            fill(c, spath([(cx - .22, -.86, True), (cx - .16, -.6, False), (cx, -.42, True), (cx + .16, -.6, False), (cx + .22, -.86, True),
+                           (cx, -.96, False)]), hcol, OUT * .8)
 
     draw_hat(c, rc, cx)
+    draw_adorn(c, rc, cx, "top")
 
 
 def hair_lines(hs, cx, part):
-    if hs in ("slick", "topknot", "long_slick", "bun_f"):
+    if hs == "long_center":
+        return [[(cx, -.66), (cx - .05, -.85), (cx - .02, -1.02)], [(cx - .3, -.5), (cx - .6, -.62), (cx - .76, -.4)],
+                [(cx + .3, -.5), (cx + .6, -.62), (cx + .76, -.4)], [(-.86, -.1), (-.88, .2)], [(.86, -.1), (.88, .2)]]
+    if hs == "curly":
+        return [[(cx + x - .06, y), (cx + x, y - .07), (cx + x + .06, y)]
+                for x, y in ((-.5, -.7), (-.1, -.82), (.3, -.75), (-.75, -.3), (.7, -.32))]
+    if hs == "side_swept":
+        return [[(cx - .3, .0), (cx - .1, -.3), (cx + .3, -.6)], [(cx + .1, -.4), (cx + .4, -.62)], [(-.86, .1), (-.88, .4)],
+                [(.86, .1), (.88, .4)]]
+    if hs == "bob":
+        return [[(x, -.3), (x, -.6)] for x in (-.5, -.2, .1, .4)] + [[(-.86, .1), (-.86, .55)], [(.86, .1), (.86, .55)]]
+    if hs in ("wild", "long_wild"):
+        return [[(cx - .5, -.5), (cx - .7, -.85)], [(cx - .1, -.55), (cx - .12, -.95)], [(cx + .3, -.52), (cx + .45, -.9)],
+                [(-.85, -.2), (-.98, -.5)], [(.85, -.2), (.98, -.5)]]
+    if hs in SLICK_LINE:
         return [[(cx - .55, -.42), (cx - .42, -.72), (cx - .18, -.9)], [(cx + .2, -.55), (cx + .42, -.74), (cx + .6, -.78)],
                 [(-.86, -.1), (-.86, -.42), (-.72, -.66)], [(.86, -.1), (.86, -.42), (.74, -.66)]]
-    if hs in ("fringe", "long_fringe"):
+    if hs in FRINGE_LINE:
         px = cx + part
         out = [[(px - .1, -.66), (px + .05, -.74), (px + .2, -.66)], [(-.72, -.55), (-.52, -.78), (-.25, -.88)],
                [(.4, -.78), (.62, -.66), (.74, -.48)]]
@@ -821,10 +966,186 @@ def draw_hat(c, rc, cx):
         for s in (-1, 1):
             ln(c, [(s * .86, -.5), (s * .92, -.1)], DET * .5, INK, False)
             fill(c, circle(s * .92, -.04, .055), h.get("jewel", "#d23c4b"), DET * .6)
+    elif st == "guan":           # tiểu kim quan chụp búi tó + trâm ngang (công tử, tướng trẻ, vương hầu)
+        bx = cx * .2
+        fill(c, spath([(bx - .26, -.9, True), (bx - .3, -1.2, False), (bx - .18, -1.42, True), (bx + .18, -1.42, True),
+                       (bx + .3, -1.2, False), (bx + .26, -.9, True), (bx, -.96, False)]), hc, OUT * .85)
+        ln(c, [(bx - .12, -1.36), (bx - .14, -1.02)], DET * .6, dk(hc, .4))
+        ln(c, [(bx + .12, -1.36), (bx + .14, -1.02)], DET * .6, dk(hc, .4))
+        ln(c, [(bx - .55, -1.18), (bx + .55, -1.24)], DET * 1.3, INK, False)
+        ln(c, [(bx - .55, -1.18), (bx + .55, -1.24)], DET * .65, tr, False)
+        fill(c, circle(bx - .58, -1.18, .07), tr, DET * .7)
+        fill(c, circle(bx, -1.24, .07), h.get("jewel", "#d23c4b"), DET * .7)
+    elif st == "lotus":          # liên hoa quan (đạo sĩ, ẩn sĩ)
+        bx = cx * .2
+        for a, s_ in ((-38, .8), (38, .8), (0, 1.0)):
+            p = spath([(bx, -.92, True), (bx - .16 * s_, -1.12, False), (bx, -1.42 * (1 if a == 0 else .96), True),
+                       (bx + .16 * s_, -1.12, False)])
+            p.transform(skia.Matrix.RotateDeg(a, skia.Point(*U(bx, -.92))))
+            fill(c, p, hc, DET)
+        ln(c, [(bx - .5, -1.08), (bx + .5, -1.12)], DET * 1.2, INK, False)
+        ln(c, [(bx - .5, -1.08), (bx + .5, -1.12)], DET * .6, tr, False)
+    elif st == "futou":          # khăn phốc đầu mềm (quan văn, sĩ tử)
+        fill(c, circle(cx * .1 - .05, -1.12, .4), hc, OUT * .85)
+        cap = spath([(-.88, -.42, True), (-.92, -.86, False), (-.62, -1.16, False), (0, -1.24, False), (.62, -1.16, False),
+                     (.92, -.86, False), (.88, -.42, True), (0, -.56, False)])
+        fill(c, cap, hc, OUT * .9)
+        ln(c, [(-.5, -1.05), (0, -1.14), (.5, -1.05)], DET * .6, lt(hc, .2))
+        fill(c, spath([(-.9, -.56, True), (0, -.7, False), (.9, -.56, True), (.88, -.42, True), (0, -.56, False), (-.88, -.42, True)]),
+             dk(hc, .3), DET * .8)
+    elif st == "scholar":        # khăn vuông nho sĩ (tứ phương bình định cân)
+        cap = spath([(-.84, -.48, True), (-.92, -1.62, True), (0, -1.7, False), (.92, -1.62, True), (.84, -.48, True), (0, -.6, False)])
+        fill(c, cap, hc, OUT * .9)
+        clip(c, cap)
+        ln(c, [(-.02, -1.66), (0, -.58)], DET * .7, lt(hc, .25), False)
+        for s in (-1, 1):
+            ln(c, [(s * .45, -1.66), (s * .44, -.56)], DET * .55, lt(hc, .18), False)
+        c.restore()
+        fill(c, spath([(-.86, -.62, True), (0, -.74, False), (.86, -.62, True), (.84, -.46, True), (0, -.58, False), (-.84, -.46, True)]),
+             tr, DET * .9)
+    elif st in ("wide_hat", "veil_hat"):    # nón rộng vành (kiếm khách, ẩn sĩ) / có mạng che (nữ hiệp)
+        fill(c, oval(0, -.98, .62, .44), hc, OUT * .9)
+        fill(c, rect(-.6, -1.0, .6, -.86, .03), tr, DET * .9)
+        brim = oval(0, -.66, 1.72, .3)
+        fill(c, brim, hc, OUT * .9)
+        clip(c, brim)
+        for k in range(-6, 7):
+            ln(c, [(k * .13, -.86), (k * .3, -.4)], DET * .45, dk(hc, .3), False)
+        c.restore()
+        if st == "veil_hat":
+            vc = h.get("plume", "#f4efe2")
+            for s in (-1, 1):
+                v = spath([(s * .62, -.5, True), (s * 1.66, -.6, True), (s * 1.6, .2, False), (s * 1.7, .95, True), (s * 1.3, .82, False),
+                           (s * 1.0, 1.0, True), (s * .9, .5, False), (s * .62, -.5, True)])
+                c.drawPath(v, paint(vc, .5))
+                c.drawPath(v, pen(DET * .7))
+                for x in (1.0, 1.3):
+                    ln(c, [(s * x, -.42), (s * (x + .03), .3), (s * (x + .05), .85)], DET * .4, dk(vc, .35))
+        else:
+            for s in (-1, 1):
+                ln(c, [(s * .58, -.5), (s * .82, .2), (cx + s * .25, .92)], DET * .55, dk(hc, .5))
+    elif st == "feathers":       # mũ cắm lông chim (Lạc Việt, tù trưởng, rợ phương Nam)
+        fe = h.get("plume", "#e8c45a")
+        for i, a in enumerate((-42, -22, 0, 22, 42)):
+            r_ = math.radians(a)
+            L = 1.25 if i % 2 == 0 else 1.05
+            bx_, by_ = math.sin(r_) * .55, -.72 - math.cos(r_) * .2
+            cen = [(bx_, by_), (bx_ + math.sin(r_) * L * .5, by_ - math.cos(r_) * L * .5),
+                   (bx_ + math.sin(r_) * L, by_ - math.cos(r_) * L)]
+            fp, _, _ = ribbon(cen, .1, .04, .26)
+            fill(c, fp, fe if i % 2 == 0 else tr, OUT * .75)
+            ln(c, [cen[0], cen[2]], DET * .5, dk(fe, .45))
+        band = spath([(-1.0, -.44, True), (0, -.66, False), (1.0, -.44, True), (.98, -.24, True), (0, -.46, False), (-.98, -.24, True)])
+        fill(c, band, hc, DET * 1.1)
+        for x in (-.6, -.2, .2, .6):
+            fill(c, circle(x, -.5 + abs(x) * .14, .06), tr, DET * .6)
+    elif st == "winged_helmet":  # mũ trụ cánh phượng (tướng trẻ anh tuấn)
+        dome = spath([(-.96, -.36, True), (-1.0, -.8, False), (-.7, -1.22, False), (0, -1.4, False), (.7, -1.22, False),
+                      (1.0, -.8, False), (.96, -.36, True), (0, -.5, False)])
+        for s in (-1, 1):
+            wg = spath([(s * .7, -.9, True), (s * 1.12, -1.3, False), (s * 1.42, -1.9, True), (s * 1.2, -1.66, False),
+                        (s * 1.3, -1.5, True), (s * 1.06, -1.36, False), (s * 1.12, -1.18, True), (s * .9, -1.05, False),
+                        (s * .86, -.72, True)])
+            fill(c, wg, tr, OUT * .8)
+        fill(c, dome, hc, OUT * .9)
+        clip(c, dome)
+        ln(c, [(0, -1.4), (0, -.5)], DET * .7, dk(hc, .4), False)
+        c.restore()
+        fill(c, spath([(-1.02, -.48, True), (0, -.66, False), (1.02, -.48, True), (1.0, -.28, True), (0, -.44, False),
+                       (-1.0, -.28, True)]), tr, DET)
+        fill(c, spath([(0, -.9, True), (-.14, -.66, False), (0, -.52, True), (.14, -.66, False)]), h.get("jewel", "#3aa0c8"), DET * .8)
+        fill(c, rect(-.06, -1.62, .06, -1.38, .03), tr, DET * .9)
+        fill(c, circle(0, -1.68, .1), h.get("plume", "#c8323a"), DET * .9)
+    elif st == "kerchief":       # khăn mỏ quạ (phụ nữ Việt)
+        sc = spath([(-1.04, -.12, True), (-1.06, -.68, False), (-.7, -1.1, False), (cx * .3 - .25, -1.2, False), (cx * .3, -1.5, True),
+                    (cx * .3 + .25, -1.2, False), (.7, -1.1, False), (1.06, -.68, False), (1.04, -.12, True), (.6, -.34, False),
+                    (0, -.46, False), (-.6, -.34, False)])
+        fill(c, sc, hc, OUT * .9)
+        clip(c, sc)
+        ln(c, [(cx * .3, -1.46), (cx * .3 - .05, -.5)], DET * .6, lt(hc, .2))
+        for s in (-1, 1):
+            ln(c, [(s * .3, -1.12), (s * .7, -.7), (s * .9, -.3)], DET * .55, lt(hc, .2))
+        c.restore()
+    elif st == "mian":           # mũ miện có chuỗi ngọc (hoàng đế đại lễ)
+        fill(c, curve([(-.6, -.5), (-.62, -1.3), (.62, -1.3), (.6, -.5), (0, -.58)], t=.2), hc, OUT * .9)
+        fill(c, spath([(-1.2, -1.5, True), (1.2, -1.5, True), (1.16, -1.32, True), (-1.16, -1.32, True)]), hc, OUT * .85)
+        ln(c, [(-1.1, -1.42), (1.1, -1.42)], DET * .6, tr, False)
+        for i in range(9):
+            x = -1.04 + i * .26
+            ln(c, [(x, -1.32), (x, -.66)], DET * .5, INK, False)
+            for k in range(3):
+                fill(c, circle(x, -1.18 + k * .2, .05), h.get("jewel", "#e6d58a") if k % 2 else tr, DET * .4)
+        for s in (-1, 1):
+            ln(c, [(s * .62, -1.0), (s * 1.0, -.6), (s * 1.06, .1)], DET * .5, INK)
+            fill(c, circle(s * 1.06, .16, .08), h.get("jewel", "#e6d58a"), DET * .7)
+    elif st == "hood":           # mũ trùm (ẩn sĩ, thích khách, người đi đường)
+        hd = op(op(oval(0, -.1, 1.2, 1.2), spath([(-1.16, .2, True), (-1.16, 1.25, True), (1.16, 1.25, True), (1.16, .2, True)]), UNION),
+                oval(cx * .8, .14, .84, .88), DIFF)
+        fill(c, hd, hc, OUT * .9)
+        clip(c, hd)
+        for s in (-1, 1):
+            ln(c, [(s * .5, -1.1), (s * .98, -.4), (s * 1.0, .9)], DET * .6, dk(hc, .4))
+        c.restore()
+        ln(c, [(-.82, .9), (cx * .8, 1.05), (.82, .9)], DET * .9, tr)
+
+
+# phụ kiện trên mặt / tóc ("adorn": tối đa vài thứ) — nét riêng nhỏ để phân biệt nhân vật cùng kiểu
+ADORN = ("eyepatch", "scar", "mole", "earrings", "forehead_mark", "flower", "buyao", "hairpin")
+
+
+def draw_adorn(c, rc, cx, phase):
+    ad = rc.get("adorn") or []
+    if not ad:
+        return
+    xs = _eye_xs(rc)
+    ac = rc.get("hair", {}).get("pin", "#e8b33a")
+    if phase == "face":
+        if "scar" in ad:                  # sẹo chéo qua mắt trái
+            x = xs[0]
+            ln(c, [(x - .16, EYE_Y - .3), (x + .1, EYE_Y + .32)], DET * 1.1, "#b5545a", False)
+            for t in (.3, .55, .8):
+                px, py = x - .16 + .26 * t, EYE_Y - .3 + .62 * t
+                ln(c, [(px - .07, py + .02), (px + .07, py - .02)], DET * .6, "#b5545a", False)
+        if "mole" in ad:
+            c.drawPath(circle(cx + .3, .5, .035), paint(INK))
+        if "forehead_mark" in ad:         # hoa điền / chấm son giữa trán
+            fill(c, spath([(cx, -.36, True), (cx - .07, -.27, False), (cx, -.16, True), (cx + .07, -.27, False)]), "#d23c4b", DET * .5)
+        if "eyepatch" in ad:              # bịt mắt (che mắt trái)
+            x = xs[0]
+            ln(c, [(-1.0, -.38), (x, EYE_Y - .05), (1.0, -.02)], DET * .8, INK)
+            fill(c, oval(x, EYE_Y + .01, .16, .14), "#2a2428", DET * .8)
+        return
+    hs = rc.get("hair", {}).get("style", "slick")
+    if "earrings" in ad:
+        for s in (-1, 1):
+            ln(c, [(s * .97, .28), (s * .98, .46)], DET * .5, INK, False)
+            fill(c, circle(s * .98, .52, .07), ac, DET * .7)
+    if "flower" in ad:                    # hoa cài tóc bên phải
+        fx_, fy_ = .74, -.66
+        for k in range(5):
+            a = math.radians(k * 72 - 90)
+            fill(c, circle(fx_ + math.cos(a) * .12, fy_ + math.sin(a) * .12, .1), rc.get("flower", "#e8708a"), DET * .6)
+        fill(c, circle(fx_, fy_, .07), "#f2d14e", DET * .5)
+    if "buyao" in ad:                     # trâm bộ diêu: nhánh vàng có chuỗi hạt rủ
+        top = -1.3 if hs in ("high_bun", "bun_f") else -.95
+        for s in (-1, 1):
+            x0, y0 = s * .5, top + .1
+            ln(c, [(s * .2, top + .3), (x0, y0), (s * .78, y0 - .14)], DET * .9, INK)
+            ln(c, [(s * .2, top + .3), (x0, y0), (s * .78, y0 - .14)], DET * .45, ac)
+            fill(c, circle(s * .78, y0 - .14, .08), ac, DET * .6)
+            for j, dx in enumerate((.6, .78)):
+                ln(c, [(s * dx, y0 - .1), (s * dx, y0 + .3 + j * .1)], DET * .35, INK, False)
+                fill(c, circle(s * dx, y0 + .34 + j * .1, .045), rc.get("hat", {}).get("jewel", "#d23c4b"), DET * .4)
+    if "hairpin" in ad:                   # trâm ngọc cắm chéo
+        ln(c, [(-.95, -.95), (-.3, -.62)], DET * 1.1, INK, False)
+        ln(c, [(-.95, -.95), (-.3, -.62)], DET * .55, ac, False)
+        fill(c, circle(-.95, -.95, .08), "#5fb89a", DET * .6)
 
 
 # ================================================================== THÂN
-OUTFIT_SIZE = {"robe_armor": (1.38, 1.48), "robe": (1.3, 1.42), "armor": (1.38, 1.46), "peasant": (1.24, 1.34), "dress": (1.18, 1.56), "monk": (1.3, 1.44)}
+OUTFIT_SIZE = {"robe_armor": (1.38, 1.48), "robe": (1.3, 1.42), "armor": (1.38, 1.46), "peasant": (1.24, 1.34), "dress": (1.18, 1.56), "monk": (1.3, 1.44),
+               "dragon": (1.34, 1.5), "court": (1.32, 1.46), "taoist": (1.3, 1.46), "fur": (1.42, 1.5), "ruqun": (1.16, 1.62),
+               "tu_than": (1.2, 1.5), "plate": (1.4, 1.48)}
 
 
 def draw_body(c, rc):
@@ -917,9 +1238,107 @@ def draw_body(c, rc):
         for i in range(9):                                                                                # tràng hạt
             a = math.pi * (.15 + .7 * i / 8)
             fill(c, circle(math.cos(a) * .42, BT + .02 + math.sin(a) * .42, .05), "#6b3e26", DET * .5)
+    elif st == "dragon":        # long bào: cổ tròn, ngực thêu rồng cuộn trong vòng tròn, gấu sóng nước
+        fill(c, rect(-1, 2.78, 1, 3.3), sec, DET)
+        for i in range(-5, 6):                                                                    # sóng thuỷ ba
+            x = i * .2
+            ln(c, [(x - .1, 2.98), (x, 2.88), (x + .1, 2.98)], DET * .6, trim)
+        fill(c, curve([(-.42, BT - .02), (0, BT + .24), (.42, BT - .02), (.32, BT - .02), (0, BT + .12), (-.32, BT - .02)], t=.3),
+             sec, DET)
+        fill(c, circle(0, 1.62, .34), sec, DET)
+        fill(c, circle(0, 1.62, .27), trim, DET * .7)
+        ln(c, [(-.16, 1.5), (.0, 1.44), (.14, 1.54), (.02, 1.66), (-.12, 1.74), (.02, 1.82), (.16, 1.76)], DET * .9, dk(trim, .55))
+        fill(c, circle(.14, 1.5, .05), dk(trim, .55), 0)
+        fill(c, curve([(-1, 2.02), (0, 2.08), (1, 2.02), (1, 2.26), (0, 2.32), (-1, 2.26)], t=.2), belt, DET)
+        for x in (-.5, -.2, .2, .5):
+            fill(c, rect(x - .08, 2.08 + abs(x) * -.02, x + .08, 2.24 + abs(x) * -.02, .02), o.get("jade", "#e8f0e0"), DET * .6)
+    elif st == "court":         # quan phục cổ tròn + bổ tử vuông thêu chim / thú + đai ngọc
+        fill(c, rect(-1, 2.9, 1, 3.3), o.get("hem", dk(main, .2)), DET)
+        fill(c, curve([(-.42, BT - .02), (0, BT + .24), (.42, BT - .02), (.32, BT - .02), (0, BT + .12), (-.32, BT - .02)], t=.3),
+             sec, DET)
+        fill(c, rect(-.38, 1.4, .38, 2.0, .03), trim, DET)
+        fill(c, rect(-.3, 1.48, .3, 1.92, .02), sec, DET * .6)
+        fill(c, oval(-.02, 1.72, .12, .08), "#f4f1ea", DET * .5)                                   # chim hạc
+        ln(c, [(.08, 1.68), (.18, 1.58), (.2, 1.54)], DET * .5, "#f4f1ea")
+        ln(c, [(-.12, 1.7), (-.2, 1.62)], DET * .5, "#f4f1ea")
+        fill(c, curve([(-1, 2.12), (0, 2.22), (1, 2.12), (1, 2.3), (0, 2.4), (-1, 2.3)], t=.2), belt, DET)
+        for x in (-.55, -.25, .25, .55):
+            fill(c, rect(x - .07, 2.2, x + .07, 2.34, .02), o.get("jade", "#e8f0e0"), DET * .5)
+    elif st == "taoist":        # đạo bào: nẹp to chạy suốt vạt trước, thái cực trên ngực, dây thắt buông
+        fill(c, rect(-.2, BT, .2, 3.3), sec, DET)
+        ln(c, [(0, BT + .1), (0, 3.3)], DET * .6, dk(sec, .4), False)
+        fill(c, rect(-1, 2.95, 1, 3.3), sec, DET)
+        cx_, cy_ = -.52, 1.58
+        fill(c, circle(cx_, cy_, .18), "#f4f1ea", DET * .7)
+        half = skia.Path()
+        half.addArc(skia.Rect(*U(cx_ - .18, cy_ - .18), *U(cx_ + .18, cy_ + .18)), 90, 180)
+        half.close()
+        yy = op(op(half, circle(cx_, cy_ + .09, .09), UNION), circle(cx_, cy_ - .09, .09), DIFF)
+        c.drawPath(yy, paint(INK))
+        c.drawPath(circle(cx_, cy_ - .09, .03), paint(INK))
+        c.drawPath(circle(cx_, cy_ + .09, .03), paint("#f4f1ea"))
+        c.drawPath(circle(cx_, cy_, .18), pen(DET * .7))
+        fill(c, curve([(-1, 2.0), (0, 2.04), (1, 2.0), (1, 2.14), (0, 2.18), (-1, 2.14)], t=.2), belt, DET * .9)
+        for s in (-1, 1):
+            ln(c, [(.3, 2.12), (.3 + s * .08, 2.5), (.32 + s * .1, 2.8)], DET * .9, belt)
+    elif st == "fur":           # áo da cổ lông (phương Bắc, thợ săn, rợ)
+        fur = o.get("fur", sec)
+        ln(c, [(.18, BT + .2), (.18, 3.3)], DET * .9, INK, False)
+        for y in (1.45, 1.75):
+            fill(c, rect(.1, y, .3, y + .07, .02), trim, DET * .6)
+        pts = []
+        for i in range(9):
+            pts.append((-1 + i * .25, 2.95 - .07 * (i % 2), False))
+        fill(c, spath([(-1.1, 3.4, True)] + pts + [(1.1, 3.4, True)]), fur, DET)
+        fill(c, curve([(-1, 2.0), (0, 2.06), (1, 2.0), (1, 2.18), (0, 2.24), (-1, 2.18)], t=.2), belt, DET)
+        fill(c, circle(0, 2.12, .11), trim, DET * .8)
+    elif st == "ruqun":         # áo nhu quần: áo ngắn cổ chéo, đai cao, váy dài xếp ly, dải lụa buông
+        fill(c, rect(-1, 1.74, 1, 3.3), skirt, DET)
+        for x in (-.6, -.3, 0, .3, .6):
+            ln(c, [(x, 1.9), (x * 1.08, 3.3)], DET * .5, dk(skirt, .35), False)
+        fill(c, poly([(.06, BT - .02), (.24, BT - .02), (-.44, 1.68), (-.62, 1.68)]), trim, DET)
+        fill(c, poly([(-.24, BT - .02), (-.08, BT - .02), (.04, 1.2), (-.06, 1.28)]), trim, DET)
+        fill(c, curve([(-1, 1.6), (0, 1.66), (1, 1.6), (1, 1.8), (0, 1.86), (-1, 1.8)], t=.2), belt, DET)
+        for s in (-1, 1):
+            rb, _, _ = ribbon([(s * .1, 1.8), (s * .16, 2.3), (s * .12, 2.9)], .12, .1)
+            fill(c, rb, belt, DET * .8)
+        fill(c, circle(0, 1.74, .07), o.get("jade", "#7fc8a8"), DET * .6)
+    elif st == "tu_than":       # áo tứ thân: yếm đỏ, hai vạt mở, thắt lưng buông đầu trước bụng
+        fill(c, poly([(-.32, BT - .02), (.32, BT - .02), (.12, 2.0), (-.12, 2.0)]), sec, DET)          # yếm
+        fill(c, rect(-1, 2.62, 1, 3.3), o.get("hem", dk(main, .35)), DET)                                # váy
+        for s in (-1, 1):
+            ln(c, [(s * .32, BT), (s * .12, 2.0)], DET, INK, False)
+        fill(c, curve([(-1, 1.96), (0, 2.02), (1, 1.96), (1, 2.14), (0, 2.2), (-1, 2.14)], t=.2), belt, DET)
+        for dx in (-.08, .1):
+            fill(c, spath([(dx - .07, 2.12, True), (dx - .1, 2.6, False), (dx, 2.72, True), (dx + .1, 2.6, False), (dx + .07, 2.12, True)]),
+                 belt, DET * .8)
+    elif st == "plate":         # minh quang giáp: hai tấm hộ tâm tròn, giáp lá ngang
+        fill(c, rect(-1, 2.34, 1, 3.3), o.get("hem", sec), DET)
+        for r in range(4):
+            y = 1.78 + r * .1
+            ln(c, [(-1, y), (0, y + .04), (1, y)], DET * .5, dk(main, .45))
+        fill(c, poly([(-.08, BT), (.08, BT), (.06, 1.76), (-.06, 1.76)]), trim, DET * .8)
+        for s in (-1, 1):
+            fill(c, circle(s * .34, 1.48, .25), trim, DET * 1.05)
+            fill(c, circle(s * .34, 1.48, .16), o.get("mirror", lt(trim, .4)), DET * .7)
+        fill(c, curve([(-1, BT + .02), (0, BT + .14), (1, BT + .02), (1, BT + .16), (0, BT + .28), (-1, BT + .16)], t=.2), trim, DET)
+        for i in range(-3, 4):
+            x = i * .21
+            fill(c, rect(x - .1, 2.2, x + .1, 2.66, .04), main if i % 2 else dk(main, .15), DET * .8)
+        fill(c, curve([(-1, 1.98), (0, 2.04), (1, 1.98), (1, 2.24), (0, 2.3), (-1, 2.24)], t=.2), belt, DET)
+        fill(c, circle(0, 2.14, .13), trim, DET)
     c.restore()
+    if st == "fur":             # cổ lông xù trùm vai
+        fur = o.get("fur", sec)
+        pts = [(-.74, BT + .05, True)]
+        for i in range(11):
+            a = math.pi * (1 - i / 10)
+            r_ = .78 if i % 2 else .66
+            pts.append((math.cos(a) * r_, BT + .12 + math.sin(a) * r_ * .5, True))
+        pts += [(.74, BT + .05, True), (.3, BT - .08, False), (-.3, BT - .08, False)]
+        fill(c, spath(pts), fur, OUT * .85)
     c.drawPath(b, pen(OUT))
-    if st in ("armor", "robe_armor") and o.get("pauldrons"):                                                     # giáp vai
+    if st in ("armor", "robe_armor", "plate") and o.get("pauldrons"):                                                     # giáp vai
         pc = o.get("pauldron_color", trim)
         for s in (-1, 1):
             pd = spath([(s * .3, BT - .02, True), (s * .62, BT - .06, False), (s * .86, BT + .16, False), (s * .84, BT + .44, True),
@@ -1297,9 +1716,13 @@ VOCAB = {
     "brows": ["none", "thin", "fierce", "sad", "thick", "silkworm", "wild", "white"],
     "mouth": ["none", "line", "smile", "shout"],
     "beard": ["none", "mustache", "goatee", "mustache_goatee", "long", "full", "flowing", "thin3", "tiger"],
-    "hair.style": ["slick", "fringe", "topknot", "long_slick", "long_fringe", "bun_f", "bald"],
+    "hair.style": ["slick", "fringe", "topknot", "long_slick", "long_fringe", "bun_f", "bald", "wild", "ponytail", "half_up",
+                   "long_center", "twin_buns", "high_bun", "braids", "tuft", "khitan", "side_swept", "bob", "curly", "long_wild",
+                   "low_tail", "side_bun", "ribbon_bun", "loops", "coiled", "balding"],
     "hat.style": ["none", "crown", "official", "helmet", "general", "headband", "conical", "turban", "mongol", "pheasant",
-                  "scarf", "luan", "phoenix"],
+                  "scarf", "luan", "phoenix", "guan", "lotus", "futou", "scholar", "wide_hat", "veil_hat", "feathers",
+                  "winged_helmet", "kerchief", "mian", "hood"],
+    "adorn": list(ADORN),
     "outfit.style": list(OUTFIT_SIZE),
     "outfit.chest": ["mirror", "beast"],
     "extras": ["cape", "flag", "spear", "sword", "guandao", "snake_spear", "halberd", "fan", "tassels"],
@@ -1311,12 +1734,21 @@ TRIMS = ["#f2c14e", "#e8b33a", "#d9d6cf", "#c25a35", "#7fb0c8"]
 
 def random_recipe(rng):
     female = rng.random() < .3
-    outfit = rng.choice(["armor", "robe", "robe", "peasant"] + (["dress", "dress"] if female else ["monk"]))
-    hair = rng.choice(["bun_f", "long_fringe", "long_slick"] if female else ["slick", "fringe", "topknot", "long_slick", "bald"])
+    outfit = rng.choice(["armor", "robe", "robe", "peasant"] + (["dress", "ruqun", "tu_than"] if female else
+                                                                ["monk", "plate", "court", "taoist", "fur"]))
+    hair = rng.choice(["bun_f", "long_fringe", "long_slick", "long_center", "high_bun", "braids", "twin_buns", "bob", "loops",
+                       "coiled", "side_bun", "low_tail"] if female else
+                      ["slick", "fringe", "topknot", "long_slick", "bald", "wild", "ponytail", "half_up", "side_swept", "curly",
+                       "long_wild", "low_tail", "ribbon_bun", "balding"])
     if outfit == "monk":
         hair = "bald"
-    hat = rng.choice({"armor": ["helmet", "general", "headband", "none"], "robe": ["official", "turban", "crown", "none"],
-                      "peasant": ["conical", "headband", "none"], "dress": ["phoenix", "none"], "monk": ["none"]}[outfit])
+    hat = rng.choice({"armor": ["helmet", "general", "headband", "winged_helmet", "none"], "plate": ["helmet", "winged_helmet", "guan"],
+                      "robe": ["official", "turban", "crown", "guan", "scholar", "futou", "wide_hat", "none"],
+                      "court": ["official", "futou"], "taoist": ["lotus", "luan", "none"], "fur": ["mongol", "none"],
+                      "peasant": ["conical", "headband", "wide_hat", "none"], "dress": ["phoenix", "none", "veil_hat"],
+                      "ruqun": ["none", "phoenix"], "tu_than": ["kerchief", "none"], "monk": ["none"]}[outfit])
+    if outfit not in ("plate",) and rng.random() < .5:      # đa số để đầu trần: lộ kiểu tóc đặc trưng
+        hat = "none"
     main, sec = rng.sample(CLOTH, 2)
     rc = {
         "name": f"ngẫu nhiên {rng.randint(100, 999)}",

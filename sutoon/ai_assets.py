@@ -45,17 +45,53 @@ CH_BEARD = {"none": "không râu (nữ luôn none)", "mustache": "ria", "goatee"
             "long": "râu dài nhọn", "full": "râu quai nón", "flowing": "râu dài óng tới bụng",
             "thin3": "râu mảnh ba chòm (nho sĩ)", "tiger": "râu hùm tua tủa"}
 CH_HAIR = {"slick": "chải ngược gọn", "fringe": "mái lọn nhọn", "topknot": "búi tó trên đỉnh", "long_slick": "dài xoã sau lưng",
-           "long_fringe": "dài có mái", "bun_f": "búi lệch có trâm (nữ)", "bald": "trọc"}
+           "long_fringe": "dài có mái", "bun_f": "búi lệch có trâm (nữ)", "bald": "trọc",
+           "wild": "bờm xờm dựng tua tủa (mãnh tướng, giặc cướp, người rừng)",
+           "ponytail": "đuôi ngựa buộc cao vắt sau lưng (tướng trẻ, nữ tướng, kiếm khách)",
+           "half_up": "búi nửa đầu + tóc dài xoã, dải buộc (công tử, nho sĩ trẻ, đạo sĩ)",
+           "long_center": "dài rẽ ngôi giữa (nữ, thư sinh, ẩn sĩ)", "twin_buns": "hai búi tròn hai bên (bé gái, thị nữ)",
+           "high_bun": "búi cao hai vòng có trâm (hoàng hậu, cung phi, mệnh phụ)",
+           "braids": "hai bím tết buông trước vai (thôn nữ, người dân tộc)", "tuft": "cạo trọc để chỏm (trẻ con Việt)",
+           "khitan": "cạo đỉnh, chỏm trước trán, vòng tóc tết bên tai (Khiết Đan, Mông Cổ, phương Bắc)",
+           "side_swept": "mái lệch hất chéo, dài ngang vai (thư sinh, lãng tử, tướng trẻ)",
+           "bob": "mái bằng, hai bên ngang cằm (bé gái, thị nữ, nữ hầu)", "curly": "xoăn bồng, dài ngang vai (Chăm, người phương Nam, ngoại bang)",
+           "long_wild": "dài rối bờm xờm (ẩn sĩ, cuồng sĩ, mãnh tướng, người rừng)",
+           "low_tail": "buộc thấp sau gáy, đuôi buông sau vai (nho sĩ, thầy thuốc, phụ nữ dân)",
+           "side_bun": "búi thấp sau gáy lệch một bên (phụ nữ có tuổi, mẹ, bà)",
+           "ribbon_bun": "búi tó buộc dải lụa dài bay (hiệp khách, tướng trẻ, nghĩa sĩ)",
+           "loops": "song hoàn: hai vòng tóc cao trên đỉnh (thiếu nữ, cung nữ)",
+           "coiled": "tóc vấn trần quấn vòng quanh đầu (phụ nữ Việt)",
+           "balding": "hói đỉnh, còn tóc hai bên (ông già, thầy đồ, lão quan)"}
 CH_HATS = {"none": "đầu trần", "crown": "mũ vua có vương miện vàng", "official": "mũ cánh chuồn / ô sa (quan)",
-           "helmet": "mũ trụ có tua (tướng, lính)", "general": "mũ tướng có sừng + chùm lông đỏ", "headband": "khăn buộc trán",
-           "conical": "nón lá / nón dấu", "turban": "khăn xếp / khăn vấn", "mongol": "mũ lông (giặc phương Bắc)",
-           "pheasant": "mũ cắm hai lông trĩ dài (mãnh tướng)", "scarf": "khăn trùm buộc nút trên đỉnh",
-           "luan": "khăn luân cao xếp nếp (quân sư)", "phoenix": "phượng quan (hậu, công chúa)"}
+           "helmet": "mũ trụ có tua (tướng, lính)", "general": "mũ tướng có sừng + chùm lông đỏ", "headband": "khăn buộc trán (hạn chế)",
+           "conical": "nón lá / nón dấu", "turban": "khăn xếp / khăn vấn (HẠN CHẾ: che mất tóc)", "mongol": "mũ lông (giặc phương Bắc)",
+           "pheasant": "mũ cắm hai lông trĩ dài (mãnh tướng)", "scarf": "khăn trùm buộc nút trên đỉnh (HẠN CHẾ: che mất tóc)",
+           "luan": "khăn luân cao xếp nếp (quân sư)", "phoenix": "phượng quan (hậu, công chúa)",
+           "guan": "tiểu kim quan chụp búi + trâm ngang (vương hầu, công tử, tướng trẻ khi không đội trụ)",
+           "lotus": "liên hoa quan trên búi (đạo sĩ, ẩn sĩ, thầy địa lý)",
+           "futou": "khăn phốc đầu mềm có hai dải vểnh sau (quan văn, sĩ tử, thư lại)",
+           "scholar": "khăn vuông cao đỉnh phẳng (nho sĩ, thầy đồ, mưu sĩ)",
+           "wide_hat": "nón rộng vành có quai (kiếm khách, ẩn sĩ, khách giang hồ)",
+           "veil_hat": "nón rộng vành có mạng che hai bên (nữ hiệp, người giấu mặt)",
+           "feathers": "đai trán cắm lông chim (Lạc Việt, Hùng Vương, tù trưởng, rợ phương Nam)",
+           "winged_helmet": "mũ trụ bạc cánh phượng vểnh (tướng trẻ anh tuấn)",
+           "kerchief": "khăn mỏ quạ (phụ nữ Việt)", "mian": "mũ miện chuỗi ngọc (hoàng đế đại lễ)",
+           "hood": "mũ trùm kín đầu (chỉ thích khách / kẻ giấu mặt)"}
+CH_ADORN = {"eyepatch": "bịt một mắt", "scar": "sẹo chéo qua mắt", "mole": "nốt ruồi", "earrings": "hoa tai",
+            "forehead_mark": "hoa điền đỏ giữa trán (nữ quý tộc)", "flower": "hoa cài tóc (nữ)",
+            "buyao": "trâm bộ diêu vàng rủ chuỗi hạt (hậu phi)", "hairpin": "trâm ngọc cắm chéo"}
 CH_OUTFITS = {"robe": "áo bào cổ chéo, đai lưng (vua, quan, nho sĩ, quân sư)",
               "armor": "giáp vảy, hộ tâm kính / mặt thú, vạt giáp (tướng, lính)",
               "robe_armor": "áo bào khoác ngoài giáp, lộ giáp ở ngực (võ tướng sang)",
               "peasant": "áo cánh vá, thắt lưng (dân, phu, nghĩa quân)",
-              "dress": "áo dài nữ có vạt trước, nơ đai (hậu, tiểu thư, thôn nữ)", "monk": "áo nâu sồng + cà sa, tràng hạt (sư)"}
+              "dress": "áo dài nữ có vạt trước, nơ đai (hậu, tiểu thư, thôn nữ)", "monk": "áo nâu sồng + cà sa, tràng hạt (sư)",
+              "dragon": "long bào cổ tròn, ngực thêu rồng cuộn, gấu sóng nước, đai ngọc (vua)",
+              "court": "quan phục cổ tròn, bổ tử vuông thêu hạc trước ngực, đai ngọc (quan đại thần)",
+              "taoist": "đạo bào nẹp to suốt vạt trước, thái cực trên ngực (đạo sĩ, quân sư, thầy bói)",
+              "fur": "áo da cổ lông xù, gấu lông (phương Bắc, thợ săn, rợ)",
+              "ruqun": "áo ngắn + váy dài xếp ly đai cao, dải lụa buông (công chúa, cung nữ, tiểu thư)",
+              "tu_than": "áo tứ thân + yếm, thắt lưng buông đầu (phụ nữ Việt)",
+              "plate": "minh quang giáp: hai tấm hộ tâm tròn sáng, giáp lá ngang (đại tướng)"}
 CH_EXTRAS = {"cape": "áo choàng sau lưng", "flag": "cờ lệnh cắm sau lưng", "spear": "giáo dựng bên trái",
              "sword": "kiếm đeo hông", "guandao": "đại đao lưỡi trăng", "snake_spear": "xà mâu lưỡi uốn",
              "halberd": "kích hai lưỡi trăng", "fan": "quạt lông vũ trước ngực", "tassels": "dải tua vương miện"}
@@ -131,7 +167,8 @@ def schema(kind: str) -> dict:
             "age": {"type": "string", "enum": ["child", "young", "adult", "old"]},
             "skin": s, "eyes": en(CH_EYES), "brows": en(CH_BROWS), "mouth": en(CH_MOUTH), "beard": en(CH_BEARD),
             "beard_color": s, "blush": {"type": "boolean"},
-            "hair_style": en(CH_HAIR), "hair_color": s,
+            "hair_style": en(CH_HAIR), "hair_color": s, "hair_accent": s,
+            "adorn": {"type": "array", "items": en(CH_ADORN)},
             "hat": en(CH_HATS), "hat_color": s, "hat_trim": s, "hat_accent": s,
             "outfit": en(CH_OUTFITS), "main": s, "second": s, "trim": s, "belt": s, "skirt": s, "hem": s,
             "armor_color": s, "chest": {"type": "string", "enum": ["mirror", "beast"]}, "pauldrons": {"type": "boolean"},
@@ -176,7 +213,7 @@ def _library_hint(kind: str) -> str:
 CHAR_EXAMPLE = {"id": "quan_vu", "label": "Quan Vũ (mặt đỏ, râu dài, thanh long đao)", "era": "trung",
                 "roles": ["quan vũ", "quan công", "vân trường"], "gender": "male", "age": "adult",
                 "skin": "do", "eyes": "phoenix", "brows": "silkworm", "mouth": "none", "beard": "flowing",
-                "beard_color": "#1f1b20", "blush": False, "hair_style": "slick", "hair_color": "#1f1b20",
+                "beard_color": "#1f1b20", "blush": False, "hair_style": "slick", "hair_color": "#1f1b20", "hair_accent": "", "adorn": [],
                 "hat": "scarf", "hat_color": "#2f7a4a", "hat_trim": "#e8b93a", "hat_accent": "#f2efe4",
                 "outfit": "robe_armor", "main": "#2f7a4a", "second": "#1f5a36", "trim": "#e8b93a", "belt": "#c8323a",
                 "skirt": "#2f7a4a", "hem": "#1f5a36", "armor_color": "#c9a243", "chest": "mirror", "pauldrons": True,
@@ -244,7 +281,7 @@ def summarize(kind: str, aid: str) -> str:
                 o, h = rec.get("outfit") or {}, rec.get("hat") or {}
                 bits.append(f"trang phục {o.get('style')} màu {o.get('main')}/{o.get('second')}, mũ {h.get('style', 'none')} "
                             f"{h.get('color', '')}, tóc {(rec.get('hair') or {}).get('style')}, mắt {rec.get('eyes')}, "
-                            f"râu {rec.get('beard', 'none')}, đồ kèm {','.join(rec.get('extras') or []) or 'không'}")
+                            f"râu {rec.get('beard', 'none')}, phụ kiện {','.join(rec.get('adorn') or []) or 'không'}, đồ kèm {','.join(rec.get('extras') or []) or 'không'}")
             return "; ".join(bits)
         if kind == "location":
             d = json.loads((LOCATIONS / aid / "location.json").read_text(encoding="utf-8"))
@@ -322,6 +359,17 @@ def build_prompt(kind: str, desc: str, era: str = "", feedback: str = "", avoid:
             "- eyes:", _bullets(CH_EYES), "- brows:", _bullets(CH_BROWS), "- mouth:", _bullets(CH_MOUTH),
             "- beard (nữ luôn none):", _bullets(CH_BEARD), "- hair_style:", _bullets(CH_HAIR),
             "- hat:", _bullets(CH_HATS), "- outfit:", _bullets(CH_OUTFITS), "- extras (0–3 thứ):", _bullets(CH_EXTRAS),
+            "- adorn (0–3 nét nhỏ trên mặt / tóc):", _bullets(CH_ADORN),
+            "- hair_accent: màu dải buộc / trâm / hoa tai (#rrggbb hoặc \"\").",
+            "KIỂU TÓC LÀ NÉT NHẬN DIỆN CHÍNH. MẶC ĐỊNH hat = none (đầu trần) để lộ kiểu tóc. Chỉ đội mũ khi vai THẬT SỰ cần",
+            "và mũ đó là dấu hiệu riêng của nhân vật (vua: crown/mian; tướng đang ra trận: helmet/winged_helmet/pheasant;",
+            "quan đang chầu: official/futou; sư: none + bald). Khi cần đội, ưu tiên mũ để lộ tóc: guan, lotus, feathers, phoenix.",
+            "KHÔNG dùng turban / scarf / headband / hood / kerchief cho nhân vật chính — quấn khăn làm mất kiểu tóc đặc trưng;",
+            "chỉ dùng cho dân thường, lính, đám đông.",
+            "NHÂN VẬT CHÍNH / QUAN TRỌNG: mỗi người một kiểu tóc KHÁC NHAU (chọn trong danh sách hair_style ở trên, ưu tiên",
+            "các kiểu có hình dáng rõ: ponytail, half_up, ribbon_bun, side_swept, long_wild, wild, low_tail, curly, braids, loops,",
+            "high_bun, coiled, balding...), cộng trang phục + màu riêng, KHÔNG trùng tổ hợp với nhân vật nào khác của phim;",
+            "thêm adorn (sẹo, bịt mắt, hoa tai, trâm) để tách những người cùng tầng lớp.",
             "- skin: một trong " + ", ".join(f"{k} ({v})" for k, v in CH_SKINS.items()) + " — hoặc #rrggbb.",
             "- Màu: main = màu chính áo, second = màu phụ (vạt, nẹp), trim = viền / kim loại, belt = đai, skirt = vạt dưới,",
             "  hem = gấu áo, armor_color = màu giáp lộ ở ngực (robe_armor), hat_color / hat_trim / hat_accent (lông, ngọc,",
@@ -428,10 +476,13 @@ def clean_character(r: dict) -> dict:
              "beard": _pick(r.get("beard"), CH_BEARD, "none") if gender == "male" else "none",
              "blush": bool(r.get("blush")),
              "hair": {"style": _pick(r.get("hair_style"), CH_HAIR, "slick"), "color": _hex(r.get("hair_color"), "#2f2a30")},
+             "adorn": list(dict.fromkeys(x for x in (r.get("adorn") or []) if x in CH_ADORN))[:3],
              "hat": h, "outfit": o,
              "extras": list(dict.fromkeys(x for x in (r.get("extras") or []) if x in CH_EXTRAS))[:3]}
     if HEX.match(str(r.get("beard_color") or "")):
         chibi["beard_color"] = r["beard_color"]
+    if HEX.match(str(r.get("hair_accent") or "")):
+        chibi["hair"].update({"pin": r["hair_accent"], "band": r["hair_accent"]})
     for src, dst in (("cape_color", "cape"), ("pole_color", "pole")):
         if HEX.match(str(r.get(src) or "")):
             chibi[dst] = r[src]
@@ -763,6 +814,73 @@ def delete(kind: str, aid: str) -> None:
             f.unlink(missing_ok=True)
 
 
+def delete_all(unassign: bool = True) -> dict:
+    """Xoá MỌI tài nguyên do AI tạo trong kho (nhân vật, bối cảnh, đạo cụ mã ai_*) và — unassign — gỡ chúng khỏi mọi
+    dự án (vai / nơi trở về "chưa có tài nguyên", đồ cầm tay ai_* bị bỏ) để tạo lại từ đầu."""
+    n = {"character": 0, "location": 0, "prop": 0, "projects": 0}
+    for d in list(CHARACTERS.glob("ai_*")):
+        if d.is_dir():
+            shutil.rmtree(d, ignore_errors=True)
+            n["character"] += 1
+    for d in list(LOCATIONS.glob("ai_*")):
+        if d.is_dir():
+            shutil.rmtree(d, ignore_errors=True)
+            n["location"] += "__" not in d.name
+    if PROPS.exists():
+        for f in list(PROPS.glob("ai_*.json")):
+            n["prop"] += 1
+            for g in (f, PROPS / f"{f.stem}.png", PROPS / "thumbs" / f"{f.stem}.png"):
+                g.unlink(missing_ok=True)
+    if unassign:
+        from . import project as P
+        for pr in P.list_projects():
+            try:
+                sb = P.load_sb(pr["name"])
+            except (OSError, ValueError):
+                sb = None
+            hit = False
+            for c in sb.characters if sb else []:
+                if (c.asset_id or "").startswith(PREFIX):
+                    c.asset_id, c.asset_manual, hit = None, False, True
+            for l in sb.locations if sb else []:
+                if (l.asset_id or "").startswith(PREFIX):
+                    l.asset_id, hit = None, True
+            for sh in sb.shots if sb else []:
+                for ci in sh.characters:
+                    if (ci.prop or "").startswith(PREFIX):
+                        ci.prop, hit = None, True
+            af = P.pdir(pr["name"]) / "analysis.json"     # kết quả chuyển thể: "asset" gợi ý cho lần chia shot sau
+            if af.exists():
+                def scrub(x):
+                    nonlocal hit
+                    if isinstance(x, dict):
+                        for k, v in list(x.items()):
+                            if isinstance(v, str) and v.startswith(PREFIX):    # "asset": gợi ý; "keep": tên -> mã đã chọn
+                                hit = True
+                                if k == "asset":
+                                    x[k] = ""
+                                else:
+                                    del x[k]
+                            else:
+                                scrub(v)
+                    elif isinstance(x, list):
+                        for v in x:
+                            scrub(v)
+                a = P._read(af)
+                if a:
+                    before = hit
+                    hit = False
+                    scrub(a)
+                    if hit:
+                        af.write_text(json.dumps(a, ensure_ascii=False, indent=1), encoding="utf-8")
+                    hit = hit or before
+            if hit:
+                if sb is not None:
+                    P.save_sb(pr["name"], sb)
+                n["projects"] += 1
+    return n
+
+
 def thumb(kind: str, aid: str) -> str:
     return {"character": f"/assets/characters/{aid}/preview.png", "location": f"/assets/locations/{aid}/thumb.png",
             "prop": f"/assets/props/thumbs/{aid}.png"}[kind] + f"?v={int(time.time())}"
@@ -971,7 +1089,8 @@ def plan_prompt(project: str, a: dict | None = None) -> str:
         "- action=reuse chỉ khi reuse_id ở danh sách tài nguyên của bộ phim và đúng là người / nơi đó, không đang là",
         "  người / nơi khác.",
         "- name: tên ngắn tiếng Việt. desc: mô tả hình ảnh cụ thể đủ để hoạ sĩ vẽ (nhân vật: trang phục, màu, tuổi, nét",
-        "  riêng để PHÂN BIỆT với các vai từng dùng chung hình; bối cảnh: công trình, cảnh vật). reason: 1 câu.",
+        "  riêng để PHÂN BIỆT với các vai từng dùng chung hình; nhân vật chính: nêu rõ kiểu tóc / mũ / trang phục đặc trưng",
+        "  riêng (ưu tiên đầu trần lộ tóc, không quấn khăn), không lặp kiểu tóc của người khác; bối cảnh: công trình, cảnh vật). reason: 1 câu.",
     ])
 
 
