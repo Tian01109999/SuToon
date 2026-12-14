@@ -235,6 +235,8 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
             p.pop("rot", None)
         if p.get("layer") == 0:
             p.pop("layer", None)
+        if p.get("motion") is None:
+            p.pop("motion", None)
     for k in ("frame", "center"):
         if shot_d.get(k) is None:
             shot_d.pop(k, None)
@@ -456,13 +458,14 @@ def _scene_props_view(sh, plab: dict) -> list[dict]:
             return {"kind": r, "label": plab.get(r, {}).get("label", r), "thumb": plab.get(r, {}).get("thumb")}
         return {"kind": r, "label": F.NAMES_VI.get(r, r), "thumb": f"/api/scene-prop-thumb/{r}.png"}
 
-    return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "size": p.size, "rot": p.rot,
+    return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "size": p.size, "rot": p.rot, "motion": p.motion or "", "layer": p.layer,
              "table": F.is_table(F.resolve(p.kind) or ""),
              "items": [one(x) for x in p.items]} for i, p in enumerate(sh.props)]
 
 
 def _clean_scene_prop(d: dict):
     from .render import furniture as F
+    from .render import prop_motion
     from .schema import ShotProp
     kind = F.resolve(str(d.get("kind") or ""))
     if kind is None:
@@ -476,7 +479,15 @@ def _clean_scene_prop(d: dict):
     slot = str(d.get("slot") or "") or None
     pos = _clean_pos(d.get("pos"))
     return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot, pos=pos[:2] if pos else None,
-                    size=_clean_size(d.get("size")), rot=_clean_rot(d.get("rot")))
+                    size=_clean_size(d.get("size")), rot=_clean_rot(d.get("rot")),
+                    motion=prop_motion.clean(d.get("motion")), layer=_clean_layer(d.get("layer")))
+
+
+def _clean_layer(v) -> int:
+    try:
+        return max(-9, min(9, int(v or 0)))
+    except (TypeError, ValueError):
+        return 0
 
 
 def _clean_rot(v) -> float:

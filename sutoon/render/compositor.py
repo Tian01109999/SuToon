@@ -25,7 +25,7 @@ import skia
 from ..config import get
 from ..paths import CHARACTERS
 from ..schema import CharacterInShot, Shot, Storyboard
-from . import motion
+from . import motion, prop_motion
 from .actions import Animator, load_action, seed_of
 from .backend import FrameTarget, get_backend
 from .camera import MOVE_STRENGTHS, Rect, Subject, base_rect, camera_at, clamp_rect, frame_violation
@@ -664,7 +664,7 @@ class ShotRenderer:
             return int(getattr(self.shot.props[src[j]], "layer", 0) or 0)
         return 0
 
-    def _draw_props(self, c: skia.Canvas, cam: skia.Matrix, only: set | None = None) -> None:
+    def _draw_props(self, c: skia.Canvas, cam: skia.Matrix, only: set | None = None, t: float = 0.0) -> None:
         if not self.props:
             return
         c.save()
@@ -674,8 +674,16 @@ class ShotRenderer:
         for j, ((kind, x, y, u, items, width), pi) in enumerate(zip(self.props, getattr(self, "prop_src", []))):
             if only is not None and j not in only:
                 continue
-            rot = getattr(self.shot.props[pi], "rot", 0.0) if pi < len(self.shot.props) else 0.0
+            sp = self.shot.props[pi] if pi < len(self.shot.props) else None
+            rot = getattr(sp, "rot", 0.0) if sp else 0.0
+            mv = getattr(sp, "motion", None) if sp else None
+            if mv:
+                c.save()
+                prop_motion.apply(c, mv, t, self.duration, x, y, u,
+                                  furniture.prop_bounds(kind, tuple(items), round(width / u, 1) if width else None))
             furniture.draw_prop_rot(c, kind, x, y, u, tuple(items), width, rot)
+            if mv:
+                c.restore()
         c.restore()
         c.restore()
 
@@ -1182,7 +1190,7 @@ class ShotRenderer:
                         if o[1] != 1:
                             break
                         run.add(o[2])
-                    self._draw_props(c, cam, only=run)
+                    self._draw_props(c, cam, only=run, t=t)
                 continue
             if hide and a.cis.id in hide:
                 continue

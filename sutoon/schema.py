@@ -80,6 +80,7 @@ class ShotProp(BaseModel):
     layer: int = 0                                    # lớp vẽ như CharacterInShot.layer
     size: float = 1.0                                 # cỡ đồ vật (0.4–3, 1 = theo phối cảnh)
     rot: float = 0.0                                  # xoay quanh tâm (độ, dương = theo chiều kim đồng hồ), tự chạm đất
+    motion: str | None = None                         # chuyển động (render/prop_motion.py): sway, spin, fall...
 
 
 class Shot(BaseModel):

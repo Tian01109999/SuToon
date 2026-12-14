@@ -522,6 +522,7 @@ function renderDetail() {
         <div class="ctl"><label>Vị trí<button class="pos-btn" data-posed="sp:${p.i}" title="Mở khung như video, kéo đồ vật đến chỗ muốn đặt">📍 ${p.pos ? "đặt bằng chuột" : esc((spSlots.find(([v]) => v === (p.slot || "")) || ["", p.slot || "Tự đặt"])[1])}</button></label>
           ${sizeSel('data-spf="size"', p.size)}
           ${rotRange('data-spf="rot"', p.rot)}
+          <label>Chuyển động<select data-spf="motion">${opts([{id: "", label: "Đứng yên"}, ...(L.prop_motions || [])], p.motion || "")}</select></label>
           ${p.table && p.items.length < 6 ? `<label>Đặt lên bàn<select data-spf="put"><option value="">— chọn đồ —</option>${opts(onTable, "")}</select></label>` : ""}</div></div>
       <div class="btns">
         <button class="ai-btn" data-ai="sprop|${p.i}" title="${AIN()} vẽ lại món này cho riêng shot này — món khác giữ nguyên">✨ Tạo lại</button>
@@ -591,7 +592,7 @@ function renderDetail() {
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
   if ($("#dAddCharGo", box)) $("#dAddCharGo", box).onclick = () => shotCall("add-character", {character: $("#dAddChar", box).value});
   // đồ vật trong bối cảnh: mọi thay đổi gửi cả danh sách, lưu + dựng lại ngay
-  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, size: p.size || 1, rot: p.rot || 0, items: p.items.map(x => x.kind)}));
+  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, size: p.size || 1, rot: p.rot || 0, motion: p.motion || "", layer: p.layer || 0, items: p.items.map(x => x.kind)}));
   const spSave = list => shotCall("edit", {scene_props: list});
   $$("[data-unsp]", box).forEach(b => b.onclick = () => spSave(spList().filter((_, i) => i !== +b.dataset.unsp)));
   $$("[data-unitem]", box).forEach(b => b.onclick = () => {
@@ -609,6 +610,7 @@ function renderDetail() {
     const l = spList(), p = l[+x.closest(".res").dataset.sp];
     if (x.dataset.spf === "slot") p.slot = x.value || null;
     else if (x.dataset.spf === "size") p.size = +x.value;
+    else if (x.dataset.spf === "motion") p.motion = x.value;
     else if (x.value) p.items.push(x.value);
     else return;
     spSave(l);
