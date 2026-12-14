@@ -83,7 +83,20 @@ def load_sb(name: str) -> Storyboard | None:
     f = pdir(name) / "storyboard.json"
     if not f.exists():
         return None
-    return Storyboard.model_validate_json(f.read_text(encoding="utf-8"))
+    raw = f.read_text(encoding="utf-8")
+    sb = Storyboard.model_validate_json(raw)
+    if '"len_v"' not in raw:
+        # 1.0.26: độ dài shot mặc định "vừa khít lời đọc" — chuyển một lần mọi shot "tự động" của dự án có sẵn
+        # (shot tự đặt số giây giữ nguyên); các shot đổi trở thành "cần dựng lại"
+        n = 0
+        for sh in sb.shots:
+            if not sh.duration and not sh.fit_voice:
+                sh.fit_voice = True
+                n += 1
+        sb.len_v = 1
+        save_sb(name, sb)
+        logging.getLogger("sutoon.project").info("Dự án %s: %d shot chuyển sang độ dài vừa khít lời đọc", name, n)
+    return sb
 
 
 def save_sb(name: str, sb: Storyboard) -> None:

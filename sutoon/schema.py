@@ -150,6 +150,8 @@ class Storyboard(BaseModel):
     motion: int = 1
     # ẩn toàn bộ phụ đề trên hình cho cả dự án (vẫn đọc tiếng) — công tắc ở tab Shot
     hide_subs: bool = False
+    # phiên bản quy ước độ dài shot: 1 = shot "tự động" của dự án cũ đã chuyển sang "vừa khít lời đọc" (1.0.26)
+    len_v: int = 1
 
     def character(self, cid: str) -> CharacterDef | None:
         return next((c for c in self.characters if c.id == cid), None)
