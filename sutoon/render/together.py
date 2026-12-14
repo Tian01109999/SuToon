@@ -34,7 +34,9 @@ def groups(shot: Shot, sb: Storyboard | None = None) -> list[tuple[list[str], st
     """[(id các người trong nhóm, hướng 'left' | 'right')]."""
     if shot.location.startswith("insert:"):
         return []
-    walkers = [c for c in shot.characters if c.action in MOVE and c.pose != "over_shoulder"]
+    from .interact import linked_ids
+    skip = linked_ids(shot)          # cặp tương tác người dùng chọn: đi theo nhau theo cách riêng
+    walkers = [c for c in shot.characters if c.action in MOVE and c.pose != "over_shoulder" and c.id not in skip]
     if len(walkers) < 2:
         return []
     text = _text(shot)

@@ -59,6 +59,8 @@ ACTIONS: dict[str, dict] = {
     "cry": {"label": "Khóc (cúi, nấc)", "loop": True, "duration": 1.2, "default_expression": "crying", "tracks": {
         "head": [[0, 10], [0.3, 13], [0.6, 10], [0.9, 13], [1.2, 10]], "torso": [[0, 6], [0.6, 8], [1.2, 6]],
         "hip.y": [[0, 0], [0.3, -6], [0.6, 0], [0.9, -6], [1.2, 0]]}},
+    "lean_in": {"label": "Nghiêng người tới (ôm, tựa vào)", "loop": True, "duration": 4.0, "tracks": {
+        "torso": [[0, 11], [2, 12.5], [4, 11]], "head": [[0, 5], [2, 6], [4, 5]], "hip.x": [[0, 6]]}},
     # nằm: xoay cả người nằm ngang trên sàn (hoặc giường) — vẫn thở, chớp mắt
     "lie": {"label": "Nằm (mở mắt)", "loop": True, "duration": 4.0, "lie": True, "tracks": {
         "head": [[0, -6], [2, -4], [4, -6]]}},

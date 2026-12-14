@@ -463,9 +463,14 @@ function renderDetail() {
       </div></div>`);
   const props = [{id: "", label: "(tay không)"}, ...L.props];
   const base = id => S.data.characters.find(c => c.id === id.split("@")[0]);
+  const cname = id => s.characters.find(x => x.id === id)?.name || id;
+  // ai đang bế / cõng / ôm… người này (người này dính theo họ)
+  const heldBy = c => s.characters.find(o => o.interact && o.partner === c.id && o.id !== c.id);
+  const interOpts = [{id: "", label: "(không)"}, ...(L.interacts || [])];
   const charRows = s.characters.map(c => `<div class="res" data-cid="${esc(c.id)}">
       <img src="${c.thumb || ""}" alt="">
-      <div class="info"><div class="k">${c.per_shot ? "riêng shot này" : ""}</div>
+      <div class="info"><div class="k">${[c.per_shot ? "riêng shot này" : "",
+          heldBy(c) ? `dính theo ${esc(cname(heldBy(c).id))} (${esc(((L.interacts || []).find(x => x.id === heldBy(c).interact)?.label || "").toLowerCase())})` : ""].filter(Boolean).join(" · ")}</div>
         <div class="n">${esc(c.name)} <span class="sub">· ${esc(c.label)}</span></div>
         <div class="ctl">
           <label>Động tác<select data-f="action">${opts(L.actions, c.action)}</select></label>
@@ -473,6 +478,8 @@ function renderDetail() {
           <label>Hướng<select data-f="facing">${opts(["left", "right"], c.facing, {left: "← trái", right: "phải →"})}</select></label>
           <label>Vị trí<button class="pos-btn" data-posed="${esc(c.id)}" title="Mở khung như video, kéo nhân vật đến chỗ muốn đặt">📍 ${c.pos ? "đặt bằng chuột" : esc(SLOT_VI[c.slot] || c.slot)}</button></label>
           <label title="Ngồi trên lưng thú. Động tác “đi” / “chạy” thì con thú bước đi, người giữ động tác thân trên">Cưỡi<select data-f="mount">${opts([{id: "", label: "(đi bộ)"}, ...abc(L.mounts)], c.mount || "")}</select></label>
+          ${s.characters.length > 1 ? `<label title="Nhân vật này bế / cõng / ôm… người được chọn. Hai người dính vào nhau: đặt vị trí (kéo ai cũng được) thì cả hai cùng dời, đi thì cùng đi; cỡ từng người vẫn chỉnh riêng">Tương tác<select data-f="interact">${opts(interOpts, c.interact || "")}</select></label>
+          <label class="inter-with" ${c.interact ? "" : "hidden"}>với<select data-f="partner">${opts(s.characters.filter(o => o.id !== c.id).map(o => ({id: o.id, label: o.name})), c.partner || "")}</select></label>` : ""}
         </div>
         <div class="sub">🎙 Giọng: ${esc(voiceName(base(c.id)?.voice))} — đổi ở tab Lồng tiếng</div></div>
       <div class="btns"><button data-pick="character" data-target="${esc(c.id)}">Đổi</button>
@@ -576,6 +583,10 @@ function renderDetail() {
     await (S.autoFlush ? S.autoFlush() : null);
     try { apply(await api(P(`/shots/${s.id}/${path}`), {...body, rerender: false})); } catch (e) { uiError(e.message); }
   };
+  $$("select[data-f=interact]", box).forEach(x => x.addEventListener("change", () => {
+    const w = x.closest(".ctl").querySelector(".inter-with");
+    if (w) w.hidden = !x.value;
+  }));
   $$("[data-unchar]", box).forEach(b => b.onclick = () => shotCall("remove-character", {target: b.dataset.unchar}));
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
   if ($("#dAddCharGo", box)) $("#dAddCharGo", box).onclick = () => shotCall("add-character", {character: $("#dAddChar", box).value});
@@ -1148,6 +1159,9 @@ function posDraw() {
       <span class="ft"></span></div>`;
   }).join("");
   const elOf = it => lay.querySelector(`.pos-it[data-k="${items.indexOf(it)}"]`);
+  // bế / cõng / ôm…: người dính theo (it.follow) đi cùng người làm — kéo ai cũng dời cả cặp (lưu ở người làm)
+  const leadOf = it => (it.follow && items.find(x => x.type === "char" && x.id === it.follow)) || it;
+  const groupOf = it => { const l = leadOf(it); return [l, ...items.filter(x => x !== l && x.follow === l.id)]; };
   // thông tin + nút của món đang chọn nằm trên thanh tiêu đề (không che ảnh)
   const head = it => {
     const bar = $("#posSel");
@@ -1167,15 +1181,18 @@ function posDraw() {
       <button class="ghost" data-cn="1" title="Thêm 1 người">+</button>
       ${it.crowd_auto ? `<span class="muted small">tự động</span>` : `<button class="ghost" data-cauto title="Để máy tự chọn số người theo cỡ cảnh">Tự động</button>`}
       ${it.crowd_moved ? `<button class="ghost" data-cpr title="Trả mọi người trong đám đông về chỗ máy tự xếp">↺ Xếp lại đám đông</button>` : ""}` : "";
+    const lead = leadOf(it), mates = groupOf(it).filter(x => x !== it);
+    const glue = mates.length ? `<span class="sep"></span><span class="muted small" title="Kéo để dời cả nhóm; cỡ mỗi người chỉnh riêng">🔗 dính với ${mates.map(x => esc(posName(x))).join(", ")}</span>` : "";
     bar.innerHTML = `<span class="muted small">Đang chọn</span> <b>${esc(posName(it))}</b>
       <button class="ghost" data-z="-1" title="Thu nhỏ (hoặc lăn chuột xuống)">−</button>
       <span class="pct">${Math.round(it.cur * 100)}%</span>
       <button class="ghost" data-z="1" title="Phóng to (hoặc lăn chuột lên)">+</button>
-      <span class="sep"></span>
+      ${it.follow ? "" : `<span class="sep"></span>
       <button class="ghost" data-ly="1" title="Đưa lên lớp trên: vẽ đè lên các món khác">▲ Lên lớp</button>
       <button class="ghost" data-ly="-1" title="Đưa xuống lớp dưới: bị các món khác che">▼ Xuống lớp</button>
-      <span class="muted small" title="Lớp vẽ: số lớn hơn nằm trên">lớp ${it.layer || 0}</span>
-      ${it.manual ? `<button class="ghost" data-reset title="Bỏ vị trí đặt tay, để máy tự đặt món này">↺ Máy tự đặt</button>` : ""}${crowd}`;
+      <span class="muted small" title="Lớp vẽ: số lớn hơn nằm trên">lớp ${it.layer || 0}</span>`}
+      ${it.follow ? (it.manual ? `<button class="ghost" data-reset title="Trả cỡ người này về cỡ mặc định của kiểu tương tác">↺ Cỡ mặc định</button>` : "")
+        : lead.manual ? `<button class="ghost" data-reset title="Bỏ vị trí đặt tay, để máy tự đặt${mates.length ? " (cả nhóm)" : " món này"}">↺ Máy tự đặt</button>` : ""}${glue}${crowd}`;
     $$("[data-cn]", bar).forEach(b => b.onclick = () => posCrowd(it, {crowd_n: Math.max(0, Math.min(60, it.crowd_n + +b.dataset.cn))}));
     const cin = $(".crowd-n", bar);
     if (cin) cin.onchange = () => { const n = parseInt(cin.value, 10); if (n >= 0) posCrowd(it, {crowd_n: Math.min(60, n)}); };
@@ -1186,7 +1203,7 @@ function posDraw() {
     $$("[data-z]", bar).forEach(b => b.onclick = () => zoom(it, +b.dataset.z));
     $$("[data-ly]", bar).forEach(b => b.onclick = () => posLayer(it, +b.dataset.ly));
     const rs = $("[data-reset]", bar);
-    if (rs) rs.onclick = () => posSave(it, null);
+    if (rs) rs.onclick = () => posSave(it.follow ? it : lead, null);
   };
   const select = it => {
     PE.focus = keyOf(it);
@@ -1221,7 +1238,8 @@ function posDraw() {
       if (e.button !== 0) return;
       select(it);
       const r = $("#posStage").getBoundingClientRect();
-      st = {cx: e.clientX, cy: e.clientY, sx: PE.info.W / r.width, sy: PE.info.H / r.height, moved: false};
+      st = {cx: e.clientX, cy: e.clientY, sx: PE.info.W / r.width, sy: PE.info.H / r.height, moved: false,
+            grp: it.type === "char" ? groupOf(it) : [it]};
       el.setPointerCapture(e.pointerId);
       el.classList.add("drag");
     };
@@ -1229,14 +1247,15 @@ function posDraw() {
       if (!st) return;
       const dx = (e.clientX - st.cx) * st.sx, dy = (e.clientY - st.cy) * st.sy;
       if (Math.abs(dx) + Math.abs(dy) > 2) st.moved = true;
-      el.style.cssText = posBoxStyle(it, it.vx + dx, it.vy + dy, it.cur);
+      st.grp.forEach(g => { const ge = elOf(g); if (ge) ge.style.cssText = posBoxStyle(g, g.vx + dx, g.vy + dy, g.cur); });
     };
     el.onpointerup = e => {
       if (!st) return;
-      const dx = (e.clientX - st.cx) * st.sx, dy = (e.clientY - st.cy) * st.sy, moved = st.moved;
+      const dx = (e.clientX - st.cx) * st.sx, dy = (e.clientY - st.cy) * st.sy, moved = st.moved, lead = st.grp[0];
       st = null;
       el.classList.remove("drag");
-      if (moved) posSave(it, [it.vx + dx, Math.min(PE.info.H * 1.02, it.vy + dy), it.cur]);
+      // cả nhóm dính nhau: lưu vị trí người làm (người dính theo tự đi cùng)
+      if (moved) posSave(lead, [lead.vx + dx, Math.min(PE.info.H * 1.02, lead.vy + dy), lead.cur]);
     };
   });
 }

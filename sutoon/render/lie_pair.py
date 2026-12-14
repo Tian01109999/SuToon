@@ -116,7 +116,9 @@ def pairs(shot: Shot, sb: Storyboard) -> list[tuple[str, str, str]]:
     """[(id người dưới / trước, id người trên / sau, 'stack' | 'beside')]; mỗi người thuộc tối đa 1 cặp."""
     if shot.location.startswith("insert:"):
         return []
-    lying = [c for c in shot.characters if c.action in LYING]
+    from .interact import linked_ids
+    skip = linked_ids(shot)          # cặp tương tác người dùng chọn (bế ngang…): không ghép nằm cạnh
+    lying = [c for c in shot.characters if c.action in LYING and c.id not in skip]
     if len(lying) < 2:
         return []
     here = _text(shot)

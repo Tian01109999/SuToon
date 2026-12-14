@@ -143,7 +143,7 @@ def files(name: str, path: str):
 
 @app.get("/api/library")
 def library():
-    from .render import furniture, mounts
+    from .render import furniture, interact, mounts
     from .render.handheld import NAMES_VI
     from .schema import Expression
     import typing
@@ -159,6 +159,8 @@ def library():
             "scene_props": [{**p, "thumb": f"/api/scene-prop-thumb/{p['id']}.png"} for p in furniture.catalog()]
                            + [{**p, "group": "ai"} for p in cat.get("props", [])],
             "mounts": mounts.catalog(),      # thú cưỡi: voi chiến, ngựa...
+            # tương tác giữa 2 nhân vật (render/interact.py): bế, cõng, ôm, đứng sát...
+            "interacts": [{"id": k, "label": v} for k, v in interact.LABELS.items()],
             "effects": list(SHOT_EFFECTS)}
 
 

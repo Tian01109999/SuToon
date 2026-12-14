@@ -55,6 +55,10 @@ class CharacterInShot(BaseModel):
     layer: int = 0                    # lớp vẽ (cao = vẽ đè lên trên); cùng lớp: xa trước gần sau, đồ vật sau người
     crowd_n: int | None = None        # vai đám đông: số người trong đội hình (None = tự động theo cỡ cảnh, 0 = không)
     crowd_pos: dict[str, list[float]] | None = None   # vai đám đông: người thứ k kéo tay -> [x, y] theo tỉ lệ ảnh nền
+    # tương tác với 1 nhân vật khác trong shot (render/interact.py): bế, bế ngang, cõng, ôm, đứng sát, dìu, đối mặt.
+    # Người kia (partner) dính theo người này: đặt vị trí / đi cùng nhau; cỡ người kia vẫn chỉnh riêng (pos[2] của họ)
+    interact: str | None = None
+    partner: str | None = None
 
 
 class Line(BaseModel):
@@ -98,7 +102,8 @@ class Shot(BaseModel):
     sfx_vol: float = 1.0                                # âm lượng hiệu ứng riêng shot này (0–2, nhân với mức chung)
     min_duration: float = 2.5
     duration: float | None = None                       # độ dài tự đặt (giây); None = theo lời đọc
-    fit_voice: bool = False                             # dài vừa khít lời đọc (bỏ mức tối thiểu min_duration)
+    fit_voice: bool = True                              # dài vừa khít lời đọc (bỏ mức tối thiểu min_duration) —
+                                                        # mặc định cho shot mới; False = "tự động" (ít nhất min_duration)
     effects: list[str] = Field(default_factory=list)   # tên trong SHOT_EFFECTS
     transition: Transition = "cut"                     # chuyển cảnh VÀO shot này
     props: list[ShotProp] = Field(default_factory=list)   # bàn / chai / cốc vẽ trong cảnh

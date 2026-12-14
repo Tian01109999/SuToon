@@ -34,7 +34,7 @@ from .encode import FrameWriter
 from .location import LocationAsset, Slot, load_location
 from .overlays import OverlaySet, build_overlays
 from .post import PostFX, graded_paint, grade_filter, lifeless_paint
-from . import contact, crowd, furniture, handheld, lie_pair, lie_spots, mounts, seats, together, troops
+from . import contact, crowd, furniture, handheld, interact, lie_pair, lie_spots, mounts, seats, together, troops
 from .rig import Rig
 from .skutil import SAMPLING, SAMPLING_FAST, color, save_png
 from .timing import TimedLine, shot_duration, timed_lines
@@ -67,6 +67,8 @@ class Actor:
     faceless: bool = False     # vai đám đông (quân lính...): hình nhân không mặt, màu đồng bộ (render/troops.py)
     row: int = 0               # hàng trong đội hình (0 = hàng đầu)
     troop: tuple | None = None # (id vai đám đông, số thứ tự người) — khung đặt vị trí
+    follow: str | None = None  # dính theo người làm (render/interact.py): id người làm
+    follow_size: float = 1.0   # cỡ riêng của người dính theo (khung đặt vị trí hiện %)
 
     def base_matrix(self, dx_units: float) -> skia.Matrix:
         rx, ry = self.rig.root_pivot
@@ -356,6 +358,7 @@ class ShotRenderer:
         out = self._apply_lie_pairs(out)
         out = self._apply_walk_groups(out)
         out = self._apply_contact(out)
+        out = self._apply_interact(out)
         out.sort(key=lambda a: a.slot.y + a.depth)  # xa (y nhỏ) vẽ trước
         return out
 
@@ -449,6 +452,51 @@ class ShotRenderer:
             slot = Slot(x, y, t.slot.scale, None, None)
             by_id[cid] = self._build_actor(cis, {}, slot)
             log.info("Shot %s: %s tới sát %s (%s)", self.shot.id, cid, tid, action)
+        return [by_id[a.cis.id] for a in actors]
+
+    def _apply_interact(self, actors: list[Actor]) -> list[Actor]:
+        """Tương tác người dùng chọn (render/interact.py): người kia dính theo người làm — bế, cõng, ôm, đứng sát…
+        Vị trí theo người làm, cỡ người kia riêng; người làm đi / chạy thì người kia trôi theo."""
+        found = interact.links(self.shot)
+        if not found:
+            return actors
+        by_id = {a.cis.id: a for a in actors}
+        for aid, bid, kind in found:
+            a, b = by_id.get(aid), by_id.get(bid)
+            if a is None or b is None or a.slot.clip_bottom is not None:
+                continue
+            spec = interact.KINDS[kind]
+            if spec.get("lean_a") and a.cis.action in interact.LEAN_FROM and a.anim.lie_root is None:
+                lean = self._build_actor(a.cis.model_copy(update={"action": interact.LEAN}), {}, a.slot)
+                lean.depth = a.depth
+                a = by_id[aid] = lean
+            # d: chân -> tâm đầu người làm (đúng cả khi ngồi / quỳ); người làm nằm: theo chiều cao
+            d = a.slot.y - a.subject.head_y if a.anim.lie_root is None else 0.75 * a.rig.height * a.k
+            d = max(d, 0.3 * a.rig.height * a.k)
+            own = a.cis.pos[2] if a.cis.pos and len(a.cis.pos) > 2 and a.cis.pos[2] else 1.0
+            base = a.slot.scale / max(0.3, min(3.0, float(own)))       # tỉ lệ theo độ sâu, bỏ cỡ riêng người làm
+            size = interact.partner_size(b.cis, kind)
+            f = a.flip
+            x, y = a.slot.x + f * spec["dx"] * d, a.slot.y - spec["lift"] * d
+            facing = a.cis.facing if spec["turn"] == "same" else ("left" if f > 0 else "right")
+            upd = {"facing": facing, "layer": a.cis.layer, "pos": None}
+            act = b.cis.action
+            if spec.get("lie"):
+                act = act if act in interact.LYING else "lie"
+            elif kind in interact.CARRIED:
+                act = "idle" if act in interact.MOVE or act in interact.LYING or load_action(act).sit else act
+                upd["mount"] = None
+            if spec.get("lean_b") and act in interact.LEAN_FROM:
+                act = interact.LEAN
+            upd["action"] = act
+            new = self._build_actor(b.cis.model_copy(update=upd), {}, Slot(x, y, base * size, None, None))
+            new.cis = new.cis.model_copy(update={"pos": b.cis.pos})   # khung đặt vị trí đọc cỡ riêng từ pos
+            new.depth = (a.slot.y + a.depth - new.slot.y) + 0.5 * spec["z"]   # vẽ trước / sau người làm
+            new.follow, new.follow_size = aid, size
+            if a.anim.move_x:     # người làm đi / chạy: người kia trôi cùng tốc độ trên nền
+                new.anim.move_x = a.anim.move_x * a.k * a.flip / (new.k * new.flip)
+            by_id[bid] = new
+            log.info("Shot %s: %s %s %s", self.shot.id, aid, interact.LABELS[kind].lower(), bid)
         return [by_id[a.cis.id] for a in actors]
 
     def _build_actor(self, cis: CharacterInShot, used: dict[str, int], fixed: Slot | None = None) -> Actor:

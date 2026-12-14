@@ -103,9 +103,11 @@ def save(dst: Path, x: np.ndarray) -> float:
 
 
 # ------------------------------------------------------------------ hiệu ứng (sfx) + không khí (ambience)
-def build_sfx(src: Src, rng: np.random.Generator) -> dict:
-    cat: dict[str, dict] = {}
+def _collect(cat: dict) -> None:
+    add_drums(_adder(cat))
 
+
+def _adder(cat: dict):
     def add(sid: str, label: str, kind: str, tags: list[str], variants: list[np.ndarray], source: str,
             level: float | None = None) -> None:
         files, dur = [], 0.0
@@ -123,6 +125,12 @@ def build_sfx(src: Src, rng: np.random.Generator) -> dict:
         cat[sid] = {"label": label, "kind": kind, "tags": tags, "files": files, "dur": dur,
                     "source": source, "license": "CC0"}
         print(f"  {sid:16} {kind:8} {len(files)} tệp  {dur:5.1f}s  {label}")
+    return add
+
+
+def build_sfx(src: Src, rng: np.random.Generator) -> dict:
+    cat: dict[str, dict] = {}
+    add = _adder(cat)
 
     # --- tự tổng hợp
     add("trong_tran", "Trống trận (một hồi)", "sfx", ["chiến trận", "trống"], [H.war_drums(rng, 6.0)], "synth")
@@ -140,6 +148,7 @@ def build_sfx(src: Src, rng: np.random.Generator) -> dict:
     add("mua_ten", "Mưa tên", "sfx", ["cung tên", "chiến trận"], [H.arrow_volley(rng)], "synth")
     add("sam_set", "Sấm sét", "sfx", ["mưa", "bão", "điềm"], [H.thunder(rng), H.thunder(rng)], "synth")
     add("tu_va", "Tù và", "sfx", ["chiến trận", "hiệu lệnh"], [H.horn(rng, 98, 3.6), H.horn(rng, 87, 4.2)], "synth")
+    add_drums(add)
 
     if src.ok():
         L = src.load
@@ -263,10 +272,38 @@ def credits(used: set[str]) -> str:
     return "\n".join(rows) + "\n"
 
 
+def add_drums(add) -> None:
+    """Các tiếng trống thêm ở 1.0.26 — rng riêng để không đổi các âm tự tổng hợp có sẵn."""
+    rng = np.random.default_rng(2026)
+    add("trong_hoi", "Trống hội làng (tùng tùng cắc)", "sfx", ["trống", "lễ hội", "làng", "vui"],
+        [H.festival_drums(rng, 7.0), H.festival_drums(rng, 6.0, bpm=116)], "synth")
+    add("trong_chau", "Trống chầu (tùng… cắc)", "sfx", ["trống", "đình", "hát chầu", "lễ"], [H.chau_drum(rng)], "synth")
+    add("trong_canh", "Trống điểm canh (đêm)", "sfx", ["trống", "đêm", "thành", "báo canh"],
+        [H.watch_drum(rng, 3), H.watch_drum(rng, 5)], "synth")
+    add("trong_dong", "Trống đồng (nghi lễ cổ)", "sfx", ["trống", "trống đồng", "nghi lễ", "Văn Lang", "cổ đại"],
+        [H.bronze_drum_seq(rng)], "synth")
+    add("trong_dong_don", "Một tiếng trống đồng", "sfx", ["trống", "trống đồng", "nhấn"],
+        [H.bronze_drum(rng, 128), H.bronze_drum(rng, 118)], "synth")
+    add("trong_lenh", "Ba hồi trống lệnh (thăng đường, điểm binh)", "sfx", ["trống", "lệnh", "triều đình", "quân"],
+        [H.command_drums(rng)], "synth")
+    add("trong_tran_xa", "Trống trận vọng từ xa", "ambience", ["chiến trận", "doanh trại", "trống", "trước trận"],
+        [H.distant_war_drums(rng, 30.0)], "synth", -30.0)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", type=Path, default=None, help="thư mục chứa raw/ và ex/ (gói CC0 đã tải và giải nén)")
+    ap.add_argument("--drums", action="store_true",
+                    help="chỉ dựng các tiếng trống mới (add_drums) và gộp vào assets/sfx/catalog.json")
     a = ap.parse_args()
+    if a.drums:
+        cat = json.loads((SFX / "catalog.json").read_text(encoding="utf-8"))
+        new: dict = {}
+        _collect(new)
+        cat.update(new)
+        (SFX / "catalog.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"Xong: thêm {len(new)} âm trống")
+        return
     src = Src(a.src)
     if not src.ok():
         print("Không có --src: chỉ dựng phần tự tổng hợp.")

@@ -88,7 +88,9 @@ def _own_text(shot: Shot, cid: str, names: list[str]) -> str:
 
 def pairs(shot: Shot, sb: Storyboard) -> dict[str, tuple[str, bool]]:
     """{id người làm: (id người bị chạm, ôm?)} — mỗi người bị chạm có tối đa 1 người tới sát."""
-    chars = shot.characters
+    from .interact import linked_ids
+    skip = linked_ids(shot)          # cặp tương tác người dùng chọn (bế, ôm…): không tự dời nữa
+    chars = [c for c in shot.characters if c.id not in skip]
     if len(chars) < 2 or shot.location.startswith("insert:"):
         return {}
     out: dict[str, tuple[str, bool]] = {}

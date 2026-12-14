@@ -203,7 +203,7 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
         if shot_d.get(k) == 1.0:
             shot_d.pop(k)
     for c in shot_d.get("characters") or []:   # trường mới để trống -> giữ nguyên hash các shot đã dựng
-        for k in ("mount", "pos", "crowd_n", "crowd_pos"):
+        for k in ("mount", "pos", "crowd_n", "crowd_pos", "interact", "partner"):
             if c.get(k) is None:
                 c.pop(k, None)
     for c in shot_d.get("characters") or []:
@@ -278,6 +278,7 @@ def summary(name: str) -> dict:
                               "action": ci.action, "expression": ci.expression, "slot": ci.slot, "facing": ci.facing,
                               "prop": ci.prop, "prop_size": ci.prop_size, "prop_rot": ci.prop_rot,
                               "mount": ci.mount or "", "pos": ci.pos,
+                              "interact": ci.interact or "", "partner": ci.partner or "",
                               "per_shot": "@" in ci.id,
                               "prop_label": (plab.get(ci.prop or "", {}).get("label") or _HELD_VI.get(ci.prop or "", ci.prop or "")),
                               "prop_thumb": plab.get(ci.prop or "", {}).get("thumb")})
@@ -405,6 +406,9 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
                 sh.focus = new_id
             if sh.center == old_id:
                 sh.center = new_id
+            for o in sh.characters:
+                if o.partner == old_id:
+                    o.partner = new_id
     elif kind == "sprop":   # đồ vật đặt trong bối cảnh: target = số thứ tự trong shot, "+" = thêm mới
         _put_scene_prop(sh, asset, target)
     elif kind == "prop":   # đạo cụ cầm tay của 1 nhân vật, chỉ trong shot này (đạo cụ khác giữ nguyên)
@@ -582,6 +586,9 @@ def remove_character(name: str, sid: str, target: str) -> Storyboard:
         cd = sb.character(ci.id)
         raise ValueError(f"{cd.name if cd else ci.id} đang nói thoại trong shot này — không bỏ được")
     sh.characters.remove(ci)
+    for o in sh.characters:      # ai đang bế / cõng / ôm người bị bỏ: thôi tương tác
+        if o.partner == ci.id:
+            o.interact = o.partner = None
     if sh.focus == ci.id:
         sh.focus = None
     if sh.center == ci.id:
@@ -716,6 +723,23 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
         if "mount" in ch:          # thú cưỡi: "" = đi bộ
             from .render import mounts
             ci.mount = mounts.resolve(ch["mount"])
+        if "interact" in ch or "partner" in ch:   # tương tác (bế / cõng / ôm…) với 1 người khác trong shot
+            from .render import interact
+            kind = ch.get("interact", ci.interact) or None
+            pid = ch.get("partner", ci.partner) or None
+            pid = pid if pid and pid != ci.id and any(c.id == pid for c in sh.characters) else None
+            kind = kind if kind in interact.KINDS else None
+            if not kind:
+                pid = None
+            elif not pid:
+                pid = next((c.id for c in sh.characters if c.id != ci.id), None)
+                kind = kind if pid else None
+            changed = (kind, pid) != (ci.interact, ci.partner)   # giao diện gửi lại mọi dòng: chỉ xử lý dòng đổi
+            ci.interact, ci.partner = kind, pid
+            if changed and ci.interact and ci.partner:
+                for o in sh.characters:   # người kia chỉ dính theo 1 người; hai người không dính vòng
+                    if o is not ci and (o.partner == ci.partner or (o.id == ci.partner and o.partner == ci.id)):
+                        o.interact = o.partner = None
     from . import nametags
     if changes.get("cards_reset"):
         nametags.reset_cards(sb, sid)

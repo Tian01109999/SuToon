@@ -117,6 +117,94 @@ def war_drums(rng: np.random.Generator, dur: float = 8.0, bpm: float = 96) -> np
     return norm(out[: int(dur * SR) + SR])
 
 
+def rim_click(rng: np.random.Generator, f0: float = 1450.0) -> np.ndarray:
+    """Tiếng "cắc": dùi gõ tang (vành gỗ) trống — cộng hưởng gỗ rất ngắn + tiếng gõ khô."""
+    dur = 0.22
+    t = _t(dur)
+    p = sum(np.sin(2 * np.pi * f0 * r * t + rng.uniform(0, 6.28)) * a * np.exp(-t / d)
+            for r, a, d in ((1, 1.0, 0.03), (2.3, 0.45, 0.015), (3.9, 0.2, 0.008)))
+    click = band(_noise(dur, rng), 2000, 9000) * np.exp(-t / 0.003) * 0.7
+    return norm(fades(p + click, 0, 0.02))
+
+
+def festival_drums(rng: np.random.Generator, dur: float = 7.0, bpm: float = 126) -> np.ndarray:
+    """Trống hội làng: trống cái nhịp vui "tùng tùng cắc tùng", thêm trống con đệm."""
+    out = np.zeros(int((dur + 1.6) * SR))
+    step = 60 / bpm / 2
+    pat = ["T", "", "t", "c", "T", "c", "t", "c", "T", "", "t", "c", "T", "t", "c", "c"]
+    i, t = 0, 0.0
+    while t < dur:
+        p = pat[i % len(pat)]
+        j = t + rng.uniform(-0.005, 0.005)
+        if p == "T":
+            place(out, drum_hit(rng, 70 + rng.uniform(-2, 2), 0.75), j, 0.95)
+        elif p == "t":
+            place(out, drum_hit(rng, 120 + rng.uniform(-4, 4), 0.4), j, 0.5)
+        elif p == "c":
+            place(out, rim_click(rng, 1450 + rng.uniform(-40, 40)), j, 0.45)
+        i += 1
+        t += step
+    place(out, drum_hit(rng, 64, 1.1), t, 1.0)          # tiếng chốt cuối hồi
+    return norm(out[: int((t + 1.4) * SR)])
+
+
+def chau_drum(rng: np.random.Generator) -> np.ndarray:
+    """Trống chầu (hát chầu, đình làng): tiếng "tùng" thưa xen "cắc" khen thưởng."""
+    out = np.zeros(int(6.0 * SR))
+    for at, kind in ((0.0, "T"), (0.9, "c"), (1.2, "c"), (2.0, "T"), (2.9, "c"), (3.5, "T"), (3.8, "T")):
+        if kind == "T":
+            place(out, drum_hit(rng, 92 + rng.uniform(-3, 3), 0.6), at, 0.9)
+        else:
+            place(out, rim_click(rng, 1600 + rng.uniform(-50, 50)), at, 0.55)
+    return norm(out)
+
+
+def watch_drum(rng: np.random.Generator, n: int = 3) -> np.ndarray:
+    """Trống điểm canh (đêm, thành quách): vài tiếng trống cái thưa, vọng xa (cắt bớt dải cao)."""
+    out = np.zeros(int((1.8 * n + 2.0) * SR))
+    for i in range(n):
+        place(out, drum_hit(rng, 55 + rng.uniform(-2, 2), 1.4), i * 1.8, 1.0 - 0.08 * i)
+    x = band(out, 0, 1200)
+    echo = np.zeros_like(x)          # vọng lại từ tường thành
+    place(echo, x, 0.23, 0.25)
+    return norm(x + echo)
+
+
+def bronze_drum(rng: np.random.Generator, f0: float = 128.0) -> np.ndarray:
+    """Một tiếng trống đồng (nghi lễ cổ): tiếng thịch trầm + mặt đồng ngân không hài."""
+    dur = 3.0
+    t = _t(dur)
+    ring = _partials(dur, f0, [(1, 1.0, 0.9), (1.59, 0.6, 0.7), (2.14, 0.45, 0.5), (2.65, 0.3, 0.35),
+                               (3.16, 0.2, 0.25), (4.3, 0.1, 0.15)], rng, beat=1.3)
+    thud = band(_noise(dur, rng), 40, 220) * np.exp(-t / 0.09) * 1.2
+    hit = band(_noise(dur, rng), 400, 5000) * np.exp(-t / 0.01) * 0.5
+    return norm(fades(ring * 0.7 + thud + hit, 0, 0.3))
+
+
+def bronze_drum_seq(rng: np.random.Generator) -> np.ndarray:
+    """Trống đồng đánh nghi lễ: bốn tiếng chậm rãi, tiếng cuối mạnh nhất."""
+    out = np.zeros(int(7.0 * SR))
+    for i, (at, g) in enumerate(((0.0, 0.75), (1.1, 0.7), (2.2, 0.8), (3.5, 1.0))):
+        place(out, bronze_drum(rng, 128 + rng.uniform(-2, 2) - (6 if i == 3 else 0)), at, g)
+    return norm(out)
+
+
+def command_drums(rng: np.random.Generator) -> np.ndarray:
+    """Ba hồi trống lệnh (thăng đường, điểm binh): ba hồi dồn ngắn, mỗi hồi chốt một tiếng lớn."""
+    out = np.zeros(int(10.5 * SR))
+    for k in range(3):
+        place(out, drum_roll(rng, 2.0), k * 3.0, 0.85 + 0.05 * k)
+    return norm(out)
+
+
+def distant_war_drums(rng: np.random.Generator, dur: float = 30.0) -> np.ndarray:
+    """Tiếng nền: trống trận vọng từ xa (doanh trại, trước trận) — lặp liền mạch."""
+    x = war_drums(rng, dur + 4.0, bpm=84)
+    x = band(x, 0, 700) + band(_noise(len(x) / SR, rng), 80, 400) * 0.02
+    sw = 0.75 + 0.25 * np.sin(2 * np.pi * _t(len(x) / SR) / 9.0)     # gió đưa tiếng lúc to lúc nhỏ
+    return loop_seamless(x * sw, dur)
+
+
 def _partials(dur: float, f0: float, parts: list[tuple[float, float, float]], rng: np.random.Generator,
               beat: float = 0.0) -> np.ndarray:
     t = _t(dur)

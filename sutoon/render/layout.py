@@ -61,6 +61,10 @@ def _build(shot: Shot, sb: Storyboard, project_dir: Path | None, width: int, hei
                       "manual": bool(a.cis.pos), "lying": a.anim.lie_root is not None,
                       "layer": int(a.cis.layer or 0)})
         it = items[-1]
+        if a.follow:   # dính theo người làm (bế / cõng / ôm…): kéo -> dời cả cặp, cỡ vẫn riêng
+            it["follow"] = a.follow
+            it["size"] = round(a.follow_size, 3)
+            it["manual"] = bool(a.cis.pos)
         it["base"] = round(a.slot.scale / (it["size"] or 1.0), 4)   # tỉ lệ gốc: kéo đi đâu cỡ vẫn giữ
         if a.cis.id in r.crowd_ids:   # vai đám đông: số người trong đội hình (chỉnh ở thanh trên)
             it["crowd"] = True

@@ -534,5 +534,120 @@
   "dur": 45.0,
   "source": "crowd",
   "license": "CC0"
+ },
+ "trong_hoi": {
+  "label": "Trống hội làng (tùng tùng cắc)",
+  "kind": "sfx",
+  "tags": [
+   "trống",
+   "lễ hội",
+   "làng",
+   "vui"
+  ],
+  "files": [
+   "trong_hoi_1.ogg",
+   "trong_hoi_2.ogg"
+  ],
+  "dur": 8.01,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_chau": {
+  "label": "Trống chầu (tùng… cắc)",
+  "kind": "sfx",
+  "tags": [
+   "trống",
+   "đình",
+   "hát chầu",
+   "lễ"
+  ],
+  "files": [
+   "trong_chau.ogg"
+  ],
+  "dur": 4.59,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_canh": {
+  "label": "Trống điểm canh (đêm)",
+  "kind": "sfx",
+  "tags": [
+   "trống",
+   "đêm",
+   "thành",
+   "báo canh"
+  ],
+  "files": [
+   "trong_canh_1.ogg",
+   "trong_canh_2.ogg"
+  ],
+  "dur": 8.9,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_dong": {
+  "label": "Trống đồng (nghi lễ cổ)",
+  "kind": "sfx",
+  "tags": [
+   "trống",
+   "trống đồng",
+   "nghi lễ",
+   "Văn Lang",
+   "cổ đại"
+  ],
+  "files": [
+   "trong_dong.ogg"
+  ],
+  "dur": 5.95,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_dong_don": {
+  "label": "Một tiếng trống đồng",
+  "kind": "sfx",
+  "tags": [
+   "trống",
+   "trống đồng",
+   "nhấn"
+  ],
+  "files": [
+   "trong_dong_don_1.ogg",
+   "trong_dong_don_2.ogg"
+  ],
+  "dur": 2.42,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_lenh": {
+  "label": "Ba hồi trống lệnh (thăng đường, điểm binh)",
+  "kind": "sfx",
+  "tags": [
+   "trống",
+   "lệnh",
+   "triều đình",
+   "quân"
+  ],
+  "files": [
+   "trong_lenh.ogg"
+  ],
+  "dur": 9.26,
+  "source": "synth",
+  "license": "CC0"
+ },
+ "trong_tran_xa": {
+  "label": "Trống trận vọng từ xa",
+  "kind": "ambience",
+  "tags": [
+   "chiến trận",
+   "doanh trại",
+   "trống",
+   "trước trận"
+  ],
+  "files": [
+   "trong_tran_xa.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0"
  }
 }
