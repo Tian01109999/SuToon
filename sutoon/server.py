@@ -313,7 +313,7 @@ def put_settings(body: dict = Body(...)):
     if "model" in gpt:
         gpt["model"] = str(gpt["model"] or "").strip()[:80]
     ai = body.get("ai") or {}
-    if "engine" in ai and ai["engine"] not in ("auto", "claude", "codex"):
+    if "engine" in ai and ai["engine"] not in ("claude", "chatgpt"):
         raise HTTPException(400, "Bộ AI không hợp lệ")
     if "claude_effort" in ai and ai["claude_effort"] not in ("", "low", "medium", "high", "xhigh", "max"):
         raise HTTPException(400, "Mức suy luận không hợp lệ")
@@ -339,7 +339,8 @@ def ai_state(refresh: bool = False):
     """Tài khoản Claude (tạo tài nguyên): cài chưa, đăng nhập chưa, đang đăng nhập / đang cài."""
     from . import claude_code
     from . import settings
-    return {"setting": settings.ai(), "claude": {**claude_code.state(refresh), **claude_code.login_info()},
+    from . import chatgpt
+    return {"setting": settings.ai(), "chatgpt": chatgpt.connected(), "claude": {**claude_code.state(refresh), **claude_code.login_info()},
             "install": claude_code.install_info()}
 
 

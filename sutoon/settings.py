@@ -31,7 +31,7 @@ DEFAULTS = {
         "pace_ref": "",                                   # hồ sơ nhịp phim từ video mẫu (tab 🎬 Video mẫu), trống = không dùng
     },
     "ai": {                                               # tạo tài nguyên mới (nhân vật / bối cảnh / đạo cụ)
-        "engine": "claude",                               # tạo tài nguyên chỉ dùng Claude Code (GPT chỉ chuyển thể kịch bản)
+        "engine": "claude",                               # bộ AI tạo tài nguyên: claude (mặc định) | chatgpt
         "claude_model": "",                               # trống = mặc định của tài khoản Claude (vd: sonnet, opus)
         "claude_effort": "",
         "claude_path": "",                                # trống = tự tìm claude.exe

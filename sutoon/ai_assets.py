@@ -787,7 +787,7 @@ def render_character(aid: str, rec: dict, out_root: Path = CHARACTERS) -> str:
     rc = dict(rec["chibi"], id=aid, name=rec["label"].split(" (")[0],
               request=rec.get("request", ""), project=rec.get("project", ""), engine=rec.get("engine", ""))
     chibi.make_character(aid, rc, out_root, profile(rec),
-                         {"kind": "ai_recipe", "generator": "sutoon.ai_assets", "note": "Nhân vật tạo bằng Claude."})
+                         {"kind": "ai_recipe", "generator": "sutoon.ai_assets", "note": f"Nhân vật tạo bằng {ENGINE_NAMES.get(rec.get('engine'), 'Claude')}."})
     return aid
 
 
@@ -885,15 +885,24 @@ def thumb(kind: str, aid: str) -> str:
     return {"character": f"/assets/characters/{aid}/preview.png", "location": f"/assets/locations/{aid}/thumb.png",
             "prop": f"/assets/props/thumbs/{aid}.png"}[kind] + f"?v={int(time.time())}"
 
-# ------------------------------------------------------------------ bộ AI: chỉ Claude (ChatGPT chỉ dùng để chuyển thể / chia shot)
-ENGINE_NAMES = {"claude": "Claude"}
+# ------------------------------------------------------------------ bộ AI: Claude (mặc định) hoặc ChatGPT
+ENGINE_NAMES = {"claude": "Claude", "chatgpt": "ChatGPT"}
 
 
 def engine() -> str:
-    return "claude"
+    """Bộ AI đang chọn trong Cài đặt; mặc định Claude (giá trị cũ "codex" = ChatGPT)."""
+    e = str(settings.ai().get("engine") or "claude")
+    e = {"codex": "chatgpt"}.get(e, e)
+    return e if e in ENGINE_NAMES else "claude"
 
 
 def check_engine(eng: str = "claude") -> None:
+    if eng == "chatgpt":
+        from . import chatgpt
+        if not chatgpt.connected():
+            raise RuntimeError("Chưa đăng nhập ChatGPT — vào Tài khoản & Cài đặt → Đăng nhập ChatGPT, "
+                               "hoặc chọn lại Claude ở mục Bộ AI tạo tài nguyên.")
+        return
     from . import claude_code
     st = claude_code.state()
     if not st["installed"]:
@@ -903,9 +912,14 @@ def check_engine(eng: str = "claude") -> None:
 
 
 def _generate(prompt: str, sch: dict, eng: str | None = None) -> dict:
-    from . import claude_code
-    a = settings.ai()
-    raw = claude_code.generate(prompt, sch, a.get("claude_model", ""), timeout=600, effort=a.get("claude_effort", ""))
+    if (eng or engine()) == "chatgpt":
+        from . import chatgpt
+        g = settings.gpt()   # dùng chung mô hình / mức suy luận đã chọn ở thẻ ChatGPT
+        raw = chatgpt.generate(prompt, sch, g.get("model", ""), timeout=600, effort=g.get("effort", ""))
+    else:
+        from . import claude_code
+        a = settings.ai()
+        raw = claude_code.generate(prompt, sch, a.get("claude_model", ""), timeout=600, effort=a.get("claude_effort", ""))
     return json.loads(raw)
 
 

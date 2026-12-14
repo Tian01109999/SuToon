@@ -242,7 +242,16 @@
         </div>
       </div>
       <div class="card-box" id="aiCard">
-        <h3>Tài khoản Claude <span class="muted small">— tạo nhân vật, bối cảnh, đạo cụ mới</span></h3>
+        <h3>Vẽ tài nguyên bằng AI <span class="muted small">— tạo nhân vật, bối cảnh, đạo cụ mới</span></h3>
+        <div class="grid2 gpt-opts">
+          <span>Bộ AI vẽ</span>
+          <div class="vrow"><select id="aiEngine" class="voice-sel">
+            <option value="claude">Claude (mặc định)</option>
+            <option value="chatgpt">ChatGPT — dùng tài khoản ở thẻ ChatGPT</option>
+          </select></div>
+        </div>
+        <p id="aiEngineNote" class="muted small"></p>
+        <h4>Tài khoản Claude</h4>
         <p class="muted">Đăng nhập bằng tài khoản Claude trên trang chính thức của Anthropic (trình duyệt sẽ mở ra).
           SửToon dùng Claude Code chính thức của Anthropic; phiên đăng nhập do Claude Code lưu trên máy này, SửToon không đọc
           mật khẩu hay token. Claude chỉ trả về công thức, app tự vẽ theo phong cách kho.</p>

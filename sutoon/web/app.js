@@ -455,11 +455,11 @@ function renderDetail() {
   const none = t => `<div class="rsec-none muted">${t}</div>`;
   const locSec = sec(1, "Bối cảnh", `<div class="res">
       ${loc.thumb ? `<img class="wide" src="${loc.thumb}" alt="">` : `<div class="ph">🏯</div>`}
-      <div class="info"><div class="n">${esc(loc.label || "Chưa có bối cảnh — bấm ✨ để Claude vẽ")}</div>
+      <div class="info"><div class="n">${esc(loc.label || `Chưa có bối cảnh — bấm ✨ để ${AIN()} vẽ`)}</div>
         <div class="sub">${esc(loc.asset || "")}${loc.name ? " · cảnh: " + esc(loc.name) : ""}</div></div>
       <div class="btns">
         <button data-pick="location">Đổi</button>
-        <button class="ai-btn" data-ai="location|" title="Claude tạo bối cảnh mới cho shot này — mỗi lần một phương án khác">✨ ${loc.thumb ? "Tạo lại" : "Claude vẽ"}</button>
+        <button class="ai-btn" data-ai="location|" title="${AIN()} tạo bối cảnh mới cho shot này — mỗi lần một phương án khác">✨ ${loc.thumb ? "Tạo lại" : AIN() + " vẽ"}</button>
       </div></div>`);
   const props = [{id: "", label: "(tay không)"}, ...L.props];
   const base = id => S.data.characters.find(c => c.id === id.split("@")[0]);
@@ -476,7 +476,7 @@ function renderDetail() {
         </div>
         <div class="sub">🎙 Giọng: ${esc(voiceName(base(c.id)?.voice))} — đổi ở tab Lồng tiếng</div></div>
       <div class="btns"><button data-pick="character" data-target="${esc(c.id)}">Đổi</button>
-        <button class="ai-btn" data-ai="character|${esc(c.id)}" title="Claude tạo nhân vật mới cho shot này — mỗi lần một phương án khác">✨ Tạo lại</button>
+        <button class="ai-btn" data-ai="character|${esc(c.id)}" title="${AIN()} tạo nhân vật mới cho shot này — mỗi lần một phương án khác">✨ Tạo lại</button>
         <button class="ghost" data-unchar="${esc(c.id)}" title="Bỏ nhân vật này khỏi shot">✕ Bỏ</button></div></div>`).join("");
   const inShot = new Set(s.characters.map(c => c.id.split("@")[0]));
   const others = S.data.characters.filter(c => !inShot.has(c.id));
@@ -484,7 +484,7 @@ function renderDetail() {
     `${others.length ? `<select id="dAddChar">${abc(others).map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.role ? " — " + esc(c.role) : ""}</option>`).join("")}</select>
         <button id="dAddCharGo" title="Thêm nhân vật đã có trong phim; máy tự đặt vào chỗ trống">+ Thêm</button>` : ""}
       <button data-pick="character" title="Chọn một nhân vật trong kho để thêm vào shot">+ Từ kho…</button>
-      <button class="ai-btn" data-ai="addchar|" title="Mô tả nhân vật cần thêm, Claude vẽ rồi tự đặt vào shot">✨ Claude vẽ nhân vật mới</button>`);
+      <button class="ai-btn" data-ai="addchar|" title="Mô tả nhân vật cần thêm, ${AIN()} vẽ rồi tự đặt vào shot">✨ ${AIN()} vẽ nhân vật mới</button>`);
   const holders = s.characters.filter(c => c.prop);
   const propRows = holders.map(c => `<div class="res" data-pcid="${esc(c.id)}">
       ${c.prop_thumb ? `<img class="wide" src="${c.prop_thumb}" alt="">` : `<div class="ph">🗡</div>`}
@@ -494,13 +494,13 @@ function renderDetail() {
           ${sizeSel('data-f="prop_size"', c.prop_size)}
           ${rotRange('data-f="prop_rot"', c.prop_rot)}</div></div>
       <div class="btns">
-        <button class="ai-btn" data-ai="prop|${esc(c.id)}" title="Claude vẽ lại đạo cụ này cho riêng shot này — đạo cụ khác giữ nguyên">✨ Tạo lại</button>
+        <button class="ai-btn" data-ai="prop|${esc(c.id)}" title="${AIN()} vẽ lại đạo cụ này cho riêng shot này — đạo cụ khác giữ nguyên">✨ Tạo lại</button>
         <button class="ghost" data-unprop="${esc(c.id)}" title="Bỏ đạo cụ (tay không)">✕ Bỏ</button></div></div>`).join("");
   const heldAdd = !s.characters.length ? "" : `<div class="rsec-add">
       <select id="dPropWho" title="Ai cầm">${abc(s.characters).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
       <select id="dPropWhat">${opts(L.props, "")}</select>
       <button id="dPropGo">+ Thêm</button>
-      <button class="ai-btn" id="dPropAi" title="Claude vẽ đạo cụ mới cho người đang chọn, tự gắn vào tay">✨ Claude vẽ đạo cụ</button></div>`;
+      <button class="ai-btn" id="dPropAi" title="${AIN()} vẽ đạo cụ mới cho người đang chọn, tự gắn vào tay">✨ ${AIN()} vẽ đạo cụ</button></div>`;
   // đồ vật đặt trong bối cảnh (bàn, chum, bát hương...) — không cần nhân vật cầm
   const sps = s.scene_props || [];
   const spSlots = [["", "Tự đặt"], ...(loc.slots?.length ? loc.slots : ["left", "center", "right"]).map(x => [x, SLOT_VI[x] || x])];
@@ -517,16 +517,16 @@ function renderDetail() {
           ${rotRange('data-spf="rot"', p.rot)}
           ${p.table && p.items.length < 6 ? `<label>Đặt lên bàn<select data-spf="put"><option value="">— chọn đồ —</option>${opts(onTable, "")}</select></label>` : ""}</div></div>
       <div class="btns">
-        <button class="ai-btn" data-ai="sprop|${p.i}" title="Claude vẽ lại món này cho riêng shot này — món khác giữ nguyên">✨ Tạo lại</button>
+        <button class="ai-btn" data-ai="sprop|${p.i}" title="${AIN()} vẽ lại món này cho riêng shot này — món khác giữ nguyên">✨ Tạo lại</button>
         <button class="ghost" data-unsp="${p.i}" title="Bỏ khỏi bối cảnh">✕ Bỏ</button></div></div>`).join("");
-  const spGroups = [["table", "Bàn"], ["item", "Đồ vật (đặt bàn hoặc sàn)"], ["floor", "Đồ lớn đặt sàn"], ["ai", "Claude đã vẽ"]];
+  const spGroups = [["table", "Bàn"], ["item", "Đồ vật (đặt bàn hoặc sàn)"], ["floor", "Đồ lớn đặt sàn"], ["ai", "AI đã vẽ"]];
   const spSel = `<select id="dSpWhat">${spGroups.map(([g, t]) => {
       const it = (L.scene_props || []).filter(p => p.group === g);
       return it.length ? `<optgroup label="${t}">${opts(it, "")}</optgroup>` : "";
     }).join("")}</select>`;
   const sceneAdd = `<div class="rsec-add">${spSel}
       <button id="dSpGo" title="Thêm vào bối cảnh. Đồ nhỏ (chai, ấm, bát...) tự đặt lên bàn nếu cảnh có bàn">+ Thêm</button>
-      <button class="ai-btn" data-ai="addsprop|" title="Mô tả đồ vật cần có trong bối cảnh, Claude vẽ rồi tự đặt vào cảnh">✨ Claude vẽ đồ trong cảnh</button></div>`;
+      <button class="ai-btn" data-ai="addsprop|" title="Mô tả đồ vật cần có trong bối cảnh, ${AIN()} vẽ rồi tự đặt vào cảnh">✨ ${AIN()} vẽ đồ trong cảnh</button></div>`;
   const propSec = sec(3, "Đạo cụ", `<div class="rsub">Cầm tay</div>` + (!s.characters.length ? none("Đạo cụ cầm tay cần có nhân vật — thêm nhân vật trước.")
       : propRows || none("Chưa ai cầm đạo cụ.")) + heldAdd
     + `<div class="rsub">Đặt trong bối cảnh</div>` + (spRows || none("Bối cảnh chưa có đồ vật nào (bàn, chum, bát hương…).")) + sceneAdd);
@@ -549,8 +549,8 @@ function renderDetail() {
       <div class="row">
         <button id="dApply" class="primary" ${busy ? "disabled" : ""} title="Dựng lại ngay riêng shot này">🎬 Dựng lại shot này</button>
         <span id="dSaved" class="muted small"></span>
-        <button id="dAi" title="Chưa ưng bối cảnh, đạo cụ hay nhân vật? Claude tạo phương án mới cho riêng shot này">✨ Tạo lại bằng Claude…</button>
-        <button id="dAiAll" title="Claude tạo lại toàn bộ bối cảnh, nhân vật, đạo cụ, đồ vật của shot này, tự gắn vào cảnh rồi để hệ thống tự xếp lại vị trí cho hợp">✨ Tạo lại cả shot</button>
+        <button id="dAi" title="Chưa ưng bối cảnh, đạo cụ hay nhân vật? ${AIN()} tạo phương án mới cho riêng shot này">✨ Tạo lại bằng ${AIN()}…</button>
+        <button id="dAiAll" title="${AIN()} tạo lại toàn bộ bối cảnh, nhân vật, đạo cụ, đồ vật của shot này, tự gắn vào cảnh rồi để hệ thống tự xếp lại vị trí cho hợp">✨ Tạo lại cả shot</button>
       </div>
       <p class="muted small autosave-note">Mọi chỉnh sửa trong shot tự lưu ngay. Sửa xong một loạt shot, bấm
         “Dựng … shot mới / đã sửa” ở thanh trên để dựng lại tất cả một thể.</p>
@@ -1067,7 +1067,7 @@ function itemHtml(it, kind, sel, cur, mark) {
   const sub = kind === "characters" ? `${ERA_VI[it.era] || ""} · ${it.gender === "female" ? "nữ" : "nam"}`
             : kind === "locations" ? `${ERA_VI[it.era] || ""} · ${it.time_of_day}` : (it.tags || []).slice(0, 3).join(", ");
   return `<div class="item ${wide ? "wide" : ""} ${sel ? "sel" : ""}" data-id="${esc(it.id)}">
-    ${it.ai ? `<span class="ai-tag" title="Tạo bằng Claude">AI</span>` : ""}
+    ${it.ai ? `<span class="ai-tag" title="Tạo bằng AI">AI</span>` : ""}
     <div class="im" style="background-image:url('${it.thumb}${it.ai ? "?v=" + (it.v || "") : ""}')"></div>
     <div class="lb"><b>${mark?.has(it.id) ? "⭐ " : ""}${esc(it.label)}</b><span>${esc(sub)}${it.id === cur ? " · <i>đang dùng</i>" : ""}${mark?.has(it.id) ? " · <i>có trong phim</i>" : ""}</span></div></div>`;
 }
@@ -1561,10 +1561,10 @@ function renderLibrary() {
   const key = $("#libKind").value;
   const items = filterItems((S.lib[key] || []).filter(it => it.thumb), $("#libSearch").value, $("#libEra").value);
   $("#libGrid").innerHTML = items.map(it => itemHtml(it, key, false, null)).join("") ||
-    (key === "props" ? `<p class="muted">Chưa có đạo cụ nào do Claude vẽ. Mở một shot có nhân vật cầm đồ → ✨ Đạo cụ, hoặc bấm “Tạo bằng Claude”.</p>` : "");
+    (key === "props" ? `<p class="muted">Chưa có đạo cụ nào do AI vẽ. Mở một shot có nhân vật cầm đồ → ✨ Đạo cụ, hoặc bấm “Tạo bằng ${AIN()}”.</p>` : "");
   $$("#libGrid .item").forEach(el => {
     const it = items.find(x => x.id === el.dataset.id);
-    el.title = "Mã tài nguyên: " + el.dataset.id + (it?.ai ? "\nTạo bằng Claude — bấm để làm lại hoặc xoá" : "");
+    el.title = "Mã tài nguyên: " + el.dataset.id + (it?.ai ? "\nTạo bằng AI — bấm để làm lại hoặc xoá" : "");
     if (it?.ai) el.onclick = () => aiOpen({kind: AI_KIND[key], desc: it.request || it.label, era: it.era === "chung" ? "" : it.era,
                                            result: {kind: AI_KIND[key], id: it.base || it.id, label: it.label, thumb: `${it.thumb}?v=${it.v || ""}`}});
   });
@@ -1573,9 +1573,9 @@ $("#libAi").onclick = () => aiOpen({kind: AI_KIND[$("#libKind").value], era: $("
 $("#libDeleteAll").onclick = async () => {
   const all = [...(S.lib?.characters || []), ...(S.lib?.locations || []).filter(x => !x.id.includes("__")), ...(S.lib?.props || [])]
     .filter(x => x.ai);
-  if (!all.length) { uiError("Kho không có tài nguyên nào do Claude tạo."); return; }
+  if (!all.length) { uiError("Kho không có tài nguyên nào do AI tạo."); return; }
   const ok = await uiConfirm({title: "Xoá toàn bộ tài nguyên AI?", icon: "warn", ok: "Xoá toàn bộ", tone: "danger",
-    message: `${all.length} tài nguyên do Claude tạo (nhân vật, bối cảnh, đạo cụ) sẽ bị xoá khỏi kho, và bị gỡ khỏi mọi dự án ` +
+    message: `${all.length} tài nguyên do AI tạo (nhân vật, bối cảnh, đạo cụ) sẽ bị xoá khỏi kho, và bị gỡ khỏi mọi dự án ` +
       `đang dùng: các vai / nơi đó trở về "chưa có tài nguyên". Bấm "✨ Tài nguyên riêng cho dự án" để tạo lại, rồi dựng lại ` +
       `các shot. Không hoàn tác được.`});
   if (!ok) return;
@@ -1629,9 +1629,9 @@ function aiTargets(s) {
   s.characters.forEach(c => t.push({v: `prop|${c.id}`, label: c.prop ? `Đạo cụ — ${c.prop_label || c.prop} (${c.name} cầm)`
                                                                       : `Đạo cụ — thêm cho ${c.name} (đang tay không)`}));
   (s.scene_props || []).forEach(p => t.push({v: `sprop|${p.i}`, label: `Đồ trong cảnh — ${p.label}`}));
-  t.push({v: "addsprop|", label: "Đồ trong cảnh mới — Claude vẽ rồi đặt vào bối cảnh"});
+  t.push({v: "addsprop|", label: `Đồ trong cảnh mới — ${AIN()} vẽ rồi đặt vào bối cảnh`});
   s.characters.forEach(c => t.push({v: `character|${c.id}`, label: `Nhân vật — ${c.name} (${c.label})`}));
-  t.push({v: "addchar|", label: "Nhân vật mới — Claude vẽ rồi thêm vào shot"});
+  t.push({v: "addchar|", label: `Nhân vật mới — ${AIN()} vẽ rồi thêm vào shot`});
   return t;
 }
 const aiSel = () => { const [kind, target = ""] = $("#aiTarget").value.split("|"); return {kind, target}; };
@@ -1640,7 +1640,7 @@ const aiBase = id => (id || "").split("@")[0];
 function aiOpen({kind = "character", desc = "", era = "", from = "lib", result = null} = {}) {
   AI.from = from; AI.result = result; AI.shot = null; AI.tried = result ? [result.id] : [];
   $("#aiBox").classList.remove("shot-mode");
-  $("#aiTitle").textContent = "✨ Tạo tài nguyên bằng Claude";
+  $("#aiTitle").textContent = `✨ Tạo tài nguyên bằng ${AIN()}`;
   $("#aiKind").value = kind; $("#aiEra").value = era || ""; $("#aiDesc").value = desc; $("#aiFeedback").value = "";
   $("#aiHist").innerHTML = "";
   $("#aiBox").hidden = false;
@@ -1653,7 +1653,7 @@ function aiOpenShot(value) {
   if (!s) return;
   AI.from = "shot"; AI.shot = s.id; AI.result = null; AI.tried = [];
   $("#aiBox").classList.add("shot-mode");
-  $("#aiTitle").textContent = `✨ Tạo lại bằng Claude — shot ${s.id}`;
+  $("#aiTitle").textContent = `✨ Tạo lại bằng ${AIN()} — shot ${s.id}`;
   aiFillTargets(s, value);
   $("#aiEra").value = ""; $("#aiFeedback").value = "";
   $("#aiBox").hidden = false;
@@ -1697,7 +1697,7 @@ function aiAllDraw(s, rows) {
   const VI = {wait: "chờ", running: "đang tạo…", done: "✓ đã gắn", error: "✗ lỗi"};
   box.hidden = false;
   const relay = box.querySelector("#aiRelayout")?.checked ?? true;
-  box.innerHTML = `<div class="hd">Claude tạo lại lần lượt từng phần đã chọn rồi tự gắn vào shot; bỏ chọn phần muốn giữ nguyên.</div>
+  box.innerHTML = `<div class="hd">${AIN()} tạo lại lần lượt từng phần đã chọn rồi tự gắn vào shot; bỏ chọn phần muốn giữ nguyên.</div>
     <label class="relay" title="Bỏ vị trí, cỡ, lớp vẽ và khung máy quay đã đặt tay cho tài nguyên cũ; hệ thống tự xếp lại người và đồ vật cho hợp bối cảnh mới">
       <input type="checkbox" id="aiRelayout" ${relay ? "checked" : ""}> Xong thì để hệ thống tự xếp lại vị trí người và đồ vật</label>` +
     aiAllParts(s).map(p => {
@@ -1760,7 +1760,7 @@ function aiShow(j) {
   const img = $("#aiImg");
   img.className = "ai-img" + (r ? "" : " empty") + ($("#aiKind").value === "character" ? " tall" : "");
   img.style.backgroundImage = r ? `url('${r.thumb}')` : "";
-  img.textContent = r ? "" : running ? "Claude đang thiết kế…" : shot ? "Phương án mới sẽ hiện ở đây và tự thay vào shot" : "Kết quả sẽ hiện ở đây";
+  img.textContent = r ? "" : running ? `${AIN()} đang thiết kế…` : shot ? "Phương án mới sẽ hiện ở đây và tự thay vào shot" : "Kết quả sẽ hiện ở đây";
   $("#aiLabel").textContent = r ? `${r.label} · mã ${r.id}` : "";
   $("#aiGo").textContent = shot ? (AI.tried.length || r ? "↻ Tạo phương án khác" : "✨ Tạo lại cho shot này") : "✨ Tạo";
   $("#aiGo").hidden = !shot && !!r;
@@ -1874,8 +1874,22 @@ $("#libEra").onchange = renderLibrary;
 // ------------------------------------------------------------------ cài đặt tài khoản Claude (tạo tài nguyên)
 // Tài khoản Claude: đăng nhập / đăng xuất / cài Claude Code ngay trong app (giống ChatGPT)
 let clPoll = null;
+// Bộ AI vẽ tài nguyên: Claude (mặc định) hoặc ChatGPT — tên hiện trên các nút ✨
+const AIN = () => S.settings?.ai?.engine === "chatgpt" ? "ChatGPT" : "Claude";
+function aiLabels() {
+  $("#libAi").textContent = `✨ Tạo bằng ${AIN()}`;
+  $("#libAi").title = `Kho chưa có thứ bạn cần? ${AIN()} thiết kế, app vẽ theo đúng phong cách kho`;
+  $("#btnAiPlan").title = `Rà từng shot: tạo bằng ${AIN()} các nhân vật / bối cảnh / đạo cụ còn thiếu, tách riêng những vai / nơi khác nhau đang dùng chung một hình, đồng bộ với các tập khác của bộ phim`;
+}
 function showClaude(s) {
   const a = s.setting || {}, c = s.claude, ins = s.install || {};
+  if (S.settings) S.settings.ai = a;
+  $("#aiEngine").value = a.engine === "chatgpt" ? "chatgpt" : "claude";
+  $("#aiEngineNote").innerHTML = a.engine === "chatgpt"
+    ? (s.chatgpt ? "Đang vẽ bằng <b>ChatGPT</b> — dùng tài khoản, mô hình và mức suy luận ở thẻ ChatGPT phía trên. Tài khoản Claude bên dưới không cần dùng."
+                 : "⚠️ Đã chọn ChatGPT nhưng chưa đăng nhập ChatGPT — đăng nhập ở thẻ ChatGPT phía trên.")
+    : "Đang vẽ bằng <b>Claude</b> (mặc định) — dùng tài khoản Claude bên dưới.";
+  aiLabels();
   $("#aiClaudeModel").value = [...$("#aiClaudeModel").options].some(o => o.value === a.claude_model) ? a.claude_model || "" : "";
   $("#aiClaudeEffort").value = a.claude_effort || "";
   $("#aiClaudePath").value = a.claude_path || "";
@@ -1930,6 +1944,7 @@ $("#clLogout").onclick = async () => {
     message: "Claude Code trên máy này sẽ đăng xuất (cả khi dùng ngoài SửToon). Muốn tạo tài nguyên lại phải đăng nhập lại."}))) return;
   try { showClaude(await api("/api/claude/logout", {})); } catch (e) { uiError(e.message); }
 };
+$("#aiEngine").onchange = e => saveAi({engine: e.target.value});
 $("#aiClaudeModel").onchange = e => saveAi({claude_model: e.target.value});
 $("#aiClaudeEffort").onchange = e => saveAi({claude_effort: e.target.value});
 $("#aiClaudePath").onchange = e => saveAi({claude_path: e.target.value});
@@ -2038,6 +2053,7 @@ function planFollow() {
   S.voices = abc(S.voices);
   S.snd = sortLists(await api("/api/sound").catch(() => null));
   showAudioSettings();
+  aiLabels();
   await loadProjects();
   const m = location.hash.match(/shot=(\w+)/);   // mở thẳng 1 shot / 1 tab: #shot=s003, #tab=voice
   if (m && S.data?.shots.some(s => s.id === m[1])) { S.sel = m[1]; renderGrid(); renderDetail(); }
