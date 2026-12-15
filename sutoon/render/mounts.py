@@ -19,7 +19,7 @@ import skia
 
 from .skutil import circle, fill, oval, poly, rrect, shade, smooth, stroke
 
-# id -> thông số. saddle = độ cao mặt yên (đơn vị puppet 1000); scale = thu nhỏ cả người + thú cho vừa khung
+# id -> thông số. saddle = độ cao mặt yên (đơn vị puppet 1000); scale = hệ số cũ (trước 1.0.35 dùng để thu nhỏ người cưỡi; nay chỉ dùng khi quy đổi dự án cũ)
 # (như đứng lùi ra sau); length = chiều dài thân theo chiều cao người (giãn cách khi nhiều người cưỡi đi cùng nhau)
 MOUNTS: dict[str, dict] = {
     "elephant": {"label": "Voi chiến", "saddle": 1455, "scale": 0.62, "length": 1.9, "period": 1.9,

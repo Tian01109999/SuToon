@@ -1350,6 +1350,20 @@ $("#posReset").onclick = async () => {
   catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
   await posLoad();
 };
+$("#posAll100").onclick = async () => {   // mọi món về cỡ 100%, giữ nguyên chỗ đứng
+  const s = S.data.shots.find(x => x.id === PE.sid);
+  if (!s) return;
+  const characters = {}, sps = s.scene_props || [];
+  s.characters.forEach(c => { if (c.pos && Math.abs((c.pos[2] ?? 1) - 1) > 0.005) { const p = [...c.pos]; p[2] = 1; characters[c.id] = {pos: p}; } });
+  const propsBig = sps.some(p => Math.abs((p.size ?? 1) - 1) > 0.005);
+  if (!Object.keys(characters).length && !propsBig) { $("#posMsg").textContent = "Mọi thứ đã ở cỡ 100%."; return; }
+  const body = {characters, rerender: false};
+  if (propsBig) body.scene_props = sps.map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos ? [p.pos[0], p.pos[1], 1, ...p.pos.slice(3)] : null,
+    size: 1, rot: p.rot || 0, motion: p.motion || "", layer: p.layer || 0, items: p.items.map(x => x.kind)}));
+  try { apply(await api(P(`/shots/${enc(PE.sid)}/edit`), body)); }
+  catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
+  await posLoad();
+};
 const posClose = () => { $("#posBox").hidden = true; PE.seq++; };
 $("#posDone").onclick = posClose;
 $("#posClose").onclick = posClose;

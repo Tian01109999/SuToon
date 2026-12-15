@@ -107,7 +107,8 @@ def load_sb(name: str) -> Storyboard | None:
             for c in sh.characters:
                 mk = mounts.resolve(c.mount) if c.mount else None
                 if mk and mk.startswith("elephant") and c.pos and len(c.pos) > 2 and c.pos[2]:
-                    c.pos[2] = round(max(0.3, c.pos[2] * mounts.spec(mk)["scale"]), 3)
+                    # chỉ bù cho voi đã bị kéo to hơn 100%; không bao giờ đưa xuống dưới 100%
+                    c.pos[2] = round(min(c.pos[2], max(1.0, c.pos[2] * mounts.spec(mk)["scale"])), 3)
                     n += 1
         sb.mount_v = 1
         save_sb(name, sb)
