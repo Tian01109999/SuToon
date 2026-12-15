@@ -3,6 +3,8 @@
 Claude Code chạy ở chế độ không công cụ (`--tools ""`): không đọc/ghi tệp, không chạy lệnh, không MCP, không lưu phiên.
 Nó chỉ trả về JSON đúng schema (`--json-schema`) — công thức để app tự vẽ, giống luồng ChatGPT/Codex.
 App không đọc thông tin đăng nhập; chỉ hỏi `claude auth status` để biết đã đăng nhập và gói tài khoản.
+Nhiều tài khoản: tài khoản thêm có thư mục cấu hình riêng (CLAUDE_CONFIG_DIR = %LOCALAPPDATA%/SuToon/claude-accounts/<mã>);
+accounts.py tự xoay sang tài khoản khác khi một tài khoản hết lượt / hết phiên.
 """
 from __future__ import annotations
 
@@ -18,13 +20,16 @@ import threading
 import time
 from pathlib import Path
 
+from . import accounts
+from .accounts import MAIN, AccountError
+
 log = logging.getLogger("sutoon.claude_code")
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 SYSTEM = ("Bạn là hoạ sĩ thiết kế tài nguyên cho phim hoạt hình rối giấy 2D về lịch sử phong kiến Việt Nam và "
           "Trung Quốc. Chỉ trả lời bằng JSON đúng schema được yêu cầu, không giải thích.")
 
-_state: tuple[float, dict] | None = None
+_state: dict[str, tuple[float, dict]] = {}
 _lock = threading.Lock()
 
 
@@ -62,64 +67,86 @@ def executable() -> Path | None:
     return None
 
 
-def _env() -> dict[str, str]:
+def _env(acct: str = MAIN) -> dict[str, str]:
     env = os.environ.copy()
     for k in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT"):   # không coi là phiên lồng nhau
         env.pop(k, None)
+    if acct and acct != MAIN:        # tài khoản thêm: thư mục cấu hình + phiên đăng nhập riêng
+        env["CLAUDE_CONFIG_DIR"] = str(accounts.dir_for("claude", acct))
     return env
 
 
-def state(refresh: bool = False) -> dict:
-    """{installed, path, version, logged_in, plan, method} — cache 60 giây. Không trả email."""
-    global _state
+def state(refresh: bool = False, acct: str = MAIN) -> dict:
+    """{installed, path, version, logged_in, plan, method, email} của một tài khoản — cache 60 giây."""
     with _lock:
-        if not refresh and _state and time.time() - _state[0] < 60:
-            return dict(_state[1])
+        c = _state.get(acct)
+        if not refresh and c and time.time() - c[0] < 60:
+            return dict(c[1])
     exe = executable()
-    info = {"installed": exe is not None, "path": str(exe or ""), "version": "", "logged_in": False, "plan": "", "method": ""}
+    info = {"installed": exe is not None, "path": str(exe or ""), "version": "", "logged_in": False, "plan": "",
+            "method": "", "email": ""}
     if exe:
         try:
             r = subprocess.run([str(exe), "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=30, creationflags=FLAGS, env=_env())
+                               timeout=30, creationflags=FLAGS, env=_env(acct))
             info["version"] = (r.stdout.strip().split() or [""])[0]
             r = subprocess.run([str(exe), "auth", "status", "--json"], capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", timeout=30, creationflags=FLAGS, env=_env())
+                               errors="replace", timeout=30, creationflags=FLAGS, env=_env(acct))
             st = json.loads(r.stdout or "{}")
             info["logged_in"] = bool(st.get("loggedIn"))
             info["plan"] = str(st.get("planTier") or st.get("subscriptionType") or "")
             info["method"] = str(st.get("authMethod") or "")
+            info["email"] = str(st.get("email") or st.get("emailAddress") or "")   # để phân biệt các tài khoản
         except (OSError, ValueError, subprocess.TimeoutExpired) as e:
             log.warning("claude state: %s", e)
     with _lock:
-        _state = (time.time(), info)
+        _state[acct] = (time.time(), info)
     return dict(info)
+
+
+def all_states(refresh: bool = False) -> list[dict]:
+    """Mọi tài khoản Claude đã thêm (cho trang Tài khoản)."""
+    out = []
+    for a in accounts.ids("claude"):
+        st = state(refresh, a)
+        out.append({**st, "id": a, "n": accounts.number("claude", a),
+                    "logging_in": _login is not None and _login.poll() is None and _login_acct == a,
+                    "login_url": _login_url if _login_acct == a else "", **accounts.status("claude", a)})
+    return out
+
+
+def any_ready() -> bool:
+    return any(state(False, a)["logged_in"] for a in accounts.ids("claude"))
 
 
 # ------------------------------------------------------------------ đăng nhập / đăng xuất / cài đặt ngay trong app
 _login: subprocess.Popen | None = None
+_login_acct = ""
 _login_url = ""
 _install: dict = {}
 
 
-def start_login() -> None:
+def start_login(acct: str = MAIN) -> None:
     """Chạy `claude auth login`: Claude Code tự mở trang đăng nhập chính thức (claude.ai) trên trình duyệt và nhận phiên
     qua localhost. App chỉ giữ link đăng nhập công khai để người dùng mở lại nếu trình duyệt không tự mở."""
-    global _login, _login_url, _state
+    global _login, _login_url, _login_acct
     exe = executable()
     if exe is None:
         raise RuntimeError("Chưa có Claude Code trên máy — bấm Cài Claude Code trước.")
+    accounts.clear("claude", acct)
     with _lock:
         if _login is not None and _login.poll() is None:
             _login.terminate()
-        _login_url, _state = "", None
-        _login = subprocess.Popen([str(exe), "auth", "login", "--claudeai"], env=_env(), stdin=subprocess.PIPE,
+        _login_url, _login_acct = "", acct
+        _state.pop(acct, None)
+        _login = subprocess.Popen([str(exe), "auth", "login", "--claudeai"], env=_env(acct), stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                                   errors="replace", creationflags=FLAGS)
         threading.Thread(target=_read_login_link, args=(_login,), daemon=True).start()
 
 
 def _read_login_link(proc: subprocess.Popen) -> None:
-    global _login_url, _state
+    global _login_url
     if proc.stdout is None:
         return
     for line in proc.stdout:   # chỉ giữ link đăng nhập công khai, không giữ log khác
@@ -127,27 +154,37 @@ def _read_login_link(proc: subprocess.Popen) -> None:
             if url.startswith(("https://claude.ai/", "https://console.anthropic.com/")) and proc is _login:
                 _login_url = url
     with _lock:
-        _state = None   # đăng nhập xong / huỷ -> đọc lại trạng thái
+        _state.pop(_login_acct, None)   # đăng nhập xong / huỷ -> đọc lại trạng thái
 
 
 def login_info() -> dict:
     return {"logging_in": _login is not None and _login.poll() is None, "login_url": _login_url}
 
 
-def logout() -> None:
-    global _login, _login_url, _state
+def logout(acct: str = MAIN) -> None:
+    global _login, _login_url
     exe = executable()
     if exe is None:
         return
-    if _login is not None and _login.poll() is None:
+    if _login is not None and _login.poll() is None and _login_acct == acct:
         _login.terminate()
-    _login, _login_url = None, ""
+        _login, _login_url = None, ""
     r = subprocess.run([str(exe), "auth", "logout"], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       timeout=60, creationflags=FLAGS, env=_env())
+                       timeout=60, creationflags=FLAGS, env=_env(acct))
     with _lock:
-        _state = None
+        _state.pop(acct, None)
     if r.returncode != 0:
         raise RuntimeError("Chưa đăng xuất được Claude. Hãy thử lại.")
+
+
+def remove(acct: str) -> None:
+    try:
+        if state(True, acct)["logged_in"]:
+            logout(acct)
+    finally:
+        with _lock:
+            _state.pop(acct, None)
+        accounts.remove("claude", acct)
 
 
 INSTALL_CMD = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
@@ -156,18 +193,18 @@ INSTALL_CMD = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-C
 
 def start_install() -> None:
     """Cài Claude Code bằng trình cài đặt chính thức của Anthropic (vào %USERPROFILE%\\.local\\bin)."""
-    global _install, _state
+    global _install
     if _install.get("state") == "running":
         return
     _install = {"state": "running", "message": "Đang tải và cài Claude Code (trình cài đặt chính thức của Anthropic)…"}
 
     def run() -> None:
-        global _install, _state
+        global _install
         try:
             r = subprocess.run(INSTALL_CMD, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=900, creationflags=FLAGS)
             with _lock:
-                _state = None
+                _state.clear()
             if executable() is not None:
                 _install = {"state": "done", "message": "Đã cài Claude Code. Bấm Đăng nhập Claude để tiếp tục."}
             else:
@@ -184,22 +221,26 @@ def install_info() -> dict:
 
 
 def ready() -> bool:
-    s = state()
-    return s["installed"] and s["logged_in"]
+    return executable() is not None and any_ready()
 
 
 def generate(prompt: str, schema: dict, model: str = "", timeout: int = 600, effort: str = "",
              read_files: list[tuple[str, Path]] | None = None, system: str = "") -> str:
     """Gửi prompt, nhận JSON đúng schema (chuỗi) — cùng giao diện với chatgpt.generate.
+    Lần lượt các tài khoản đã thêm: tài khoản hết lượt / hết phiên thì xoay sang tài khoản khác.
 
     read_files: [(tên, đường dẫn)] — chép vào thư mục làm việc tạm và chỉ cho Claude dùng công cụ Read (xem ảnh)."""
+    if executable() is None:
+        raise RuntimeError("Chưa có Claude Code — vào Tài khoản & Cài đặt → Claude → Cài Claude Code.")
+    return accounts.call("claude", lambda a: _generate_one(prompt, schema, model, timeout, effort, read_files, system, a))
+
+
+def _generate_one(prompt: str, schema: dict, model: str, timeout: int, effort: str,
+                  read_files: list[tuple[str, Path]] | None, system: str, acct: str) -> str:
     from .chatgpt import strict_schema
     exe = executable()
-    if exe is None:
-        raise RuntimeError("Chưa có Claude Code — vào Tài khoản & Cài đặt → Claude → Cài Claude Code.")
-    st = state()
-    if not st["logged_in"]:
-        raise RuntimeError("Chưa đăng nhập Claude — vào Tài khoản & Cài đặt → Đăng nhập Claude.")
+    if not state(False, acct)["logged_in"]:
+        raise AccountError("Chưa đăng nhập Claude — vào Tài khoản & Cài đặt → thẻ Claude để đăng nhập.", cool=600)
     args = [str(exe), "-p", "--output-format", "json", "--json-schema", json.dumps(strict_schema(schema), ensure_ascii=False),
             "--tools", "Read" if read_files else "", "--strict-mcp-config", "--no-session-persistence",
             "--system-prompt", system or SYSTEM]
@@ -213,7 +254,7 @@ def generate(prompt: str, schema: dict, model: str = "", timeout: int = 600, eff
         for name, src in read_files or []:
             shutil.copyfile(src, Path(tmp) / name)
         try:
-            r = subprocess.run(args, cwd=tmp, env=_env(), input=prompt, capture_output=True, text=True, encoding="utf-8",
+            r = subprocess.run(args, cwd=tmp, env=_env(acct), input=prompt, capture_output=True, text=True, encoding="utf-8",
                                errors="replace", timeout=timeout, creationflags=FLAGS)
         except subprocess.TimeoutExpired as e:
             raise RuntimeError("Claude quá thời gian trả lời. Hãy thử lại.") from e
@@ -225,10 +266,10 @@ def generate(prompt: str, schema: dict, model: str = "", timeout: int = 600, eff
         text = (str(out.get("result") or "") + r.stderr + r.stdout[-500:]).lower()
         log.warning("claude -p lỗi %s: %s", r.returncode, (str(out.get("result") or "") + r.stderr)[-1500:])
         if any(w in text for w in ("usage limit", "rate limit", "limit reached", "quota", "overloaded")):
-            raise RuntimeError("Tài khoản Claude đã hết lượt dùng tạm thời hoặc đang quá tải. Thử lại sau.")
+            raise AccountError("Tài khoản Claude đã hết lượt dùng tạm thời hoặc đang quá tải.")
         if any(w in text for w in ("not logged in", "login", "unauthorized", "401", "invalid api key")):
             with _lock:
-                globals()["_state"] = None
-            raise RuntimeError("Phiên Claude đã hết hạn — vào Tài khoản & Cài đặt → Đăng nhập Claude.")
+                _state.pop(acct, None)
+            raise AccountError("Phiên Claude đã hết hạn — hãy đăng nhập lại.", cool=86400)
         raise RuntimeError(f"Claude không hoàn tất (mã {r.returncode}). Kiểm tra mạng rồi thử lại.")
     return json.dumps(out["structured_output"], ensure_ascii=False)

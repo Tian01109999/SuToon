@@ -316,11 +316,15 @@ def put_settings(body: dict = Body(...)):
     if "model" in gpt:
         gpt["model"] = str(gpt["model"] or "").strip()[:80]
     ai = body.get("ai") or {}
-    if "engine" in ai and ai["engine"] not in ("claude", "chatgpt"):
+    if "engine" in ai and ai["engine"] not in ("claude", "chatgpt", "gemini"):
         raise HTTPException(400, "Bộ AI không hợp lệ")
     if "claude_effort" in ai and ai["claude_effort"] not in ("", "low", "medium", "high", "xhigh", "max"):
         raise HTTPException(400, "Mức suy luận không hợp lệ")
-    for k in ("claude_model", "claude_path"):
+    if "gemini_effort" in ai and ai["gemini_effort"] not in ("", "low", "medium", "high", "xhigh"):
+        raise HTTPException(400, "Mức suy luận không hợp lệ")
+    if "engine" in gpt and gpt["engine"] not in ("chatgpt", "gemini"):
+        raise HTTPException(400, "Bộ AI chuyển thể không hợp lệ")
+    for k in ("claude_model", "claude_path", "gemini_model", "gemini_path"):
         if k in ai:
             ai[k] = str(ai[k] or "").strip()[:260]
     au = body.get("audio") or {}
@@ -343,8 +347,82 @@ def ai_state(refresh: bool = False):
     from . import claude_code
     from . import settings
     from . import chatgpt
-    return {"setting": settings.ai(), "chatgpt": chatgpt.connected(), "claude": {**claude_code.state(refresh), **claude_code.login_info()},
-            "install": claude_code.install_info()}
+    from . import gemini_cli
+    cl = claude_code.all_states(refresh)
+    gm = gemini_cli.all_states(refresh)
+    first = lambda rows: next((r for r in rows if r.get("logged_in")), rows[0])   # noqa: E731
+    return {"setting": settings.ai(), "chatgpt": chatgpt.connected(),
+            "claude": {**first(cl), "logged_in": any(r["logged_in"] for r in cl), "accounts": cl,
+                       "logging_in": any(r["logging_in"] for r in cl)},
+            "install": claude_code.install_info(),
+            "gemini": {**first(gm), "logged_in": any(r["logged_in"] for r in gm), "accounts": gm,
+                       "logging_in": any(r["logging_in"] for r in gm), "install": gemini_cli.install_info()}}
+
+
+def _prov_mod(prov: str):
+    from . import chatgpt, claude_code, gemini_cli
+    m = {"chatgpt": chatgpt, "claude": claude_code, "gemini": gemini_cli}.get(prov)
+    if m is None:
+        raise HTTPException(404, "Không có bộ AI này")
+    return m
+
+
+def _prov_state(prov: str):
+    if prov == "chatgpt":
+        return gpt_state()
+    return ai_state(True)
+
+
+@app.post("/api/accounts/{prov}/add")
+def account_add(prov: str):
+    """Thêm một tài khoản đăng nhập cho bộ AI rồi mở trang đăng nhập ngay."""
+    from . import accounts
+    m = _prov_mod(prov)
+    if prov == "gemini":
+        raise HTTPException(400, "Antigravity CLI chỉ giữ một tài khoản Google trên máy này — muốn đổi tài khoản, "
+                                 "bấm Đăng nhập lại ở dòng tài khoản.")
+    try:
+        aid = accounts.add(prov)
+        m.start_login(aid)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _prov_state(prov)
+
+
+@app.post("/api/accounts/{prov}/{aid}/login")
+def account_login(prov: str, aid: str):
+    from . import accounts
+    m = _prov_mod(prov)
+    if aid not in accounts.ids(prov):
+        raise HTTPException(404, "Không có tài khoản này")
+    try:
+        m.start_login(aid)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _prov_state(prov)
+
+
+@app.post("/api/accounts/{prov}/{aid}/logout")
+def account_logout(prov: str, aid: str):
+    from . import accounts
+    m = _prov_mod(prov)
+    if aid not in accounts.ids(prov):
+        raise HTTPException(404, "Không có tài khoản này")
+    try:
+        m.logout(aid)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _prov_state(prov)
+
+
+@app.post("/api/accounts/{prov}/{aid}/remove")
+def account_remove(prov: str, aid: str):
+    m = _prov_mod(prov)
+    try:
+        m.remove(aid)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _prov_state(prov)
 
 
 @app.post("/api/claude/login")
@@ -372,6 +450,43 @@ def claude_install():
     from . import claude_code
     claude_code.start_install()
     return ai_state(False)
+
+
+# ------------------------------------------------------------------ Gemini (Antigravity CLI)
+@app.post("/api/gemini/login")
+def gemini_login():
+    from . import gemini_cli
+    try:
+        gemini_cli.start_login()
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return ai_state(True)
+
+
+@app.post("/api/gemini/logout")
+def gemini_logout():
+    from . import gemini_cli
+    try:
+        gemini_cli.logout()
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return ai_state(True)
+
+
+@app.post("/api/gemini/install")
+def gemini_install():
+    from . import gemini_cli
+    gemini_cli.start_install()
+    return ai_state(False)
+
+
+@app.get("/api/gemini/models")
+def gemini_models(refresh: bool = False):
+    from . import gemini_cli
+    try:
+        return {"models": gemini_cli.models(refresh)}
+    except Exception as e:  # noqa: BLE001
+        return {"models": [], "error": str(e)}
 
 
 # ------------------------------------------------------------------ ChatGPT

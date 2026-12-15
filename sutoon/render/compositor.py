@@ -522,7 +522,11 @@ class ShotRenderer:
                         slot.clip_bottom, slot.pose)
         k = slot.scale * self.loc.char_px_per_unit
         mk = mounts.resolve(getattr(cis, "mount", None)) if not act.lie else None
-        if mk:   # người + thú cao gấp đôi: thu nhỏ (như lùi ra sau) cho vừa khung
+        # người + thú cao gấp đôi: thu nhỏ (như lùi ra sau) cho vừa khung — CHỈ khi cảnh không có ai khác để so
+        # (cạnh lính / người khác mà thu nhỏ thì người cưỡi trông bé hơn cả lính); đặt bằng chuột: giữ đúng cỡ đã chọn
+        others = any(c.id != cis.id for c in self.shot.characters) or any(
+            getattr(c, "crowd_n", None) for c in self.shot.characters)
+        if mk and not manual and not others:
             k *= mounts.spec(mk)["scale"]
         flip = 1.0 if cis.facing == "right" else -1.0
         rx, ry = rig.root_pivot

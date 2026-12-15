@@ -96,6 +96,23 @@ def load_sb(name: str) -> Storyboard | None:
         sb.len_v = 1
         save_sb(name, sb)
         logging.getLogger("sutoon.project").info("Dự án %s: %d shot chuyển sang độ dài vừa khít lời đọc", name, n)
+    if '"mount_v"' not in raw:
+        # 1.0.31: người cưỡi thú đứng cùng người khác không còn bị tự thu nhỏ. Cỡ voi đặt bằng chuột trước đây đã được
+        # kéo to để bù -> quy đổi (nhân hệ số thu nhỏ cũ) cho hình giữ như cũ, không tràn khung. Ngựa giữ nguyên cỡ.
+        from .render import mounts
+        n = 0
+        for sh in sb.shots:
+            if len(sh.characters) < 2:
+                continue
+            for c in sh.characters:
+                mk = mounts.resolve(c.mount) if c.mount else None
+                if mk and mk.startswith("elephant") and c.pos and len(c.pos) > 2 and c.pos[2]:
+                    c.pos[2] = round(max(0.3, c.pos[2] * mounts.spec(mk)["scale"]), 3)
+                    n += 1
+        sb.mount_v = 1
+        save_sb(name, sb)
+        if n:
+            logging.getLogger("sutoon.project").info("Dự án %s: quy đổi cỡ %d người cưỡi voi", name, n)
     return sb
 
 

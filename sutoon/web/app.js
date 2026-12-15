@@ -267,7 +267,15 @@ async function analyze() {
   if (!S.proj) { uiAlert("Chưa có dự án", "Bấm “+ Dự án mới” ở thanh trên cùng để tạo dự án trước khi chia shot."); return; }
   const script = $("#script").value;
   if (!script.trim()) { uiAlert("Kịch bản đang trống", "Dán kịch bản vào ô soạn thảo hoặc bấm “Mở tệp kịch bản…”."); return; }
-  if (S.gpt && !S.gpt.connected) {
+  if (S.settings?.gpt?.engine === "gemini") {
+    let g = S.gem;
+    if (!g) try { g = (await api("/api/ai")).gemini; } catch { g = null; }
+    if (g && !g.logged_in) {
+      if (await uiConfirm({title: "Chưa đăng nhập Gemini", icon: "info", ok: "Đến trang đăng nhập", cancel: "Để sau",
+        message: "Đang chọn Gemini để chuyển thể kịch bản — cần cài Antigravity CLI và đăng nhập tài khoản Google ở thẻ Gemini."})) showTab("settings");
+      return;
+    }
+  } else if (S.gpt && !S.gpt.connected) {
     if (await uiConfirm({title: "Chưa đăng nhập ChatGPT", icon: "info", ok: "Đến trang đăng nhập", cancel: "Để sau",
       message: "Cần đăng nhập tài khoản ChatGPT để chuyển thể kịch bản thành phim."})) showTab("settings");
     return;
@@ -1435,6 +1443,7 @@ function renderGptOptions() {
   $("#gptEffort").innerHTML = `<option value="">Mặc định của mô hình${defEff ? ` (${esc(defEff.label)})` : ""}</option>`
     + efforts.map(e => `<option value="${esc(e.id)}" ${e.id === g.effort ? "selected" : ""} title="${esc(e.description || "")}">${esc(e.label)}${e.description ? " — " + esc(e.description) : ""}</option>`).join("");
   $("#gptStyle").value = $("#gptStyle2").value = g.style || "film";
+  $("#gptEngine").value = g.engine === "gemini" ? "gemini" : "chatgpt";
   if (S.gpt?.connected && S.models.length) {
     $("#gptModelDesc").textContent = (cur ? `${cur.name}: ${cur.description} ` : "")
       + "Mức suy luận cao cho kết quả chuyển thể kỹ hơn nhưng chậm hơn và tốn lượt dùng hơn.";
@@ -1447,6 +1456,7 @@ async function saveGpt(patch) {
 $("#gptModel").onchange = e => saveGpt({model: e.target.value});
 $("#gptEffort").onchange = e => saveGpt({effort: e.target.value});
 $("#gptStyle").onchange = $("#gptStyle2").onchange = e => saveGpt({style: e.target.value});
+$("#gptEngine").onchange = e => saveGpt({engine: e.target.value});
 $("#gptModelsRefresh").onclick = () => loadModels(true);
 $("#sRate").oninput = e => $("#sRateVal").textContent = (e.target.value >= 0 ? "+" : "") + e.target.value + "%";
 $("#sSave").onclick = async () => {
@@ -1462,37 +1472,61 @@ let gptPoll = null;
 async function refreshGpt() {
   try { S.gpt = await api("/api/gpt"); } catch { S.gpt = {connected: false}; }
   const g = S.gpt;
-  $("#gptState").innerHTML = g.connected
-    ? `✅ Đã đăng nhập <b>${esc(g.email || "ChatGPT")}</b>${g.plan ? " · gói " + esc(g.plan) : ""}`
-    : g.logging_in ? `⏳ Đang chờ bạn hoàn tất đăng nhập trên trình duyệt…${g.login_url ? ` <a href="${esc(g.login_url)}" target="_blank">Mở lại trang đăng nhập</a>` : ""}`
-    : g.error ? "⚠️ " + esc(g.error) : "Chưa đăng nhập ChatGPT.";
-  $("#gptLogin").textContent = g.connected ? "Đăng nhập tài khoản khác" : "Đăng nhập ChatGPT";
-  $("#gptLogout").hidden = !g.connected;
+  $("#gptState").hidden = !g.error;
+  $("#gptState").textContent = g.error ? "⚠️ " + g.error : "";
+  acctList("chatgpt", g.accounts || [], $("#gptAccts"));
+  if (g.logging_in && !gptPoll) gptPoll = setInterval(refreshGpt, 2500);
   $("#gptBadge").innerHTML = g.connected ? `🤖 ${esc(g.email || "ChatGPT")}` : `<a href="#" id="gptBadgeLink">🤖 Chưa đăng nhập ChatGPT</a>`;
   $("#gptBadge").classList.toggle("off", !g.connected);
   const link = $("#gptBadgeLink");
   if (link) link.onclick = e => { e.preventDefault(); showTab("settings"); };
-  if ((g.connected || !g.logging_in) && gptPoll) { clearInterval(gptPoll); gptPoll = null; }
+  if (!g.logging_in && gptPoll) { clearInterval(gptPoll); gptPoll = null; }
   if (g.connected && !S.models.length) loadModels();
   else if (!g.connected) { S.models = []; renderGptOptions(); }
 }
-$("#gptLogin").onclick = async () => {
+$("#gptLogin").onclick = () => acctAct("add", "chatgpt");
+
+// ------------------------------------------------------------------ nhiều tài khoản cho mỗi bộ AI (tự xoay khi lỗi)
+const PROV_VI = {chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini"};
+const hhmm = t => t ? new Date(t * 1000).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"}) : "";
+function acctList(prov, rows, box) {
+  if (!box) return;
+  box.innerHTML = rows.map(r => {
+    const ok = prov === "chatgpt" ? r.connected : r.logged_in;
+    const who = r.email || (ok ? `Tài khoản ${PROV_VI[prov]} #${r.n}` : "");
+    const plan = r.plan ? ` · gói ${esc(r.plan[0].toUpperCase() + r.plan.slice(1))}` : "";
+    const st = r.logging_in ? `⏳ Đang chờ đăng nhập trên trình duyệt…${r.login_url ? ` <a href="${esc(r.login_url)}" target="_blank">Mở lại trang đăng nhập</a>` : ""}`
+      : ok ? `✅ <b>${esc(who)}</b>${plan}` : `<span class="muted">Chưa đăng nhập</span>`;
+    const err = r.error ? `<div class="acct-err">⚠️ ${esc(r.error).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank">mở trang xác minh</a>')} <span class="muted">· lúc ${hhmm(r.error_at)}${r.cooling ? " — đang dùng tài khoản khác" : ""}</span></div>` : "";
+    const shared = r.shared_login ? `<div class="acct-err">⚠️ Trùng tài khoản với dòng khác: bản Antigravity CLI trên máy này dùng chung một phiên đăng nhập Google, chưa tách được nhiều tài khoản.</div>` : "";
+    return `<div class="acct${r.error ? " bad" : ""}"><span class="acct-n">#${r.n}</span>
+      <div class="acct-main">${st}${r.active && ok ? ' <span class="acct-tag">đang dùng</span>' : ""}${err}${shared}</div>
+      <div class="acct-btns"><button class="ghost" data-acct="login|${prov}|${esc(r.id)}">${ok ? "Đăng nhập lại" : "Đăng nhập"}</button>
+        ${ok ? `<button class="ghost danger" data-acct="logout|${prov}|${esc(r.id)}">Đăng xuất</button>` : ""}
+        ${r.id !== "main" ? `<button class="ghost danger" data-acct="remove|${prov}|${esc(r.id)}" title="Bỏ tài khoản này khỏi SửToon">Xoá</button>` : ""}</div></div>`;
+  }).join("") || `<span class="muted">Chưa có tài khoản.</span>`;
+}
+async function acctAct(act, prov, aid) {
+  const rows = (prov === "chatgpt" ? S.gpt : prov === "claude" ? S.cl : S.gem)?.accounts || [];
+  const r = rows.find(x => x.id === aid);
+  const who = r?.email || `tài khoản #${r?.n || ""}`;
+  if (act === "logout" && !(await uiConfirm({title: `Đăng xuất ${PROV_VI[prov]}?`, icon: "warn", tone: "danger", ok: "Đăng xuất",
+    message: `Đăng xuất ${who}. Các tài khoản ${PROV_VI[prov]} khác vẫn được dùng.`}))) return;
+  if (act === "remove" && !(await uiConfirm({title: `Xoá tài khoản ${PROV_VI[prov]}?`, icon: "warn", tone: "danger", ok: "Xoá",
+    message: `Đăng xuất và bỏ ${who} khỏi SửToon.`}))) return;
+  const url = act === "add" ? `/api/accounts/${prov}/add` : `/api/accounts/${prov}/${encodeURIComponent(aid)}/${act}`;
   try {
-    if (S.gpt?.connected && !(await uiConfirm({title: "Đổi tài khoản ChatGPT?", icon: "warn", ok: "Đăng nhập tài khoản khác",
-      message: `Tài khoản ${S.gpt.email || "hiện tại"} sẽ được đăng xuất khỏi SửToon trước khi mở trang đăng nhập.`}))) return;
-    if (S.gpt?.connected) await api("/api/gpt/logout", {});
-    await api("/api/gpt/login", {});
-    $("#gptState").textContent = "⏳ Đang mở trang đăng nhập ChatGPT trên trình duyệt…";
-    clearInterval(gptPoll);
-    gptPoll = setInterval(refreshGpt, 2500);
+    const d = await api(url, {});
+    if (prov === "chatgpt") { refreshGpt(); if (!gptPoll && act !== "remove" && act !== "logout") gptPoll = setInterval(refreshGpt, 2500); }
+    else { gemModels = null; showClaude(d); }
   } catch (e) { uiError(e.message); }
-};
-$("#gptLogout").onclick = async () => {
-  if (!(await uiConfirm({title: "Đăng xuất ChatGPT?", icon: "warn", tone: "danger", ok: "Đăng xuất",
-    message: `SửToon sẽ không dùng tài khoản ${S.gpt?.email || "này"} để phân tích kịch bản nữa. Bạn có thể đăng nhập lại bất cứ lúc nào.`}))) return;
-  try { await api("/api/gpt/logout", {}); } catch (e) { uiError(e.message); }
-  refreshGpt();
-};
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-acct]");
+  if (!b) return;
+  const [act, prov, aid] = b.dataset.acct.split("|");
+  acctAct(act, prov, aid);
+});
 $("#gptRefresh").onclick = refreshGpt;
 
 // ------------------------------------------------------------------ cập nhật (giống StoryToon: tải gói, kiểm tra mã, cài, tự mở lại)
@@ -1896,7 +1930,7 @@ $("#libEra").onchange = renderLibrary;
 // Tài khoản Claude: đăng nhập / đăng xuất / cài Claude Code ngay trong app (giống ChatGPT)
 let clPoll = null;
 // Bộ AI vẽ tài nguyên: Claude (mặc định) hoặc ChatGPT — tên hiện trên các nút ✨
-const AIN = () => S.settings?.ai?.engine === "chatgpt" ? "ChatGPT" : "Claude";
+const AIN = () => ({chatgpt: "ChatGPT", gemini: "Gemini"})[S.settings?.ai?.engine] || "Claude";
 function aiLabels() {
   $("#libAi").textContent = `✨ Tạo bằng ${AIN()}`;
   $("#libAi").title = `Kho chưa có thứ bạn cần? ${AIN()} thiết kế, app vẽ theo đúng phong cách kho`;
@@ -1905,30 +1939,83 @@ function aiLabels() {
 function showClaude(s) {
   const a = s.setting || {}, c = s.claude, ins = s.install || {};
   if (S.settings) S.settings.ai = a;
-  $("#aiEngine").value = a.engine === "chatgpt" ? "chatgpt" : "claude";
+  $("#aiEngine").value = ["chatgpt", "gemini"].includes(a.engine) ? a.engine : "claude";
+  const gm = s.gemini || {};
   $("#aiEngineNote").innerHTML = a.engine === "chatgpt"
     ? (s.chatgpt ? "Đang vẽ bằng <b>ChatGPT</b> — dùng tài khoản, mô hình và mức suy luận ở thẻ ChatGPT phía trên. Tài khoản Claude bên dưới không cần dùng."
                  : "⚠️ Đã chọn ChatGPT nhưng chưa đăng nhập ChatGPT — đăng nhập ở thẻ ChatGPT phía trên.")
+    : a.engine === "gemini"
+    ? (gm.logged_in ? "Đang vẽ bằng <b>Gemini</b> — dùng tài khoản, mô hình và mức suy luận ở thẻ Gemini bên dưới. Tài khoản Claude không cần dùng."
+                    : "⚠️ Đã chọn Gemini nhưng chưa đăng nhập Gemini — đăng nhập ở thẻ Gemini bên dưới.")
     : "Đang vẽ bằng <b>Claude</b> (mặc định) — dùng tài khoản Claude bên dưới.";
+  showGemini(a, gm);
   aiLabels();
   $("#aiClaudeModel").value = [...$("#aiClaudeModel").options].some(o => o.value === a.claude_model) ? a.claude_model || "" : "";
   $("#aiClaudeEffort").value = a.claude_effort || "";
   $("#aiClaudePath").value = a.claude_path || "";
   const plan = c.plan ? ` · gói ${esc(c.plan[0].toUpperCase() + c.plan.slice(1))}` : "";
+  S.cl = c;
   $("#aiEngState").innerHTML = ins.state === "running" ? `⏳ ${esc(ins.message)}`
-    : c.logging_in ? `⏳ Đang chờ đăng nhập trên trình duyệt…${c.login_url ? ` <a href="${esc(c.login_url)}" target="_blank">Mở lại trang đăng nhập</a>` : ""}`
-    : !c.installed ? `${ins.state === "error" ? "⚠️ " + esc(ins.message) + "<br>" : ""}Máy chưa có Claude Code — bấm <b>Cài Claude Code</b> (trình cài đặt chính thức của Anthropic, khoảng 1–2 phút).`
-    : c.logged_in ? `✅ Đã đăng nhập Claude${plan} <span class="muted">(Claude Code ${esc(c.version)})</span>`
-    : "Chưa đăng nhập Claude.";
+    : !c.installed ? `${ins.state === "error" ? "⚠️ " + esc(ins.message) + "<br>" : ""}Máy chưa có Claude Code — bấm <b>Cài Claude Code</b>.` : "";
+  $("#aiEngState").hidden = !$("#aiEngState").innerHTML;
+  $("#clAccts").hidden = !c.installed;
+  acctList("claude", c.accounts || [], $("#clAccts"));
   $("#clInstall").hidden = c.installed;
   $("#clInstall").disabled = ins.state === "running";
   $("#clLogin").hidden = !c.installed;
-  $("#clLogin").textContent = c.logged_in ? "Đăng nhập tài khoản khác" : "Đăng nhập Claude";
-  $("#clLogout").hidden = !c.installed || !c.logged_in;
   const waiting = ins.state === "running" || c.logging_in;
   if (waiting && !clPoll) clPoll = setInterval(() => refreshAiEngine(true), 2500);
   if (!waiting && clPoll) { clearInterval(clPoll); clPoll = null; }
 }
+// ------------------------------------------------------------------ tài khoản Gemini (Antigravity CLI)
+let gemPoll = null, gemModels = null;
+function showGemini(a, g) {
+  S.gem = g;
+  const ins = g.install || {};
+  $("#gemState").innerHTML = ins.state === "running" ? `⏳ ${esc(ins.message)}`
+    : !g.installed ? `${ins.state === "error" ? "⚠️ " + esc(ins.message) + "<br>" : ""}Máy chưa có Antigravity CLI — bấm <b>Cài Antigravity CLI</b>.` : "";
+  $("#gemState").hidden = !$("#gemState").innerHTML;
+  $("#gemAccts").hidden = !g.installed;
+  acctList("gemini", g.accounts || [], $("#gemAccts"));
+  $("#gemInstall").hidden = !!g.installed;
+  $("#gemInstall").disabled = ins.state === "running";
+  $("#gemLogin").hidden = true;   // agy chỉ giữ một tài khoản Google trên máy
+  $("#gemEffort").value = a.gemini_effort || "";
+  $("#gemPath").value = a.gemini_path || "";
+  renderGemModels(a);
+  if (g.logged_in && gemModels === null) loadGemModels(false);
+  const waiting = ins.state === "running" || g.logging_in;
+  if (waiting && !gemPoll) gemPoll = setInterval(() => refreshAiEngine(true), 2500);
+  if (!waiting && gemPoll) { clearInterval(gemPoll); gemPoll = null; }
+}
+function renderGemModels(a) {
+  const cur = a.gemini_model || "", list = gemModels || [];
+  $("#gemModel").innerHTML = `<option value="">Mặc định của tài khoản</option>`
+    + list.map(m => `<option value="${esc(m.id)}" ${m.id === cur ? "selected" : ""}>${esc(m.label)} — ${esc(m.id)}</option>`).join("")
+    + (cur && !list.some(m => m.id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}${list.length ? " (không có trong danh sách)" : ""}</option>` : "");
+}
+async function loadGemModels(refresh) {
+  if (!S.gem?.logged_in) { gemModels = []; renderGemModels(S.settings?.ai || {}); return; }
+  $("#gemModelsRefresh").disabled = true;
+  try {
+    const r = await api("/api/gemini/models" + (refresh ? "?refresh=true" : ""));
+    gemModels = r.models || [];
+    if (r.error) uiError(r.error);
+  } catch (e) { gemModels = []; uiError(e.message); }
+  $("#gemModelsRefresh").disabled = false;
+  renderGemModels(S.settings?.ai || {});
+}
+$("#gemInstall").onclick = async () => {
+  if (!(await uiConfirm({title: "Cài Antigravity CLI?", icon: "info", ok: "Cài đặt",
+    message: "App sẽ chạy trình cài đặt chính thức của Google (antigravity.google/cli/install.ps1) để cài Antigravity CLI (agy) cho tài khoản Windows này. Cần mạng, mất khoảng 1–2 phút. Sau đó bấm Đăng nhập Gemini."}))) return;
+  try { showClaude(await api("/api/gemini/install", {})); } catch (e) { uiError(e.message); }
+};
+$("#gemLogin").onclick = () => acctAct("add", "gemini");
+$("#gemRefresh").onclick = () => { gemModels = null; refreshAiEngine(true); };
+$("#gemModelsRefresh").onclick = () => loadGemModels(true);
+$("#gemModel").onchange = e => saveAi({gemini_model: e.target.value});
+$("#gemEffort").onchange = e => saveAi({gemini_effort: e.target.value});
+$("#gemPath").onchange = e => { gemModels = null; saveAi({gemini_path: e.target.value}); };
 async function refreshAiEngine(refresh) {
   try { showClaude(await api("/api/ai" + (refresh ? "?refresh=true" : ""))); }
   catch (e) { $("#aiEngState").textContent = "⚠️ " + e.message; }
@@ -1957,14 +2044,7 @@ $("#clInstall").onclick = async () => {
     message: "App sẽ chạy trình cài đặt chính thức của Anthropic (claude.ai/install.ps1) để cài Claude Code cho tài khoản Windows này. Cần mạng, mất khoảng 1–2 phút. Sau đó bấm Đăng nhập Claude."}))) return;
   try { showClaude(await api("/api/claude/install", {})); } catch (e) { uiError(e.message); }
 };
-$("#clLogin").onclick = async () => {
-  try { showClaude(await api("/api/claude/login", {})); } catch (e) { uiError(e.message); }
-};
-$("#clLogout").onclick = async () => {
-  if (!(await uiConfirm({title: "Đăng xuất Claude?", icon: "warn", tone: "danger", ok: "Đăng xuất",
-    message: "Claude Code trên máy này sẽ đăng xuất (cả khi dùng ngoài SửToon). Muốn tạo tài nguyên lại phải đăng nhập lại."}))) return;
-  try { showClaude(await api("/api/claude/logout", {})); } catch (e) { uiError(e.message); }
-};
+$("#clLogin").onclick = () => acctAct("add", "claude");
 $("#aiEngine").onchange = e => saveAi({engine: e.target.value});
 $("#aiClaudeModel").onchange = e => saveAi({claude_model: e.target.value});
 $("#aiClaudeEffort").onchange = e => saveAi({claude_effort: e.target.value});

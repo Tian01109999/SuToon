@@ -517,3 +517,13 @@ body.locked{overflow:hidden}
 .ptable{border-collapse:collapse;width:100%;font-size:12px}
 .ptable th{position:sticky;top:0;background:var(--panel2);text-align:left;font-weight:600}
 .ptable th,.ptable td{padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+/* danh sách tài khoản AI (nhiều tài khoản, tự xoay khi lỗi) */
+.acct-list{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.acct{display:flex;align-items:flex-start;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#0000001a}
+.acct.bad{border-color:#e0707088}
+.acct-n{color:var(--muted);font-weight:600;min-width:22px;padding-top:2px}
+.acct-main{flex:1;min-width:0;word-break:break-word}
+.acct-err{color:#f0a0a0;font-size:12px;margin-top:3px}
+.acct-tag{font-size:11px;padding:1px 6px;border-radius:9px;background:#3a6b3a;color:#d8f5d8;margin-left:4px}
+.acct-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.acct-btns button{padding:2px 9px;font-size:12px}

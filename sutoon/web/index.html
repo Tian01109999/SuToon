@@ -201,19 +201,22 @@
         <h3>Tài khoản 24Media <span class="muted small">— đăng nhập dùng app</span></h3>
         <div class="row"><span id="accEmail" class="gpt-state">…</span>
           <button id="accLogout" class="ghost danger">Đăng xuất</button></div>
-        <p class="muted small">Đăng xuất sẽ xoá đăng nhập đã ghi nhớ trên máy này; lần sau mở app cần nhập lại mật khẩu.</p>
       </div>
       <div class="card-box">
         <h3>Tài khoản ChatGPT <span class="muted small">— chuyển thể kịch bản, chia shot</span></h3>
-        <p class="muted">Đăng nhập bằng tài khoản ChatGPT trên trang chính thức của OpenAI (trình duyệt sẽ mở ra).
-          Phiên đăng nhập do bộ kết nối Codex của OpenAI lưu trên máy này; SửToon không đọc mật khẩu hay token.</p>
-        <div id="gptState" class="gpt-state">Đang kiểm tra…</div>
+        <div id="gptState" class="gpt-state" hidden></div>
+        <div id="gptAccts" class="acct-list">Đang kiểm tra…</div>
         <div class="row">
-          <button id="gptLogin" class="primary">Đăng nhập ChatGPT</button>
-          <button id="gptLogout" class="ghost danger">Đăng xuất</button>
+          <button id="gptLogin" class="primary">+ Thêm tài khoản</button>
+          <button id="gptLogout" hidden></button>
           <button id="gptRefresh" class="ghost">Kiểm tra lại</button>
         </div>
         <div class="grid2 gpt-opts">
+          <span>Bộ AI chuyển thể</span>
+          <div class="vrow"><select id="gptEngine" class="voice-sel">
+            <option value="chatgpt">ChatGPT (mặc định) — tài khoản ở thẻ này</option>
+            <option value="gemini">Gemini — dùng tài khoản, mô hình ở thẻ Gemini bên dưới</option>
+          </select></div>
           <span>Mô hình</span>
           <div class="vrow"><select id="gptModel" class="voice-sel"><option value="">Mặc định của tài khoản</option></select>
             <button id="gptModelsRefresh" class="ghost" title="Tải lại danh sách mô hình của tài khoản">⟳</button></div>
@@ -248,18 +251,17 @@
           <div class="vrow"><select id="aiEngine" class="voice-sel">
             <option value="claude">Claude (mặc định)</option>
             <option value="chatgpt">ChatGPT — dùng tài khoản ở thẻ ChatGPT</option>
+            <option value="gemini">Gemini — dùng tài khoản ở thẻ Gemini</option>
           </select></div>
         </div>
         <p id="aiEngineNote" class="muted small"></p>
         <h4>Tài khoản Claude</h4>
-        <p class="muted">Đăng nhập bằng tài khoản Claude trên trang chính thức của Anthropic (trình duyệt sẽ mở ra).
-          SửToon dùng Claude Code chính thức của Anthropic; phiên đăng nhập do Claude Code lưu trên máy này, SửToon không đọc
-          mật khẩu hay token. Claude chỉ trả về công thức, app tự vẽ theo phong cách kho.</p>
-        <div id="aiEngState" class="gpt-state">Đang kiểm tra…</div>
+        <div id="aiEngState" class="gpt-state" hidden></div>
+        <div id="clAccts" class="acct-list">Đang kiểm tra…</div>
         <div class="row">
           <button id="clInstall" class="primary" hidden>Cài Claude Code</button>
-          <button id="clLogin" class="primary">Đăng nhập Claude</button>
-          <button id="clLogout" class="ghost danger">Đăng xuất</button>
+          <button id="clLogin" class="primary">+ Thêm tài khoản</button>
+          <button id="clLogout" hidden></button>
           <button id="aiEngRefresh" class="ghost">Kiểm tra lại</button>
         </div>
         <div class="grid2 gpt-opts">
@@ -277,6 +279,29 @@
           </select></div>
           <span>Đường dẫn claude.exe</span>
           <div class="vrow"><input id="aiClaudePath" class="voice-sel" placeholder="Để trống để app tự tìm"></div>
+        </div>
+      </div>
+      <div class="card-box" id="gemCard">
+        <h3>Tài khoản Gemini <span class="muted small">— vẽ tài nguyên, chuyển thể kịch bản (tuỳ chọn)</span></h3>
+        <div id="gemState" class="gpt-state" hidden></div>
+        <div id="gemAccts" class="acct-list">Đang kiểm tra…</div>
+        <div class="row">
+          <button id="gemInstall" class="primary" hidden>Cài Antigravity CLI</button>
+          <button id="gemLogin" class="primary" hidden>+ Thêm tài khoản</button>
+          <button id="gemLogout" hidden></button>
+          <button id="gemRefresh" class="ghost">Kiểm tra lại</button>
+        </div>
+        <div class="grid2 gpt-opts">
+          <span>Mô hình</span>
+          <div class="vrow"><select id="gemModel" class="voice-sel"><option value="">Mặc định của tài khoản</option></select>
+            <button id="gemModelsRefresh" class="ghost" title="Tải lại danh sách mô hình tài khoản được dùng (agy models)">⟳</button></div>
+          <span>Mức suy luận</span>
+          <div class="vrow"><select id="gemEffort" class="voice-sel">
+            <option value="">Mặc định của mô hình</option><option value="low">Nhanh</option><option value="medium">Vừa</option>
+            <option value="high">Kỹ</option><option value="xhigh">Rất kỹ (Neon / Hydrogen)</option>
+          </select></div>
+          <span>Đường dẫn agy.exe</span>
+          <div class="vrow"><input id="gemPath" class="voice-sel" placeholder="Để trống để app tự tìm"></div>
         </div>
       </div>
       <div class="card-box">

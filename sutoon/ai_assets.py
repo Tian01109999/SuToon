@@ -885,8 +885,8 @@ def thumb(kind: str, aid: str) -> str:
     return {"character": f"/assets/characters/{aid}/preview.png", "location": f"/assets/locations/{aid}/thumb.png",
             "prop": f"/assets/props/thumbs/{aid}.png"}[kind] + f"?v={int(time.time())}"
 
-# ------------------------------------------------------------------ bộ AI: Claude (mặc định) hoặc ChatGPT
-ENGINE_NAMES = {"claude": "Claude", "chatgpt": "ChatGPT"}
+# ------------------------------------------------------------------ bộ AI: Claude (mặc định), ChatGPT hoặc Gemini
+ENGINE_NAMES = {"claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini"}
 
 
 def engine() -> str:
@@ -903,11 +903,19 @@ def check_engine(eng: str = "claude") -> None:
             raise RuntimeError("Chưa đăng nhập ChatGPT — vào Tài khoản & Cài đặt → Đăng nhập ChatGPT, "
                                "hoặc chọn lại Claude ở mục Bộ AI tạo tài nguyên.")
         return
+    if eng == "gemini":
+        from . import gemini_cli
+        st = gemini_cli.state()
+        if not st["installed"]:
+            raise RuntimeError("Chưa có Antigravity CLI (Gemini) trên máy — vào Tài khoản & Cài đặt → Cài Antigravity CLI.")
+        if not gemini_cli.any_ready():
+            raise RuntimeError("Chưa đăng nhập Gemini — vào Tài khoản & Cài đặt → Đăng nhập Gemini.")
+        return
     from . import claude_code
     st = claude_code.state()
     if not st["installed"]:
         raise RuntimeError("Chưa có Claude Code trên máy — vào Tài khoản & Cài đặt → Cài Claude Code.")
-    if not st["logged_in"]:
+    if not claude_code.any_ready():
         raise RuntimeError("Chưa đăng nhập Claude — vào Tài khoản & Cài đặt → Đăng nhập Claude.")
 
 
@@ -916,6 +924,11 @@ def _generate(prompt: str, sch: dict, eng: str | None = None) -> dict:
         from . import chatgpt
         g = settings.gpt()   # dùng chung mô hình / mức suy luận đã chọn ở thẻ ChatGPT
         raw = chatgpt.generate(prompt, sch, g.get("model", ""), timeout=600, effort=g.get("effort", ""))
+    elif (eng or engine()) == "gemini":
+        from . import gemini_cli
+        a = settings.ai()
+        raw = gemini_cli.generate(prompt, sch, a.get("gemini_model", ""), timeout=600, effort=a.get("gemini_effort", ""),
+                                  system=gemini_cli.SYSTEM.replace("trợ lý cho app làm phim", "hoạ sĩ thiết kế tài nguyên cho phim"))
     else:
         from . import claude_code
         a = settings.ai()

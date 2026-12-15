@@ -153,6 +153,8 @@ class Storyboard(BaseModel):
     hide_subs: bool = False
     # phiên bản quy ước độ dài shot: 1 = shot "tự động" của dự án cũ đã chuyển sang "vừa khít lời đọc" (1.0.26)
     len_v: int = 1
+    # 1 = cỡ đặt bằng chuột của người cưỡi voi (có người khác cùng shot) đã quy đổi khi bỏ tự thu nhỏ thú cưỡi (1.0.31)
+    mount_v: int = 1
 
     def character(self, cid: str) -> CharacterDef | None:
         return next((c for c in self.characters if c.id == cid), None)

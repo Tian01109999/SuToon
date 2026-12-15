@@ -1,4 +1,4 @@
-"""Tách kịch bản bằng ChatGPT: văn xuôi / kịch bản tự do -> storyboard dùng đúng tài nguyên trong kho lịch sử.
+"""Tách kịch bản bằng ChatGPT hoặc Gemini (settings gpt.engine): văn xuôi / kịch bản tự do -> storyboard dùng đúng tài nguyên trong kho lịch sử.
 
 GPT nhận danh mục kho (mã + mô tả) và trả JSON theo schema chặt (enum = mã có thật). Kết quả được kiểm tra lại:
 mã sai / thiếu -> chọn bằng bộ gán asset theo mô tả (asset_match.pick_*), vị trí trùng -> xếp lại.
@@ -381,7 +381,7 @@ def to_storyboard(data: dict, keep_assets: dict[str, str] | None = None,
     raws = data.get("shots") or []
     sb.shots = b.shots(raws, [f"s{i + 1:03d}" for i in range(len(raws))])
     location_cards(sb)
-    warns = [] if sb.shots else ["ChatGPT không tạo được shot nào từ kịch bản."]
+    warns = [] if sb.shots else [f"{who()} không tạo được shot nào từ kịch bản."]
     return sb, warns
 
 
@@ -609,19 +609,32 @@ def _keeps(name: str, old: Storyboard | None) -> tuple[dict, dict]:
     return {**keep, **s_chars}, s_locs   # tập của bộ phim nhiều tập: sổ chung thắng
 
 
-def _gpt(prompt: str, schema: dict, tries: int = 2) -> dict:
+def who() -> str:
+    """Tên bộ AI đang chuyển thể kịch bản (Cài đặt → Bộ AI chuyển thể)."""
+    return "Gemini" if settings.gpt().get("engine") == "gemini" else "ChatGPT"
+
+
+def _ask(prompt: str, schema: dict) -> str:
     g = settings.gpt()
+    if g.get("engine") == "gemini":
+        from . import gemini_cli
+        a = settings.ai()   # mô hình / mức suy luận Gemini chọn ở thẻ Gemini (dùng chung với vẽ tài nguyên)
+        return gemini_cli.generate(prompt, schema, a.get("gemini_model", ""), effort=a.get("gemini_effort", ""))
+    return chatgpt.generate(prompt, schema, g.get("model", ""), effort=g.get("effort", ""))
+
+
+def _gpt(prompt: str, schema: dict, tries: int = 2) -> dict:
     err: Exception | None = None
     for k in range(tries):
         try:
-            return json.loads(chatgpt.generate(prompt, schema, g.get("model", ""), effort=g.get("effort", "")))
+            return json.loads(_ask(prompt, schema))
         except Exception as e:  # noqa: BLE001
             err = e
             msg = str(e).lower()
             if "đăng nhập" in msg or "hết lượt" in msg:   # thử lại vô ích
                 break
             log.warning("GPT lỗi (lần %d): %s", k + 1, e)
-    raise err or RuntimeError("ChatGPT lỗi")
+    raise err or RuntimeError(f"{who()} lỗi")
 
 
 _SID = re.compile(r"s(\d{2})(\d{2,})$")
@@ -673,7 +686,7 @@ def _run_chunks(name: str, idxs: list[int]) -> None:
         mark(i, state="running", message="")
         raw = _gpt(chunk_prompt(chunks, i, head, style, stext, ctx), sch)
         n = _merge(name, i, raw, keep, keep_locs)
-        mark(i, state="done", shots=n, message="" if n else "ChatGPT không tạo shot nào cho đoạn này.")
+        mark(i, state="done", shots=n, message="" if n else f"{who()} không tạo shot nào cho đoạn này.")
         return n
 
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
@@ -697,8 +710,8 @@ def start(name: str, script: str) -> None:
     from . import project as P
     with _jobs_lock:
         if (_jobs.get(name) or {}).get("state") == "running":
-            raise RuntimeError("ChatGPT đang phân tích kịch bản của dự án này.")
-        _jobs[name] = {"state": "running", "message": "ChatGPT đang đọc kịch bản…", "started": time.time()}
+            raise RuntimeError(f"{who()} đang phân tích kịch bản của dự án này.")
+        _jobs[name] = {"state": "running", "message": f"{who()} đang đọc kịch bản…", "started": time.time()}
     d = P.pdir(name)
     (d / "script.txt").write_text(script, encoding="utf-8")
     from . import script_format
@@ -726,12 +739,12 @@ def start(name: str, script: str) -> None:
                     raise RuntimeError(warns[0])
                 P.finish_storyboard(name, sb, old)
                 _set_job(name, state="done", warnings=warns, ended=time.time(),
-                         message=f"ChatGPT đã chia {len(sb.shots)} shot, "
+                         message=f"{who()} đã chia {len(sb.shots)} shot, "
                                  f"{len([c for c in sb.characters if '@' not in c.id])} nhân vật.")
                 return
             # kịch bản dài: B1 lập danh sách nhân vật + cảnh, B2 chuyển thể từng đoạn (song song, trả dần)
             kind = f"kịch bản phân cảnh — {len(chunks)} CẢNH" if ctx.get("screenplay") else f"{len(chunks)} đoạn"
-            _set_job(name, message=f"ChatGPT đang đọc toàn bộ kịch bản, lập danh sách nhân vật và cảnh "
+            _set_job(name, message=f"{who()} đang đọc toàn bộ kịch bản, lập danh sách nhân vật và cảnh "
                                    f"(sau đó chuyển thể {kind}, shot hiện dần)…")
             head = _gpt(head_prompt(body, style, stext, len(chunks), ctx), head_schema())
             sb = Storyboard(title=(head.get("title") or "Phim lịch sử").strip())
@@ -768,8 +781,8 @@ def retry_chunk(name: str, i: int) -> None:
         raise ValueError("Không có đoạn này")
     with _jobs_lock:
         if (_jobs.get(name) or {}).get("state") == "running":
-            raise RuntimeError("ChatGPT đang phân tích kịch bản của dự án này — chờ xong rồi thử lại.")
-        _jobs[name] = {"state": "running", "message": f"ChatGPT đang chuyển thể lại đoạn {i + 1}…",
+            raise RuntimeError(f"{who()} đang phân tích kịch bản của dự án này — chờ xong rồi thử lại.")
+        _jobs[name] = {"state": "running", "message": f"{who()} đang chuyển thể lại đoạn {i + 1}…",
                        "started": time.time()}
     a["chunks"][i].update(state="pending", message="")
     _asave(name, a)

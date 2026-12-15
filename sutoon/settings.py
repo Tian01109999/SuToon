@@ -25,16 +25,20 @@ DEFAULTS = {
     },
     "gpt": {
         "use": True,                                      # tách kịch bản bằng ChatGPT khi đã đăng nhập
+        "engine": "chatgpt",                              # bộ AI chuyển thể kịch bản: chatgpt (mặc định) | gemini
         "model": "",                                      # trống = mặc định của tài khoản
         "effort": "medium",                               # mức suy luận (low/medium/high...), trống = mặc định mô hình
         "style": "film",                                  # film: chuyển thể ít lời dẫn · balanced · faithful: giữ nguyên văn
         "pace_ref": "",                                   # hồ sơ nhịp phim từ video mẫu (tab 🎬 Video mẫu), trống = không dùng
     },
     "ai": {                                               # tạo tài nguyên mới (nhân vật / bối cảnh / đạo cụ)
-        "engine": "claude",                               # bộ AI tạo tài nguyên: claude (mặc định) | chatgpt
+        "engine": "claude",                               # bộ AI tạo tài nguyên: claude (mặc định) | chatgpt | gemini
         "claude_model": "",                               # trống = mặc định của tài khoản Claude (vd: sonnet, opus)
         "claude_effort": "",
         "claude_path": "",                                # trống = tự tìm claude.exe
+        "gemini_model": "",                               # mã mô hình từ `agy models`, trống = mặc định của tài khoản
+        "gemini_effort": "",                              # low / medium / high / xhigh, trống = mặc định mô hình
+        "gemini_path": "",                                # trống = tự tìm agy.exe
     },
     "audio": {                                            # hiệu ứng âm thanh / tiếng nền / nhạc nền (assets/sfx, music)
         "sfx": True,

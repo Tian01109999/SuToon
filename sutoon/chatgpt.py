@@ -1,8 +1,9 @@
 """Đăng nhập ChatGPT (OAuth trên trình duyệt) và gọi GPT qua Codex CLI chính thức của OpenAI (runtime/codex).
 
-Codex tự giữ trạng thái OAuth/PKCE, lưu và làm mới phiên trong CODEX_HOME riêng của app
-(%LOCALAPPDATA%/SuToon/chatgpt-account). App KHÔNG đọc hay chép tệp thông tin đăng nhập; chỉ hỏi Codex email/gói
-tài khoản để hiển thị.
+Codex tự giữ trạng thái OAuth/PKCE, lưu và làm mới phiên trong CODEX_HOME riêng của app — mỗi tài khoản một thư mục
+(tài khoản đầu: %LOCALAPPDATA%/SuToon/chatgpt-account; tài khoản thêm: …/SuToon/chatgpt-accounts/<mã>). App KHÔNG đọc
+hay chép tệp thông tin đăng nhập; chỉ hỏi Codex email/gói tài khoản để hiển thị. Nhiều tài khoản: accounts.py tự xoay
+sang tài khoản khác khi một tài khoản hết lượt / hết phiên.
 """
 from __future__ import annotations
 
@@ -17,6 +18,8 @@ import threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import accounts
+from .accounts import MAIN, AccountError
 from .paths import RUNTIME
 
 log = logging.getLogger("sutoon.chatgpt")
@@ -25,9 +28,10 @@ PLAN_NAMES = {"free": "Free", "go": "Go", "plus": "Plus", "pro": "Pro", "team": 
               "enterprise": "Enterprise", "edu": "Edu"}
 
 _login: subprocess.Popen | None = None
+_login_acct = ""
 _login_url = ""
 _lock = threading.Lock()
-_account: dict | None = None
+_account: dict[str, dict] = {}
 _account_lock = threading.Lock()
 
 
@@ -38,17 +42,19 @@ def executable() -> Path:
     return exe
 
 
-def home() -> Path:
-    base = Path(os.environ.get("LOCALAPPDATA") or str(RUNTIME)) / "SuToon" / "chatgpt-account"
+def home(acct: str = MAIN) -> Path:
+    if acct and acct != MAIN:
+        return accounts.dir_for("chatgpt", acct)
+    base = accounts.base() / "chatgpt-account"
     base.mkdir(parents=True, exist_ok=True)
     return base
 
 
-def environment() -> dict[str, str]:
+def environment(acct: str = MAIN) -> dict[str, str]:
     env = os.environ.copy()
     for key in ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL"):
         env.pop(key, None)
-    env["CODEX_HOME"] = str(home())
+    env["CODEX_HOME"] = str(home(acct))
     return env
 
 
@@ -56,10 +62,10 @@ def command(*args: str) -> list[str]:
     return [str(executable()), "-c", 'forced_login_method="chatgpt"', "-c", 'cli_auth_credentials_store="auto"', *args]
 
 
-def connected() -> bool:
+def _connected_one(acct: str) -> bool:
     for timeout in (15, 40):
         try:
-            r = subprocess.run(command("login", "status"), env=environment(), capture_output=True, text=True,
+            r = subprocess.run(command("login", "status"), env=environment(acct), capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=timeout, creationflags=FLAGS)
             return r.returncode == 0 and "chatgpt" in (r.stdout + r.stderr).lower()
         except subprocess.TimeoutExpired:
@@ -69,71 +75,59 @@ def connected() -> bool:
     return False
 
 
-def _read_account(timeout: float = 25.0) -> dict | None:
+def connected(acct: str | None = None) -> bool:
+    """acct = None: có ít nhất một tài khoản đã đăng nhập."""
+    if acct is not None:
+        return _connected_one(acct)
+    return any(_connected_one(a) for a in accounts.order("chatgpt"))
+
+
+def _read_account(acct: str, timeout: float = 25.0) -> dict | None:
     """Hỏi Codex app-server (`account/read`) tài khoản đang đăng nhập — chỉ lấy email/gói/workspace."""
-    proc = subprocess.Popen(command("app-server"), env=environment(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", creationflags=FLAGS)
-    timer = threading.Timer(timeout, proc.kill)
-    timer.start()
-    try:
-        def send(msg: dict) -> None:
-            proc.stdin.write(json.dumps(msg) + "\n")
-            proc.stdin.flush()
-        send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "sutoon", "version": "1"}}})
-        send({"method": "initialized"})
-        send({"id": 2, "method": "account/read", "params": {"refreshToken": False}})
-        for line in proc.stdout:
-            try:
-                msg = json.loads(line)
-            except ValueError:
-                continue
-            if msg.get("id") != 2:
-                continue
-            acc = (msg.get("result") or {}).get("account") or {}
-            if acc.get("type") != "chatgpt":
-                return None
-            return {"email": str(acc.get("email") or ""), "plan": str(acc.get("planType") or ""),
-                    "workspace": str(acc.get("workspaceName") or "")}
+    res = _app_server("account/read", {"refreshToken": False}, acct, timeout)
+    acc = (res or {}).get("account") or {}
+    if acc.get("type") != "chatgpt":
         return None
-    except OSError:
-        return None
-    finally:
-        timer.cancel()
-        try:
-            proc.kill()
-            proc.wait(timeout=5)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+    return {"email": str(acc.get("email") or ""), "plan": str(acc.get("planType") or ""),
+            "workspace": str(acc.get("workspaceName") or "")}
 
 
-def account() -> dict | None:
-    global _account
+def account(acct: str = MAIN) -> dict | None:
     with _account_lock:
-        if _account is None:
+        if acct not in _account:
             try:
-                _account = _read_account() or {}
+                _account[acct] = _read_account(acct) or {}
             except (OSError, RuntimeError):
                 return None
-        return _account or None
+        return _account[acct] or None
+
+
+def _one_state(acct: str) -> dict:
+    ok = _connected_one(acct)
+    if not ok:
+        with _account_lock:
+            _account.pop(acct, None)
+    info = account(acct) if ok else None
+    plan = (info or {}).get("plan", "")
+    return {"id": acct, "n": accounts.number("chatgpt", acct), "connected": ok, "email": (info or {}).get("email", ""),
+            "plan": PLAN_NAMES.get(plan.lower(), plan.title()) if plan else "",
+            "logging_in": _login is not None and _login.poll() is None and _login_acct == acct,
+            "login_url": _login_url if _login_acct == acct else "", **accounts.status("chatgpt", acct)}
 
 
 def state() -> dict:
-    """Cho trang Tài khoản: {connected, email, plan, logging_in, login_url}."""
-    global _account
-    ok = connected()
-    if not ok:
-        with _account_lock:
-            _account = None
-    info = account() if ok else None
-    plan = (info or {}).get("plan", "")
-    return {"connected": ok, "email": (info or {}).get("email", ""),
-            "plan": PLAN_NAMES.get(plan.lower(), plan.title()) if plan else "",
-            "logging_in": _login is not None and _login.poll() is None, "login_url": _login_url}
+    """Cho trang Tài khoản: {connected, email, plan, logging_in, login_url, accounts: [...]}.
+    Các trường ngoài cùng = tài khoản đang dùng (hoặc tài khoản đầu tiên đã đăng nhập)."""
+    rows = [_one_state(a) for a in accounts.ids("chatgpt")]
+    cur = next((r for r in rows if r["active"] and r["connected"]), None) or next((r for r in rows if r["connected"]), None) \
+        or rows[0]
+    return {**{k: cur[k] for k in ("connected", "email", "plan")},
+            "logging_in": any(r["logging_in"] for r in rows), "login_url": _login_url, "accounts": rows}
 
 
-def start_login() -> None:
-    """Chạy `codex login`: Codex mở trang đăng nhập ChatGPT trên trình duyệt và tự nhận phiên qua localhost."""
-    global _login, _login_url, _account
+def start_login(acct: str = MAIN) -> None:
+    """Chạy `codex login` cho một tài khoản: Codex mở trang đăng nhập ChatGPT trên trình duyệt và tự nhận phiên."""
+    global _login, _login_url, _login_acct
     with _lock:
         if _login is not None and _login.poll() is None:
             _login.terminate()
@@ -141,10 +135,11 @@ def start_login() -> None:
                 _login.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 pass
-        _login_url = ""
+        _login_url, _login_acct = "", acct
         with _account_lock:
-            _account = None
-        _login = subprocess.Popen(command("login"), env=environment(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            _account.pop(acct, None)
+        accounts.clear("chatgpt", acct)
+        _login = subprocess.Popen(command("login"), env=environment(acct), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                                   creationflags=FLAGS)
         threading.Thread(target=_read_login_link, args=(_login,), daemon=True).start()
@@ -158,20 +153,32 @@ def _read_login_link(proc: subprocess.Popen) -> None:
         for url in re.findall(r"https://[^\s<>]+", line):
             if urlsplit(url).hostname in ("auth.openai.com", "chatgpt.com") and proc is _login:
                 _login_url = url
+    with _account_lock:
+        _account.pop(_login_acct, None)
 
 
-def logout() -> None:
-    global _login, _login_url, _account
+def logout(acct: str = MAIN) -> None:
+    global _login, _login_url
     with _lock:
-        if _login is not None and _login.poll() is None:
+        if _login is not None and _login.poll() is None and _login_acct == acct:
             _login.terminate()
-        _login, _login_url = None, ""
-        r = subprocess.run(command("logout"), env=environment(), capture_output=True, text=True, encoding="utf-8",
+            _login, _login_url = None, ""
+        r = subprocess.run(command("logout"), env=environment(acct), capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=30, creationflags=FLAGS)
         if r.returncode != 0:
             raise RuntimeError("Chưa đăng xuất được ChatGPT. Hãy thử lại.")
     with _account_lock:
-        _account = None
+        _account.pop(acct, None)
+
+
+def remove(acct: str) -> None:
+    try:
+        if _connected_one(acct):
+            logout(acct)
+    finally:
+        with _account_lock:
+            _account.pop(acct, None)
+        accounts.remove("chatgpt", acct)
 
 
 def strict_schema(schema: dict) -> dict:
@@ -196,9 +203,9 @@ _models_lock = threading.Lock()
 EFFORT_VI = {"minimal": "Tối thiểu", "low": "Nhanh", "medium": "Vừa", "high": "Kỹ", "xhigh": "Rất kỹ", "max": "Tối đa"}
 
 
-def _app_server(method: str, params: dict, timeout: float = 40.0) -> dict | None:
+def _app_server(method: str, params: dict, acct: str = MAIN, timeout: float = 40.0) -> dict | None:
     """Gọi một phương thức của Codex app-server (JSON-RPC qua stdin/stdout)."""
-    proc = subprocess.Popen(command("app-server"), env=environment(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    proc = subprocess.Popen(command("app-server"), env=environment(acct), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", creationflags=FLAGS)
     timer = threading.Timer(timeout, proc.kill)
     timer.start()
@@ -238,7 +245,8 @@ def models(refresh: bool = False) -> list[dict]:
     with _models_lock:
         if not refresh and _models and time.time() - _models[0] < 600:
             return _models[1]
-    res = _app_server("model/list", {}) or {}
+    acct = next((a for a in accounts.order("chatgpt") if _connected_one(a)), MAIN)
+    res = _app_server("model/list", {}, acct) or {}
     out = []
     for m in res.get("data") or []:
         if m.get("hidden"):
@@ -256,9 +264,14 @@ def models(refresh: bool = False) -> list[dict]:
 
 
 def generate(prompt: str, schema: dict, model: str = "", timeout: int = 900, effort: str = "") -> str:
-    """Gửi prompt, nhận JSON đúng schema (chuỗi). Codex chạy read-only, tắt công cụ/duyệt web."""
-    if not connected():
-        raise RuntimeError("Chưa đăng nhập ChatGPT — vào tab Tài khoản & Cài đặt → Đăng nhập ChatGPT.")
+    """Gửi prompt, nhận JSON đúng schema (chuỗi). Lần lượt các tài khoản đã thêm: tài khoản lỗi thì xoay sang khác."""
+    return accounts.call("chatgpt", lambda a: _generate_one(prompt, schema, model, timeout, effort, a))
+
+
+def _generate_one(prompt: str, schema: dict, model: str, timeout: int, effort: str, acct: str) -> str:
+    """Codex chạy read-only, tắt công cụ/duyệt web."""
+    if not _connected_one(acct):
+        raise AccountError("Chưa đăng nhập ChatGPT — vào Tài khoản & Cài đặt → thẻ ChatGPT để đăng nhập.", cool=600)
     with tempfile.TemporaryDirectory(prefix="sutoon-gpt-") as tmp:
         root = Path(tmp)
         sch, out = root / "schema.json", root / "out.json"
@@ -273,7 +286,7 @@ def generate(prompt: str, schema: dict, model: str = "", timeout: int = 900, eff
             args += ["-c", f'model_reasoning_effort="{effort}"']
         args.append("-")
         try:
-            r = subprocess.run(args, cwd=root, env=environment(), input=prompt, capture_output=True, text=True,
+            r = subprocess.run(args, cwd=root, env=environment(acct), input=prompt, capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=timeout, creationflags=FLAGS)
         except subprocess.TimeoutExpired as e:
             raise RuntimeError("ChatGPT quá thời gian trả lời. Kịch bản vẫn được giữ; hãy thử lại.") from e
@@ -281,9 +294,11 @@ def generate(prompt: str, schema: dict, model: str = "", timeout: int = 900, eff
             text = (r.stderr + r.stdout).lower()
             log.warning("codex exec lỗi %s: %s", r.returncode, (r.stderr or r.stdout)[-1500:])
             if any(w in text for w in ("usage limit", "rate limit", "quota", "too many requests")):
-                raise RuntimeError("Tài khoản ChatGPT đã hết lượt dùng tạm thời. Thử lại sau hoặc đăng nhập tài khoản khác.")
+                raise AccountError("Tài khoản ChatGPT đã hết lượt dùng tạm thời.")
             if any(w in text for w in ("unauthorized", "401", "login required", "not logged")):
-                raise RuntimeError("Phiên ChatGPT đã hết hạn — hãy đăng nhập lại.")
+                with _account_lock:
+                    _account.pop(acct, None)
+                raise AccountError("Phiên ChatGPT đã hết hạn — hãy đăng nhập lại.", cool=86400)
             raise RuntimeError(f"ChatGPT không hoàn tất (mã {r.returncode}). Kiểm tra mạng rồi thử lại.")
         if not out.is_file():
             raise RuntimeError("ChatGPT chưa trả về kết quả. Hãy thử lại.")
