@@ -22,6 +22,8 @@ sys.path.insert(0, str(ROOT))
 
 from sutoon.audio import audio_io  # noqa: E402
 from sutoon.gen import hist_audio as H  # noqa: E402
+from sutoon.gen import sound_synth as S  # noqa: E402
+from sutoon.gen import sound_themes as T  # noqa: E402
 from sutoon.paths import MUSIC, SFX  # noqa: E402
 
 SR = H.SR
@@ -290,12 +292,47 @@ def add_drums(add) -> None:
         [H.distant_war_drums(rng, 30.0)], "synth", -30.0)
 
 
+AMB_LEVEL = {"quat_may": -31.0, "dem_de_keu": -33.0, "van_phong": -32.0, "lop_hoc": -31.0}
+
+
+def build_themes() -> None:
+    """Kho chủ đề hiện đại (sound_themes): gộp vào catalog có sẵn, gắn "theme" cho mọi mục."""
+    cat = json.loads((SFX / "catalog.json").read_text(encoding="utf-8"))
+    for k, v in cat.items():      # mục cũ: lịch sử (vài âm thiên nhiên)
+        v.setdefault("theme", "thien_nhien" if k in T.NATURE else "lich_su")
+    new: dict = {}
+    add = _adder(new)
+    for i, (sid, label, kind, theme, tags, recs) in enumerate(T.SFX):
+        vs = [S.render_sfx(r, kind, 500 + 7 * i + j) for j, r in enumerate(recs)]
+        add(sid, label, kind, tags, vs, "synth", AMB_LEVEL.get(sid, -29.0) if kind == "ambience" else None)
+        new[sid]["theme"] = theme
+    cat.update(new)
+    (SFX / "catalog.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
+    mc = json.loads((MUSIC / "catalog.json").read_text(encoding="utf-8"))
+    mc["moods"].update(T.MOODS)
+    mc.setdefault("mood_theme", {}).update({m: "lich_su" for m in MOODS})
+    mc["mood_theme"].update(T.MOOD_THEME)
+    for tid, mood, label, seed, rec in T.TRACKS:
+        x = H.fades(to_rms(S.render_music(rec, seed), -21.0), 0.01, 0.05)
+        dur = save(MUSIC / f"th_{tid}.ogg", x)
+        mc["tracks"][f"th_{tid}"] = {"label": label, "mood": mood, "file": f"th_{tid}.ogg", "dur": dur,
+                                    "source": "synth", "license": "CC0", "recipe": rec}
+        print(f"  th_{tid:20} {mood:12} {dur:6.1f}s  {label}")
+    (MUSIC / "catalog.json").write_text(json.dumps(mc, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Xong: thêm {len(new)} âm, {len(T.TRACKS)} bản nhạc")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", type=Path, default=None, help="thư mục chứa raw/ và ex/ (gói CC0 đã tải và giải nén)")
     ap.add_argument("--drums", action="store_true",
                     help="chỉ dựng các tiếng trống mới (add_drums) và gộp vào assets/sfx/catalog.json")
+    ap.add_argument("--themes", action="store_true",
+                    help="chỉ dựng kho chủ đề hiện đại (sutoon/gen/sound_themes.py) và gộp vào hai catalog")
     a = ap.parse_args()
+    if a.themes:
+        build_themes()
+        return
     if a.drums:
         cat = json.loads((SFX / "catalog.json").read_text(encoding="utf-8"))
         new: dict = {}
@@ -319,6 +356,8 @@ def main() -> None:
     used = src.used | {v["source"] for v in sfx.values()} | {v["source"] for v in music["tracks"].values()}
     (SFX / "catalog.json").write_text(json.dumps(sfx, ensure_ascii=False, indent=1), encoding="utf-8")
     (MUSIC / "catalog.json").write_text(json.dumps(music, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("Chủ đề hiện đại:")
+    build_themes()
     cr = credits(used)
     (SFX / "CREDITS.md").write_text(cr, encoding="utf-8")
     (MUSIC / "CREDITS.md").write_text(cr, encoding="utf-8")

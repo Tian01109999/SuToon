@@ -35,3 +35,5 @@ credentials.json
 /sutoon/auth_config.json
 /assets/props/ai_*
 /assets/props/thumbs/ai_*
+/assets/sfx/ai_*
+/assets/music/ai_*

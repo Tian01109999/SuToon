@@ -838,8 +838,25 @@ function cardsValues(box) {
 const sndLabel = (list, id) => (S.snd?.[list] || []).find(x => x.id === id)?.label || id;
 let sndAudio = null;
 function sndPlay(path) {   // nghe thử 1 tệp trong assets/sfx hoặc assets/music; bấm lại thì dừng
-  if (sndAudio) { const same = sndAudio.dataset.p === path; sndAudio.pause(); sndAudio = null; if (same) return; }
-  sndAudio = new Audio(path); sndAudio.dataset.p = path; sndAudio.play().catch(() => {});
+  if (sndAudio) { const same = sndAudio.dataset.p === path; sndAudio.pause(); sndAudio = null; sndMark(); if (same) return; }
+  sndAudio = new Audio(path); sndAudio.dataset.p = path;
+  sndAudio.onended = () => { sndAudio = null; sndMark(); };
+  sndAudio.play().catch(() => {});
+  sndMark();
+}
+function sndMark() {   // nút ▶ của tệp đang phát đổi thành ⏹
+  const p = sndAudio?.dataset.p;
+  document.querySelectorAll("[data-play]").forEach(b => {
+    const on = !!p && b.dataset.play === p;
+    b.classList.toggle("playing", on);
+    b.textContent = on ? "⏹" : "▶";
+  });
+}
+function sndGrouped(list, cur) {   // <optgroup> theo chủ đề (lịch sử, hiện đại, học đường...)
+  const th = S.snd?.themes || {}, g = {};
+  for (const x of list) (g[x.theme || "lich_su"] ||= []).push(x);
+  return Object.keys(th).filter(k => g[k]).concat(Object.keys(g).filter(k => !(k in th))).map(k =>
+    `<optgroup label="${esc(th[k] || k)}">${g[k].map(x => `<option value="${esc(x.id)}" ${cur === x.id ? "selected" : ""}>${esc(x.label)}${x.ai ? " (AI)" : ""}</option>`).join("")}</optgroup>`).join("");
 }
 function soundBox(s) {
   if (!S.snd || !S.snd.sfx?.length) return "";
@@ -850,7 +867,7 @@ function soundBox(s) {
       <div class="k">Âm thanh</div>
       <div class="sfx-list" id="dSfx"></div>
       <div class="ctl">
-        <label>Thêm hiệu ứng<select id="dSfxAdd"><option value="">— chọn —</option>${opts(S.snd.sfx, "")}</select></label>
+        <label>Thêm hiệu ứng<select id="dSfxAdd"><option value="">— chọn —</option>${sndGrouped(S.snd.sfx, "")}</select></label>
         <label>lúc (giây)<input id="dSfxAt" type="number" min="0" step="0.1" placeholder="tự" style="width:64px"></label>
         <button id="dSfxPlay" class="ghost" title="Nghe thử hiệu ứng đang chọn">▶</button>
       </div>
@@ -858,7 +875,7 @@ function soundBox(s) {
         <label>Tiếng nền<select id="dAmb">
           <option value="" ${s.ambience == null ? "selected" : ""}>Theo bối cảnh${autoAmb}</option>
           <option value="none" ${s.ambience === "none" ? "selected" : ""}>(không có)</option>
-          ${amb.map(a => `<option value="${esc(a.id)}" ${s.ambience === a.id ? "selected" : ""}>${esc(a.label)}</option>`).join("")}
+          ${sndGrouped(amb, s.ambience)}
         </select></label>
         <button id="dAmbPlay" class="ghost" title="Nghe thử tiếng nền">▶</button>
         <label>Nhạc nền<select id="dMood">
@@ -918,7 +935,7 @@ function sndProjOpen() {
   const used = new Set(S.data.shots.map(x => x.music_mood).filter(m => m && m !== "none"));
   const musicRows = abc(Object.entries(moods), e => e[1]).map(([k, v]) => `<div>${esc(v)}${used.has(k) ? "" : ' <span class="muted">(chưa dùng)</span>'}</div>
       <select data-mood="${esc(k)}"><option value="">Tự chọn</option>
-        ${S.snd.tracks.filter(t => t.mood === k).map(t => `<option value="${esc(t.id)}" ${a.music?.[k] === t.id ? "selected" : ""}>${esc(t.label)}${t.source === "synth" ? "" : " (CC0)"}</option>`).join("")}
+        ${S.snd.tracks.filter(t => t.mood === k).map(t => `<option value="${esc(t.id)}" ${a.music?.[k] === t.id ? "selected" : ""}>${esc(t.label)}${t.source === "synth" ? "" : t.source === "ai" ? " (AI)" : " (CC0)"}</option>`).join("")}
       </select><button class="ghost" data-play-mood="${esc(k)}">▶</button>`).join("");
   const ambRows = abc(S.data.locations).map(l => `<div>${esc(l.name)}</div>
       <select data-loc="${esc(l.id)}"><option value="">Tự chọn theo tên cảnh</option>
@@ -1612,8 +1629,11 @@ window.sutoonUpdate = {
 
 // ------------------------------------------------------------------ tab kho
 function renderLibrary() {
+  const key = $("#libKind").value, snd = key in SND_KIND;
+  $("#libEra").hidden = snd; $("#libTheme").hidden = !snd; $("#libDeleteAll").hidden = snd;
+  $("#libGrid").classList.toggle("snd-mode", snd);
+  if (snd) return renderSoundLib(key);
   if (!S.lib) return;
-  const key = $("#libKind").value;
   const items = filterItems((S.lib[key] || []).filter(it => it.thumb), $("#libSearch").value, $("#libEra").value);
   $("#libGrid").innerHTML = items.map(it => itemHtml(it, key, false, null)).join("") ||
     (key === "props" ? `<p class="muted">Chưa có đạo cụ nào do AI vẽ. Mở một shot có nhân vật cầm đồ → ✨ Đạo cụ, hoặc bấm “Tạo bằng ${AIN()}”.</p>` : "");
@@ -1624,7 +1644,11 @@ function renderLibrary() {
                                            result: {kind: AI_KIND[key], id: it.base || it.id, label: it.label, thumb: `${it.thumb}?v=${it.v || ""}`}});
   });
 }
-$("#libAi").onclick = () => aiOpen({kind: AI_KIND[$("#libKind").value], era: $("#libEra").value});
+$("#libAi").onclick = () => {
+  const key = $("#libKind").value;
+  if (key in SND_KIND) return sndAiOpen({kind: SND_KIND[key], theme: $("#libTheme").value});
+  aiOpen({kind: AI_KIND[key], era: $("#libEra").value});
+};
 $("#libDeleteAll").onclick = async () => {
   const all = [...(S.lib?.characters || []), ...(S.lib?.locations || []).filter(x => !x.id.includes("__")), ...(S.lib?.props || [])]
     .filter(x => x.ai);
@@ -1925,6 +1949,146 @@ $("#pickAi").onclick = () => {
 $("#libSearch").oninput = renderLibrary;
 $("#libKind").onchange = renderLibrary;
 $("#libEra").onchange = renderLibrary;
+$("#libTheme").onchange = renderLibrary;
+
+// ------------------------------------------------------------------ kho âm thanh: hiệu ứng, tiếng nền, nhạc nền
+// Nghe thử (▶), lọc theo chủ đề; AI soạn công thức -> app tự tổng hợp -> lưu vào kho (mã ai_*), xoá / sửa theo góp ý.
+const SND_KIND = {snd_sfx: "sfx", snd_ambience: "ambience", snd_music: "music"};
+const SND_VI = {sfx: "hiệu ứng âm thanh", ambience: "tiếng nền", music: "nhạc nền"};
+const SA = {poll: null, result: null};
+const sndUrl = (kind, file) => `/assets/${kind === "music" ? "music" : "sfx"}/${file}`;
+const fmtDur = d => d == null ? "" : d >= 60 ? `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, "0")}` : `${(+d).toFixed(1)}s`;
+function sndThemeOpts(sel, first) {
+  const th = S.snd?.themes || {}, cur = sel.value;
+  sel.innerHTML = `<option value="">${first}</option>` + Object.entries(th).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  sel.value = cur in th ? cur : "";
+}
+function sndItems(kind) {
+  if (!S.snd) return [];
+  if (kind === "music") {
+    const mt = S.snd.mood_theme || {}, moods = S.snd.moods || {};
+    return (S.snd.tracks || []).map(t => ({...t, theme: mt[t.mood] || "lich_su", sub: moods[t.mood] || t.mood || "", tags: [moods[t.mood] || ""]}));
+  }
+  return (S.snd[kind] || []).map(x => ({...x, sub: (x.tags || []).slice(0, 5).join(", ")}));
+}
+function renderSoundLib(key) {
+  const kind = SND_KIND[key], th = S.snd?.themes || {};
+  if ($("#libTheme").options.length <= 1) sndThemeOpts($("#libTheme"), "Mọi chủ đề");
+  const q = $("#libSearch").value.trim().toLowerCase(), theme = $("#libTheme").value;
+  let items = sndItems(kind).filter(it => (!theme || it.theme === theme) &&
+    (!q || [it.id, it.label, it.sub, ...(it.tags || []), it.request || ""].join(" ").toLowerCase().includes(q)));
+  items.sort((a, b) => (b.ai - a.ai) || (Object.keys(th).indexOf(a.theme) - Object.keys(th).indexOf(b.theme)) ||
+                       (kind === "music" ? String(a.sub).localeCompare(String(b.sub), "vi") : 0) || a.label.localeCompare(b.label, "vi"));
+  const groups = {};
+  for (const it of items) (groups[it.theme] ||= []).push(it);
+  $("#libGrid").innerHTML = !S.snd ? `<p class="muted">Chưa tải được kho âm thanh.</p>`
+    : !items.length ? `<p class="muted">Không có ${SND_VI[kind]} nào khớp. Bấm “✨ Tạo bằng ${AIN()}” để AI soạn một ${SND_VI[kind]} mới.</p>`
+    : Object.entries(groups).map(([g, list]) => `<div class="snd-group"><h4>${esc(th[g] || g)} <span class="muted">· ${list.length}</span></h4>
+        ${list.map(it => { const url = sndUrl(kind, it.file); return `<div class="snd-row" data-id="${esc(it.id)}">
+          <button class="snd-play" data-play="${esc(url)}" title="Nghe thử">▶</button>
+          <div class="snd-main"><div class="snd-name">${it.ai ? `<span class="acct-tag">AI</span> ` : ""}${esc(it.label)}</div>
+            <div class="snd-sub muted">${esc(it.sub || "")}${it.ai && it.request ? ` · “${esc(it.request.slice(0, 90))}”` : ""}</div></div>
+          <span class="snd-dur muted">${fmtDur(it.dur)}</span>
+          ${(it.files || []).length > 1 ? `<span class="snd-var muted" title="Số biến thể (app chọn ngẫu nhiên mỗi lần dùng)">×${it.files.length}</span>` : ""}
+          ${it.ai ? `<button class="ghost snd-edit" title="Tạo bản sửa theo góp ý">✎</button><button class="ghost snd-del" title="Xoá khỏi kho">🗑</button>` : ""}
+        </div>`; }).join("")}</div>`).join("");
+  $$("#libGrid .snd-play").forEach(b => b.onclick = e => { e.stopPropagation(); sndPlay(b.dataset.play); });
+  $$("#libGrid .snd-row").forEach(row => {
+    const it = items.find(x => x.id === row.dataset.id);
+    row.title = `Mã: ${it.id}`;
+    const del = row.querySelector(".snd-del"), edit = row.querySelector(".snd-edit");
+    if (del) del.onclick = () => sndDelete(kind, it);
+    if (edit) edit.onclick = () => sndAiOpen({kind, theme: it.theme, mood: kind === "music" ? it.mood : "", desc: it.request || it.label,
+                                              result: {kind, id: it.id, label: it.label, file: it.file, dur: it.dur}});
+  });
+  sndMark();
+}
+async function sndDelete(kind, it) {
+  const ok = await uiConfirm({title: `Xoá ${SND_VI[kind]} này?`, icon: "warn", ok: "Xoá", tone: "danger",
+    message: `${it.label} (mã ${it.id}) sẽ bị xoá khỏi kho. Shot / dự án nào đang dùng sẽ tự chọn âm khác.`});
+  if (!ok) return false;
+  try {
+    if (sndAudio) sndPlay(sndAudio.dataset.p);   // đang phát thì dừng
+    S.snd = sortLists(await api("/api/ai-sound/delete", {kind, id: it.id}));
+    renderLibrary();
+    return true;
+  } catch (e) { uiError(e.message); return false; }
+}
+function sndAiMoods(mood) {
+  const moods = S.snd?.moods || {};
+  $("#sndAiMood").innerHTML = `<option value="">AI tự chọn / đặt tâm trạng mới</option>` +
+    Object.entries(moods).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  $("#sndAiMood").value = mood && mood in moods ? mood : "";
+}
+function sndAiOpen({kind = "sfx", theme = "", mood = "", desc = "", result = null} = {}) {
+  SA.result = result;
+  $("#sndAiTitle").textContent = `✨ Tạo âm thanh bằng ${AIN()}`;
+  sndThemeOpts($("#sndAiTheme"), "Tự chọn");
+  $("#sndAiKind").value = kind; $("#sndAiTheme").value = theme || "";
+  sndAiMoods(mood);
+  $("#sndAiDesc").value = desc; $("#sndAiFeedback").value = "";
+  $("#sndAiBox").hidden = false;
+  sndAiShow(null);
+  api("/api/ai-assets/job").then(j => { if (j.state === "running" && j.type === "sound") { sndAiShow(j); sndAiFollow(); } }).catch(() => {});
+  $("#sndAiDesc").focus();
+}
+function sndAiShow(j) {
+  const running = j?.state === "running", r = SA.result, kind = $("#sndAiKind").value;
+  $("#sndAiMoodWrap").hidden = kind !== "music";
+  const st = $("#sndAiState");
+  st.className = "ai-state" + (running ? " run" : j?.state === "error" ? " err" : "");
+  st.textContent = !j ? "" : running ? `${j.message} ${Math.max(0, Math.round(Date.now() / 1000 - j.started))} giây` : j.message;
+  const box = $("#sndAiResult");
+  box.hidden = !r;
+  if (r) {
+    const url = sndUrl(r.kind, r.file) + (r.url?.includes("?") ? r.url.slice(r.url.indexOf("?")) : "");
+    box.innerHTML = `<button class="snd-play" data-play="${esc(url)}" title="Nghe thử">▶</button>
+      <div class="snd-main"><div class="snd-name">${esc(r.label)}</div><div class="snd-sub muted">mã ${esc(r.id)} · ${fmtDur(r.dur)} · đã lưu vào kho</div></div>`;
+    box.querySelector(".snd-play").onclick = () => sndPlay(url);
+    sndMark();
+  }
+  $("#sndAiFbWrap").hidden = !r;
+  $("#sndAiDelete").hidden = !r;
+  $("#sndAiGo").textContent = r ? "↻ Tạo bản sửa theo góp ý" : "✨ Tạo";
+  for (const id of ["#sndAiGo", "#sndAiDelete", "#sndAiKind", "#sndAiTheme", "#sndAiMood"]) $(id).disabled = running;
+}
+async function sndAiStart() {
+  const desc = $("#sndAiDesc").value.trim();
+  if (!desc) { sndAiShow({state: "error", message: "Hãy mô tả âm thanh cần tạo."}); $("#sndAiDesc").focus(); return; }
+  const kind = $("#sndAiKind").value, r = SA.result;
+  try {
+    const j = await api("/api/ai-sound", {kind, desc, theme: $("#sndAiTheme").value, mood: kind === "music" ? $("#sndAiMood").value : "",
+                                         feedback: $("#sndAiFeedback").value, base: r && r.kind === kind ? r.id : ""});
+    sndAiShow(j); sndAiFollow();
+  } catch (e) { sndAiShow({state: "error", message: e.message}); }
+}
+function sndAiFollow() {
+  clearInterval(SA.poll);
+  SA.poll = setInterval(async () => {
+    let j;
+    try { j = await api("/api/ai-assets/job"); } catch { return; }
+    if (j.state === "running") { sndAiShow(j); return; }
+    clearInterval(SA.poll); SA.poll = null;
+    if (j.state === "done" && j.result && j.type === "sound") {
+      SA.result = j.result;
+      $("#sndAiFeedback").value = "";
+      S.snd = sortLists(await api("/api/sound").catch(() => S.snd));
+      sndAiMoods($("#sndAiMood").value);
+      if (j.result.kind === "music") $("#sndAiMood").value = "";
+      renderLibrary();
+      if (S.data && S.sel && typeof renderDetail === "function") renderDetail();   // hộp âm thanh của shot thấy âm mới
+    }
+    sndAiShow(j);
+    if (j.state === "done" && SA.result) sndPlay($("#sndAiResult .snd-play")?.dataset.play);   // nghe ngay bản mới
+  }, 1500);
+}
+$("#sndAiGo").onclick = sndAiStart;
+$("#sndAiClose").onclick = () => { $("#sndAiBox").hidden = true; if (sndAudio) sndPlay(sndAudio.dataset.p); };
+$("#sndAiKind").onchange = () => { if (SA.result && SA.result.kind !== $("#sndAiKind").value) SA.result = null; sndAiShow(null); };
+$("#sndAiDelete").onclick = async () => {
+  const r = SA.result;
+  if (r && await sndDelete(r.kind, r)) { SA.result = null; sndAiShow(null); }
+};
 
 // ------------------------------------------------------------------ cài đặt tài khoản Claude (tạo tài nguyên)
 // Tài khoản Claude: đăng nhập / đăng xuất / cài Claude Code ngay trong app (giống ChatGPT)

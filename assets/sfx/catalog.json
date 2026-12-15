@@ -11,7 +11,8 @@
   ],
   "dur": 6.78,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_doi": {
   "label": "Trống dồn (hồi trống thúc)",
@@ -26,7 +27,8 @@
   ],
   "dur": 4.32,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_danh": {
   "label": "Một tiếng trống lớn",
@@ -41,7 +43,8 @@
   ],
   "dur": 1.74,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "cong_chieng": {
   "label": "Cồng chiêng",
@@ -57,7 +60,8 @@
   ],
   "dur": 5.35,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "chuong_chua": {
   "label": "Chuông chùa",
@@ -72,7 +76,8 @@
   ],
   "dur": 8.89,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "mo_go": {
   "label": "Mõ gỗ",
@@ -87,7 +92,8 @@
   ],
   "dur": 2.61,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "ngua_phi": {
   "label": "Vó ngựa phi",
@@ -103,7 +109,8 @@
   ],
   "dur": 4.56,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "ngua_di": {
   "label": "Ngựa đi nước kiệu",
@@ -116,7 +123,8 @@
   ],
   "dur": 4.07,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "ten_bay": {
   "label": "Tên bay cắm phập",
@@ -132,7 +140,8 @@
   ],
   "dur": 0.6,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "mua_ten": {
   "label": "Mưa tên",
@@ -146,7 +155,8 @@
   ],
   "dur": 1.42,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "sam_set": {
   "label": "Sấm sét",
@@ -162,7 +172,8 @@
   ],
   "dur": 4.08,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "thien_nhien"
  },
  "tu_va": {
   "label": "Tù và",
@@ -177,7 +188,8 @@
   ],
   "dur": 4.15,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "kiem_rut": {
   "label": "Rút kiếm",
@@ -195,7 +207,8 @@
   ],
   "dur": 0.33,
   "source": "rpg",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "kiem_vung": {
   "label": "Vung kiếm (vút gió)",
@@ -216,7 +229,8 @@
   ],
   "dur": 0.35,
   "source": "sword",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "kiem_cham": {
   "label": "Kiếm chạm kiếm",
@@ -240,7 +254,8 @@
   ],
   "dur": 0.44,
   "source": "sword",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "chem_trung": {
   "label": "Chém trúng",
@@ -256,7 +271,8 @@
   ],
   "dur": 0.41,
   "source": "kenney",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "danh_trung": {
   "label": "Đấm / đánh trúng",
@@ -272,7 +288,8 @@
   ],
   "dur": 0.31,
   "source": "combat",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "ao_soat": {
   "label": "Sột soạt áo vải",
@@ -290,7 +307,8 @@
   ],
   "dur": 0.48,
   "source": "kenney",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "giap_sat": {
   "label": "Giáp trụ va lách cách",
@@ -306,7 +324,8 @@
   ],
   "dur": 0.41,
   "source": "rpg",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "kim_loai": {
   "label": "Kim khí ngân",
@@ -320,7 +339,8 @@
   ],
   "dur": 0.46,
   "source": "rpg",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "buoc_chan": {
   "label": "Bước chân",
@@ -333,7 +353,8 @@
   ],
   "dur": 3.64,
   "source": "kenney",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "cua_mo": {
   "label": "Cửa gỗ mở",
@@ -349,7 +370,8 @@
   ],
   "dur": 1.29,
   "source": "kenney",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "cua_dong": {
   "label": "Cửa gỗ đóng",
@@ -365,7 +387,8 @@
   ],
   "dur": 0.67,
   "source": "kenney",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "go_cot_ket": {
   "label": "Gỗ cót két",
@@ -381,7 +404,8 @@
   ],
   "dur": 0.71,
   "source": "kenney",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "no_lon": {
   "label": "Tiếng nổ (hoả pháo)",
@@ -397,7 +421,8 @@
   ],
   "dur": 0.39,
   "source": "combat",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "quan_ho": {
   "label": "Quân sĩ hô vang",
@@ -413,7 +438,8 @@
   ],
   "dur": 4.48,
   "source": "crowd",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "phong_kin": {
   "label": "Trong điện / trong nhà (yên tĩnh)",
@@ -427,7 +453,8 @@
   ],
   "dur": 40.0,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "song_nuoc": {
   "label": "Sông nước, sóng vỗ",
@@ -443,7 +470,8 @@
   ],
   "dur": 45.0,
   "source": "waves",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "thien_nhien"
  },
  "suoi_chay": {
   "label": "Dòng nước chảy",
@@ -457,7 +485,8 @@
   ],
   "dur": 45.0,
   "source": "park",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "thien_nhien"
  },
  "gio_dong": {
   "label": "Gió đồng",
@@ -473,7 +502,8 @@
   ],
   "dur": 45.0,
   "source": "park",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "thien_nhien"
  },
  "chim_lang": {
   "label": "Làng quê, chim hót",
@@ -489,7 +519,8 @@
   ],
   "dur": 45.0,
   "source": "park",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "thien_nhien"
  },
  "mua_dem": {
   "label": "Mưa đêm",
@@ -504,7 +535,8 @@
   ],
   "dur": 45.0,
   "source": "rain",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "thien_nhien"
  },
  "lua_trai": {
   "label": "Lửa trại lách tách",
@@ -519,7 +551,8 @@
   ],
   "dur": 20.0,
   "source": "fire",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "chien_truong": {
   "label": "Chiến trường (quân reo, trống)",
@@ -533,7 +566,8 @@
   ],
   "dur": 45.0,
   "source": "crowd",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_hoi": {
   "label": "Trống hội làng (tùng tùng cắc)",
@@ -550,7 +584,8 @@
   ],
   "dur": 8.01,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_chau": {
   "label": "Trống chầu (tùng… cắc)",
@@ -566,7 +601,8 @@
   ],
   "dur": 4.59,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_canh": {
   "label": "Trống điểm canh (đêm)",
@@ -583,7 +619,8 @@
   ],
   "dur": 8.9,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_dong": {
   "label": "Trống đồng (nghi lễ cổ)",
@@ -600,7 +637,8 @@
   ],
   "dur": 5.95,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_dong_don": {
   "label": "Một tiếng trống đồng",
@@ -616,7 +654,8 @@
   ],
   "dur": 2.42,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_lenh": {
   "label": "Ba hồi trống lệnh (thăng đường, điểm binh)",
@@ -632,7 +671,8 @@
   ],
   "dur": 9.26,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
  },
  "trong_tran_xa": {
   "label": "Trống trận vọng từ xa",
@@ -648,6 +688,853 @@
   ],
   "dur": 30.0,
   "source": "synth",
-  "license": "CC0"
+  "license": "CC0",
+  "theme": "lich_su"
+ },
+ "dien_thoai_reo": {
+  "label": "Điện thoại reo",
+  "kind": "sfx",
+  "tags": [
+   "điện thoại",
+   "chuông",
+   "cuộc gọi"
+  ],
+  "files": [
+   "dien_thoai_reo_1.ogg",
+   "dien_thoai_reo_2.ogg"
+  ],
+  "dur": 3.42,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "tin_nhan": {
+  "label": "Tin nhắn đến (ting)",
+  "kind": "sfx",
+  "tags": [
+   "tin nhắn",
+   "điện thoại",
+   "thông báo",
+   "ting"
+  ],
+  "files": [
+   "tin_nhan_1.ogg",
+   "tin_nhan_2.ogg"
+  ],
+  "dur": 1.31,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "go_phim": {
+  "label": "Gõ bàn phím",
+  "kind": "sfx",
+  "tags": [
+   "bàn phím",
+   "máy tính",
+   "gõ",
+   "văn phòng"
+  ],
+  "files": [
+   "go_phim.ogg"
+  ],
+  "dur": 2.37,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "click_chuot": {
+  "label": "Bấm chuột",
+  "kind": "sfx",
+  "tags": [
+   "chuột",
+   "máy tính",
+   "bấm"
+  ],
+  "files": [
+   "click_chuot.ogg"
+  ],
+  "dur": 0.31,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "chuong_cua": {
+  "label": "Chuông cửa (kính coong)",
+  "kind": "sfx",
+  "tags": [
+   "chuông cửa",
+   "khách",
+   "nhà"
+  ],
+  "files": [
+   "chuong_cua.ogg"
+  ],
+  "dur": 3.63,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "coi_o_to": {
+  "label": "Còi ô tô",
+  "kind": "sfx",
+  "tags": [
+   "xe",
+   "ô tô",
+   "còi",
+   "đường phố"
+  ],
+  "files": [
+   "coi_o_to.ogg"
+  ],
+  "dur": 1.57,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "coi_xe_may": {
+  "label": "Còi xe máy (bíp bíp)",
+  "kind": "sfx",
+  "tags": [
+   "xe máy",
+   "còi",
+   "đường phố"
+  ],
+  "files": [
+   "coi_xe_may.ogg"
+  ],
+  "dur": 0.91,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "xe_chay_qua": {
+  "label": "Xe chạy vụt qua",
+  "kind": "sfx",
+  "tags": [
+   "xe",
+   "đường phố",
+   "vụt qua",
+   "giao thông"
+  ],
+  "files": [
+   "xe_chay_qua.ogg"
+  ],
+  "dur": 2.96,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "chup_anh": {
+  "label": "Chụp ảnh (tách)",
+  "kind": "sfx",
+  "tags": [
+   "máy ảnh",
+   "chụp",
+   "điện thoại"
+  ],
+  "files": [
+   "chup_anh.ogg"
+  ],
+  "dur": 0.42,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "ly_cham": {
+  "label": "Cụng ly (keng)",
+  "kind": "sfx",
+  "tags": [
+   "ly",
+   "cụng ly",
+   "chúc mừng",
+   "tiệc"
+  ],
+  "files": [
+   "ly_cham.ogg"
+  ],
+  "dur": 1.47,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "bao_thuc": {
+  "label": "Đồng hồ báo thức",
+  "kind": "sfx",
+  "tags": [
+   "báo thức",
+   "buổi sáng",
+   "đồng hồ",
+   "thức dậy"
+  ],
+  "files": [
+   "bao_thuc_1.ogg",
+   "bao_thuc_2.ogg"
+  ],
+  "dur": 2.97,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "dong_ho_tich_tac": {
+  "label": "Đồng hồ tích tắc",
+  "kind": "sfx",
+  "tags": [
+   "đồng hồ",
+   "chờ đợi",
+   "thời gian"
+  ],
+  "files": [
+   "dong_ho_tich_tac.ogg"
+  ],
+  "dur": 3.72,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "tim_dap": {
+  "label": "Tim đập thình thịch",
+  "kind": "sfx",
+  "tags": [
+   "tim",
+   "hồi hộp",
+   "sợ",
+   "rung động"
+  ],
+  "files": [
+   "tim_dap.ogg"
+  ],
+  "dur": 3.06,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "mo_cua_hien_dai": {
+  "label": "Mở cửa nhà (tay nắm, cánh cửa)",
+  "kind": "sfx",
+  "tags": [
+   "cửa",
+   "về nhà",
+   "vào phòng"
+  ],
+  "files": [
+   "mo_cua_hien_dai.ogg"
+  ],
+  "dur": 1.43,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "vo_tay": {
+  "label": "Vỗ tay",
+  "kind": "sfx",
+  "tags": [
+   "vỗ tay",
+   "khen",
+   "chúc mừng",
+   "khán giả"
+  ],
+  "files": [
+   "vo_tay.ogg"
+  ],
+  "dur": 4.48,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "xe_dap_chuong": {
+  "label": "Chuông xe đạp (kính coong)",
+  "kind": "sfx",
+  "tags": [
+   "xe đạp",
+   "chuông",
+   "đường làng"
+  ],
+  "files": [
+   "xe_dap_chuong.ogg"
+  ],
+  "dur": 0.99,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "thong_bao": {
+  "label": "Thông báo (pop)",
+  "kind": "sfx",
+  "tags": [
+   "thông báo",
+   "ứng dụng",
+   "điện thoại"
+  ],
+  "files": [
+   "thong_bao.ogg"
+  ],
+  "dur": 0.62,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "trong_truong": {
+  "label": "Trống trường (tùng tùng tùng)",
+  "kind": "sfx",
+  "tags": [
+   "trống trường",
+   "vào lớp",
+   "ra chơi",
+   "khai giảng"
+  ],
+  "files": [
+   "trong_truong.ogg"
+  ],
+  "dur": 3.54,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "chuong_reo": {
+  "label": "Chuông điện reo (hết giờ)",
+  "kind": "sfx",
+  "tags": [
+   "chuông",
+   "hết giờ",
+   "tan học",
+   "báo động"
+  ],
+  "files": [
+   "chuong_reo.ogg"
+  ],
+  "dur": 3.28,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "phan_bang": {
+  "label": "Viết phấn lên bảng",
+  "kind": "sfx",
+  "tags": [
+   "phấn",
+   "bảng",
+   "lớp học",
+   "thầy cô"
+  ],
+  "files": [
+   "phan_bang.ogg"
+  ],
+  "dur": 1.81,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "lat_sach": {
+  "label": "Lật trang sách",
+  "kind": "sfx",
+  "tags": [
+   "sách",
+   "vở",
+   "đọc",
+   "thư viện"
+  ],
+  "files": [
+   "lat_sach.ogg"
+  ],
+  "dur": 0.64,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "but_viet": {
+  "label": "Bút viết sột soạt",
+  "kind": "sfx",
+  "tags": [
+   "bút",
+   "viết",
+   "làm bài",
+   "ghi chép"
+  ],
+  "files": [
+   "but_viet.ogg"
+  ],
+  "dur": 2.19,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "dung_roi": {
+  "label": "Trả lời đúng (ting ting)",
+  "kind": "sfx",
+  "tags": [
+   "đúng",
+   "đáp án",
+   "thành công",
+   "quiz"
+  ],
+  "files": [
+   "dung_roi.ogg"
+  ],
+  "dur": 1.05,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "sai_roi": {
+  "label": "Trả lời sai (è è)",
+  "kind": "sfx",
+  "tags": [
+   "sai",
+   "thất bại",
+   "lỗi",
+   "quiz"
+  ],
+  "files": [
+   "sai_roi.ogg"
+  ],
+  "dur": 1.22,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "y_tuong": {
+  "label": "Nảy ra ý tưởng (ting!)",
+  "kind": "sfx",
+  "tags": [
+   "ý tưởng",
+   "phát hiện",
+   "nghĩ ra",
+   "lóe sáng"
+  ],
+  "files": [
+   "y_tuong.ogg"
+  ],
+  "dur": 1.39,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "coi_the_duc": {
+  "label": "Còi thể dục (tuýt)",
+  "kind": "sfx",
+  "tags": [
+   "còi",
+   "thể dục",
+   "trọng tài",
+   "tập hợp"
+  ],
+  "files": [
+   "coi_the_duc.ogg"
+  ],
+  "dur": 1.39,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "tim_bay": {
+  "label": "Rung động (tim bay)",
+  "kind": "sfx",
+  "tags": [
+   "tình yêu",
+   "rung động",
+   "say nắng",
+   "lãng mạn"
+  ],
+  "files": [
+   "tim_bay.ogg"
+  ],
+  "dur": 2.48,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "tinh_yeu"
+ },
+ "hon_chut": {
+  "label": "Hôn má (chụt)",
+  "kind": "sfx",
+  "tags": [
+   "hôn",
+   "chụt",
+   "dễ thương"
+  ],
+  "files": [
+   "hon_chut.ogg"
+  ],
+  "dur": 0.54,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "tinh_yeu"
+ },
+ "lap_lanh": {
+  "label": "Lấp lánh",
+  "kind": "sfx",
+  "tags": [
+   "lấp lánh",
+   "phép màu",
+   "đẹp",
+   "ngôi sao"
+  ],
+  "files": [
+   "lap_lanh.ogg"
+  ],
+  "dur": 1.91,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "tinh_yeu"
+ },
+ "tim_tan_vo": {
+  "label": "Tan vỡ (trái tim vỡ)",
+  "kind": "sfx",
+  "tags": [
+   "tan vỡ",
+   "thất tình",
+   "buồn",
+   "chia tay"
+  ],
+  "files": [
+   "tim_tan_vo.ogg"
+  ],
+  "dur": 2.21,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "tinh_yeu"
+ },
+ "vut_chuyen_canh": {
+  "label": "Vút (chuyển cảnh)",
+  "kind": "sfx",
+  "tags": [
+   "vút",
+   "chuyển cảnh",
+   "lướt",
+   "nhanh"
+  ],
+  "files": [
+   "vut_chuyen_canh.ogg"
+  ],
+  "dur": 0.88,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "bop": {
+  "label": "Bụp (xuất hiện)",
+  "kind": "sfx",
+  "tags": [
+   "bụp",
+   "xuất hiện",
+   "pop",
+   "bong bóng"
+  ],
+  "files": [
+   "bop.ogg"
+  ],
+  "dur": 0.58,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "boing": {
+  "label": "Boing (nảy)",
+  "kind": "sfx",
+  "tags": [
+   "nảy",
+   "boing",
+   "lò xo",
+   "hài"
+  ],
+  "files": [
+   "boing.ogg"
+  ],
+  "dur": 0.98,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "truot_len": {
+  "label": "Huýt trượt lên (hài)",
+  "kind": "sfx",
+  "tags": [
+   "hài",
+   "bất ngờ",
+   "trượt",
+   "hoạt hình"
+  ],
+  "files": [
+   "truot_len.ogg"
+  ],
+  "dur": 1.26,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "roi_xuong": {
+  "label": "Rơi xuống (vèo… bịch)",
+  "kind": "sfx",
+  "tags": [
+   "rơi",
+   "ngã",
+   "hài",
+   "hoạt hình"
+  ],
+  "files": [
+   "roi_xuong.ogg"
+  ],
+  "dur": 1.57,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "ta_da": {
+  "label": "Ta-da! (tiết lộ)",
+  "kind": "sfx",
+  "tags": [
+   "ta da",
+   "tiết lộ",
+   "bất ngờ",
+   "hoàn thành"
+  ],
+  "files": [
+   "ta_da.ogg"
+  ],
+  "dur": 2.34,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "len_cap": {
+  "label": "Lên cấp / nhận thưởng (game)",
+  "kind": "sfx",
+  "tags": [
+   "game",
+   "thưởng",
+   "chiến thắng",
+   "đồng xu"
+  ],
+  "files": [
+   "len_cap.ogg"
+  ],
+  "dur": 1.06,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "ngac_nhien": {
+  "label": "Ngạc nhiên (đứng hình)",
+  "kind": "sfx",
+  "tags": [
+   "ngạc nhiên",
+   "sốc",
+   "đứng hình",
+   "hài"
+  ],
+  "files": [
+   "ngac_nhien.ogg"
+  ],
+  "dur": 1.75,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "chim_hot": {
+  "label": "Chim hót líu lo",
+  "kind": "sfx",
+  "tags": [
+   "chim",
+   "buổi sáng",
+   "vườn",
+   "công viên"
+  ],
+  "files": [
+   "chim_hot.ogg"
+  ],
+  "dur": 3.48,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "thien_nhien"
+ },
+ "giot_nuoc": {
+  "label": "Giọt nước nhỏ tí tách",
+  "kind": "sfx",
+  "tags": [
+   "giọt nước",
+   "vòi nước",
+   "mưa",
+   "hang"
+  ],
+  "files": [
+   "giot_nuoc.ogg"
+  ],
+  "dur": 3.82,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "thien_nhien"
+ },
+ "pho_xa": {
+  "label": "Phố xá xe cộ",
+  "kind": "ambience",
+  "tags": [
+   "đường phố",
+   "thành phố",
+   "xe cộ",
+   "ngã tư",
+   "phố"
+  ],
+  "files": [
+   "pho_xa.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "quan_ca_phe": {
+  "label": "Quán cà phê (lao xao, ly tách)",
+  "kind": "ambience",
+  "tags": [
+   "quán",
+   "cà phê",
+   "nhà hàng",
+   "quán ăn"
+  ],
+  "files": [
+   "quan_ca_phe.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "van_phong": {
+  "label": "Văn phòng (máy lạnh, gõ phím)",
+  "kind": "ambience",
+  "tags": [
+   "văn phòng",
+   "công ty",
+   "phòng làm việc"
+  ],
+  "files": [
+   "van_phong.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "quat_may": {
+  "label": "Quạt máy (phòng ngủ, trưa hè)",
+  "kind": "ambience",
+  "tags": [
+   "quạt",
+   "phòng ngủ",
+   "trưa",
+   "nhà"
+  ],
+  "files": [
+   "quat_may.ogg"
+  ],
+  "dur": 24.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "dem_de_keu": {
+  "label": "Đêm dế kêu",
+  "kind": "ambience",
+  "tags": [
+   "đêm",
+   "dế",
+   "làng quê",
+   "sân vườn",
+   "yên tĩnh"
+  ],
+  "files": [
+   "dem_de_keu.ogg"
+  ],
+  "dur": 24.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "thien_nhien"
+ },
+ "ve_sau": {
+  "label": "Ve sầu mùa hè",
+  "kind": "ambience",
+  "tags": [
+   "ve sầu",
+   "mùa hè",
+   "sân trường",
+   "chia tay",
+   "trưa hè"
+  ],
+  "files": [
+   "ve_sau.ogg"
+  ],
+  "dur": 24.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "lop_hoc": {
+  "label": "Lớp học (rì rầm, bút, ghế)",
+  "kind": "ambience",
+  "tags": [
+   "lớp học",
+   "trường học",
+   "phòng học",
+   "giờ học"
+  ],
+  "files": [
+   "lop_hoc.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "san_truong": {
+  "label": "Sân trường giờ ra chơi",
+  "kind": "ambience",
+  "tags": [
+   "sân trường",
+   "ra chơi",
+   "trẻ em",
+   "học sinh"
+  ],
+  "files": [
+   "san_truong.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "cong_vien": {
+  "label": "Công viên (chim, gió nhẹ)",
+  "kind": "ambience",
+  "tags": [
+   "công viên",
+   "vườn",
+   "buổi sáng",
+   "hẹn hò"
+  ],
+  "files": [
+   "cong_vien.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "thien_nhien"
+ },
+ "mua_pho": {
+  "label": "Mưa rơi trên phố",
+  "kind": "ambience",
+  "tags": [
+   "mưa",
+   "phố",
+   "buồn",
+   "chia tay",
+   "cửa sổ"
+  ],
+  "files": [
+   "mua_pho.ogg"
+  ],
+  "dur": 30.0,
+  "source": "synth",
+  "license": "CC0",
+  "theme": "tinh_yeu"
  }
 }

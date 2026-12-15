@@ -1125,6 +1125,30 @@ def sound_library():
     return sound.library()
 
 
+@app.post("/api/ai-sound")
+def ai_sound_create(body: dict = Body(...)):
+    """AI tạo âm thanh cho kho: {kind: sfx|ambience|music, desc, theme?, mood?, feedback?, base?} — chạy nền,
+    tiến độ ở /api/ai-assets/job (chung hàng việc AI)."""
+    from . import ai_sound
+    try:
+        return ai_sound.start(str(body.get("kind", "")), str(body.get("desc", ""))[:2000], str(body.get("theme", "")),
+                              str(body.get("mood", ""))[:40], str(body.get("feedback", ""))[:1000],
+                              str(body.get("base", ""))[:80])
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.post("/api/ai-sound/delete")
+def ai_sound_delete(body: dict = Body(...)):
+    from . import ai_sound
+    from .audio import sound
+    try:
+        ai_sound.delete(str(body.get("kind", "")), str(body.get("id", "")))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return sound.library()
+
+
 @app.post("/api/projects/{name}/audio")
 def project_audio(name: str, body: dict = Body(...)):
     """Nhạc nền theo tâm trạng + tiếng nền theo bối cảnh cho cả dự án (hoặc chép từ dự án / tập khác)."""

@@ -80,7 +80,9 @@ KỸ THUẬT (luôn tuân theo)
      "shake_light". "transition" (chuyển cảnh VÀO shot này): "cut" (mặc định), "fade" (sang nơi / thời điểm khác),
      "blur" (vào hồi tưởng), "white".
    - "ambience" của cảnh: tiếng nền hợp nơi chốn (sông nước, gió, làng quê, mưa đêm, lửa trại, chiến trường,
-     trong điện); "" = máy tự chọn theo tên cảnh.
+     trong điện; truyện hiện đại: phố xá, quán cà phê, lớp học, văn phòng...); "" = máy tự chọn theo tên cảnh.
+   - Âm thanh và nhạc phải hợp THỜI ĐẠI của truyện: truyện cổ không dùng âm hiện đại (điện thoại, xe cộ...),
+     truyện hiện đại / học đường / tình yêu ưu tiên âm và tâm trạng nhạc của chủ đề đó.
 
 {style}
 Chỉ trả về JSON đúng schema."""
@@ -160,11 +162,17 @@ def _catalog_text() -> str:
     lines += ["", "Động tác:"] + [f"- {k}: {v}" for k, v in hist_actions.LABELS.items()]
     lines += ["", "Đồ cầm tay:"] + [f"- {k}: {v}" for k, v in PROPS_VI.items()]
     snd = _sound()
+    th = snd.get("themes") or {}
+    tag = lambda t: f" [{th.get(t, t)}]" if t else ""  # noqa: E731 — chủ đề: lịch sử / hiện đại / học đường...
     if snd["sfx"]:
-        lines += ["", "Hiệu ứng âm thanh (sfx):"] + [f"- {i['id']}: {i['label']}" for i in snd["sfx"]]
-        lines += ["", "Tiếng nền (ambience của cảnh):"] + [f"- {i['id']}: {i['label']}" for i in snd["ambience"]]
+        lines += ["", "Hiệu ứng âm thanh (sfx) — chọn âm hợp thời đại của truyện:"] + \
+            [f"- {i['id']}: {i['label']}{tag(i.get('theme'))}" for i in snd["sfx"]]
+        lines += ["", "Tiếng nền (ambience của cảnh):"] + \
+            [f"- {i['id']}: {i['label']}{tag(i.get('theme'))}" for i in snd["ambience"]]
     if snd["moods"]:
-        lines += ["", "Tâm trạng nhạc nền (music):"] + [f"- {k}: {v}" for k, v in snd["moods"].items()]
+        mt = snd.get("mood_theme") or {}
+        lines += ["", "Tâm trạng nhạc nền (music):"] + \
+            [f"- {k}: {v}{tag(mt.get(k))}" for k, v in snd["moods"].items()]
     return "\n".join(lines)
 
 

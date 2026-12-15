@@ -34,13 +34,40 @@ def _catalog(path: Path) -> dict:
         return {}
 
 
+def _ai_items(d: Path) -> dict:
+    """Âm do AI tạo (ai_<mã>.json + .ogg cạnh catalog) — không nằm trong catalog.json để bản cập nhật không ghi đè."""
+    try:
+        m = d.stat().st_mtime
+    except OSError:
+        return {}
+    key = f"ai:{d}"
+    hit = _CACHE.get(key)
+    if hit and hit[0] == m:
+        return hit[1]
+    out = {}
+    for f in sorted(d.glob("ai_*.json")):
+        v = _catalog(f)
+        if v:
+            v["ai"] = True
+            out[f.stem] = v
+    _CACHE[key] = (m, out)
+    return out
+
+
 def sfx_catalog() -> dict:
-    return _cached(SFX / "catalog.json")
+    return {**_cached(SFX / "catalog.json"), **_ai_items(SFX)}
 
 
 def music_catalog() -> dict:
     c = _cached(MUSIC / "catalog.json")
-    return {"moods": c.get("moods") or {}, "tracks": c.get("tracks") or {}}
+    moods, tracks, mt = dict(c.get("moods") or {}), dict(c.get("tracks") or {}), dict(c.get("mood_theme") or {})
+    for k, v in _ai_items(MUSIC).items():
+        mood = v.get("mood") or ""
+        if mood and mood not in moods:
+            moods[mood] = v.get("mood_label") or mood
+            mt.setdefault(mood, v.get("theme") or "hien_dai")
+        tracks[k] = v
+    return {"moods": moods, "tracks": tracks, "mood_theme": mt}
 
 
 _CACHE: dict[str, tuple[float, dict]] = {}
@@ -69,14 +96,19 @@ def moods() -> dict[str, str]:
 
 def library() -> dict:
     """Cho giao diện: danh sách hiệu ứng, tiếng nền, tâm trạng, bản nhạc."""
+    from ..gen.sound_themes import THEMES
     sc, mc = sfx_catalog(), music_catalog()
     item = lambda k, v: {"id": k, "label": v.get("label", k), "tags": v.get("tags", []), "dur": v.get("dur"),  # noqa: E731
-                         "file": (v.get("files") or [v.get("file")])[0]}
+                         "file": (v.get("files") or [v.get("file")])[0], "files": v.get("files") or [],
+                         "theme": v.get("theme") or "lich_su", "ai": bool(v.get("ai")),
+                         "request": v.get("request", "") if v.get("ai") else ""}
     return {"sfx": [item(k, v) for k, v in sc.items() if v.get("kind") == "sfx"],
             "ambience": [item(k, v) for k, v in sc.items() if v.get("kind") == "ambience"],
-            "moods": mc["moods"],
+            "moods": mc["moods"], "mood_theme": mc["mood_theme"], "themes": THEMES,
             "tracks": [{"id": k, "label": v.get("label", k), "mood": v.get("mood"), "dur": v.get("dur"),
-                        "file": v.get("file"), "source": v.get("source")} for k, v in mc["tracks"].items()]}
+                        "file": v.get("file"), "source": v.get("source"), "ai": bool(v.get("ai")),
+                        "request": v.get("request", "") if v.get("ai") else ""}
+                       for k, v in mc["tracks"].items()]}
 
 
 @lru_cache(maxsize=96)
@@ -124,9 +156,10 @@ AMB_RULES: list[tuple[str, str]] = [   # (regex trên tên + mô tả bối cả
 
 
 def auto_ambience(loc_name: str, desc: str, tod: str) -> str:
+    from ..gen.sound_themes import AMB_RULES as MODERN
     text = f"{loc_name} {desc}".lower()
     have = set(sfx_ids("ambience"))
-    for pat, amb in AMB_RULES:
+    for pat, amb in [AMB_RULES[0], *MODERN, *AMB_RULES[1:]]:
         if re.search(pat, text) and amb in have:
             if amb == "chim_lang" and tod in ("night", "dusk"):
                 return "gio_dong" if "gio_dong" in have else amb

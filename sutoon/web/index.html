@@ -181,7 +181,13 @@
         <option value="characters">Nhân vật</option>
         <option value="locations">Bối cảnh</option>
         <option value="props">Đạo cụ cầm tay</option>
+        <optgroup label="Âm thanh">
+          <option value="snd_sfx">🔊 Hiệu ứng âm thanh</option>
+          <option value="snd_ambience">🌧 Tiếng nền</option>
+          <option value="snd_music">🎵 Nhạc nền</option>
+        </optgroup>
       </select>
+      <select id="libTheme" hidden><option value="">Mọi chủ đề</option></select>
       <select id="libEra">
         <option value="">Mọi triều đại</option>
         <option value="viet">Việt Nam</option>
@@ -425,6 +431,39 @@
       <button id="aiRedo" hidden>↻ Làm lại</button>
       <button id="aiGo" class="primary">✨ Tạo</button>
       <button id="aiUse" class="primary" hidden>Dùng tài nguyên này</button>
+    </div>
+  </div>
+</div>
+
+<div id="sndAiBox" class="modal" hidden>
+  <div class="modal-box ai-box snd-ai-box">
+    <div class="modal-head">
+      <h3 id="sndAiTitle">✨ Tạo âm thanh bằng AI</h3>
+      <button id="sndAiClose" class="ghost">✕</button>
+    </div>
+    <div class="ai-form">
+      <div class="ai-row">
+        <label>Loại<select id="sndAiKind">
+          <option value="sfx">Hiệu ứng âm thanh (ngắn)</option>
+          <option value="ambience">Tiếng nền (lặp, cả cảnh)</option>
+          <option value="music">Nhạc nền</option>
+        </select></label>
+        <label>Chủ đề<select id="sndAiTheme"><option value="">Tự chọn</option></select></label>
+        <label id="sndAiMoodWrap">Tâm trạng<select id="sndAiMood"></select></label>
+      </div>
+      <label>Mô tả
+        <textarea id="sndAiDesc" rows="4" placeholder="VD: tiếng chuông gió leng keng ngoài hiên / nhạc tỏ tình nhẹ nhàng, guitar và piano, chậm"></textarea></label>
+      <label id="sndAiFbWrap" hidden>Chưa ưng chỗ nào? Góp ý để tạo bản sửa (tuỳ chọn)
+        <textarea id="sndAiFeedback" rows="2" placeholder="VD: chậm hơn, bớt trống, giai điệu buồn hơn"></textarea></label>
+      <p class="muted small">AI chỉ soạn công thức (nhịp, hợp âm, nhạc cụ, các lớp âm); app tự tổng hợp ra âm thanh, không dùng
+        mẫu thu âm có bản quyền. Âm mới được lưu vào kho để dùng cho mọi dự án. Mất khoảng 1–2 phút.</p>
+      <div id="sndAiState" class="ai-state"></div>
+      <div id="sndAiResult" class="snd-ai-result" hidden></div>
+    </div>
+    <div class="modal-foot">
+      <button id="sndAiDelete" class="ghost" hidden>🗑 Xoá</button>
+      <span class="spacer"></span>
+      <button id="sndAiGo" class="primary">✨ Tạo</button>
     </div>
   </div>
 </div>
