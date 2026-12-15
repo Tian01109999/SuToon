@@ -105,6 +105,65 @@ def to_rms(x: np.ndarray, db: float, peak: float = 0.95) -> np.ndarray:
     return y
 
 
+def _band(x: np.ndarray, lo: float, hi: float | None = None, edge: float = 0.5) -> np.ndarray:
+    """Lọc dải bằng FFT, sườn mềm (lo*(1-edge) .. lo) để không vang."""
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    g = np.clip((f - lo * (1 - edge)) / max(1e-9, lo * edge), 0, 1)
+    if hi:
+        g *= np.clip((hi * (1 + edge) - f) / (hi * edge), 0, 1)
+    return np.fft.irfft(X * g, len(x))
+
+
+def hi_share(x: np.ndarray) -> float:
+    """Phần năng lượng trên 250 Hz — loa laptop / điện thoại / tai nghe nhỏ gần như không phát được phần dưới."""
+    X = np.abs(np.fft.rfft(x)) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    return float(X[f > 250].sum() / (X.sum() + 1e-12))
+
+
+def audible(x: np.ndarray, real: bool) -> np.ndarray:
+    """Cho hiệu ứng nghe rõ trên loa nhỏ: bản ghi thật bỏ tiếng ù dưới ~90 Hz (ù micro lấn át làm chuẩn hoá theo
+    đỉnh / RMS nén nhỏ phần nghe được); âm gần như chỉ có dải trầm (trống, tim đập, ngã) thêm hoạ âm sinh từ chính nó
+    (bão hoà mềm) để tai nghe thấy — loa lớn vẫn giữ nguyên độ trầm."""
+    x = np.asarray(x, dtype=np.float64)
+    if len(x) < 64:
+        return x
+    if real:
+        x = _band(x, 90.0)
+    if hi_share(x) < 0.15:
+        m = np.max(np.abs(x)) + 1e-12
+        h = _band(np.tanh(4.0 * x / m) * m, 250.0)   # hoạ âm bậc lẻ của phần trầm, chỉ giữ phần > 250 Hz
+        eh, el = float(np.sum(h ** 2)), float(np.sum(x ** 2))
+        if eh > 1e-12:   # đưa phần nghe được lên ~20% năng lượng
+            x = x + h * np.sqrt(0.25 * el / eh)
+    return x
+
+
+def active_db(x: np.ndarray) -> float:
+    """RMS (dB) của phần CÓ TIẾNG (khung 20 ms to hơn đỉnh -40 dB) — âm ngắn / thưa (click, bấm bút) đo đúng hơn RMS cả tệp."""
+    w = max(1, SR // 50)
+    n = len(x) // w * w
+    if n == 0:
+        return rms_db(x)
+    fr = np.sqrt(np.mean(np.asarray(x[:n], dtype=np.float64).reshape(-1, w) ** 2, axis=1))
+    on = fr[fr > np.max(np.abs(x)) * 0.01]
+    return float(20 * np.log10(np.sqrt(np.mean(on ** 2)) + 1e-12)) if len(on) else rms_db(x)
+
+
+def level_sfx(v: np.ndarray) -> np.ndarray:
+    """Chuẩn hoá hiệu ứng: theo đỉnh 0.89; âm dày không to hơn -21 dB RMS; âm ngắn / thưa có phần có tiếng nhỏ hơn
+    -24 dB thì nén mềm đỉnh để nâng lên (tối đa +9 dB) — không thì nghe như im trên loa nhỏ."""
+    v = H.norm(v, 0.89)
+    if rms_db(v) > -21.0:
+        return v * 10 ** ((-21.0 - rms_db(v)) / 20)
+    a = active_db(v)
+    if a < -24.0:
+        g = 10 ** (min(9.0, -24.0 - a) / 20)
+        v = np.tanh(v * g / 0.89 * 1.2) * 0.89 / np.tanh(1.2)
+    return v
+
+
 def save(dst: Path, x: np.ndarray) -> float:
     dst.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
@@ -125,13 +184,11 @@ def _adder(cat: dict):
             level: float | None = None) -> None:
         files, dur = [], 0.0
         for i, v in enumerate(variants):
-            v = v if kind == "ambience" else H.fades(trim(v), 0.002, 0.04)
+            v = v if kind == "ambience" else H.fades(trim(audible(v, source != "synth")), 0.002, 0.04)
             if level is not None:
                 v = to_rms(v, level)
-            else:   # hiệu ứng: theo đỉnh, nhưng âm dày (tù và, quân hô, trống hồi) không to hơn -21 dB RMS
-                v = H.norm(v, 0.89)
-                if rms_db(v) > -21.0:
-                    v = v * 10 ** ((-21.0 - rms_db(v)) / 20)
+            else:
+                v = level_sfx(v)
             name = f"{sid}.ogg" if len(variants) == 1 else f"{sid}_{i + 1}.ogg"
             dur = max(dur, save(SFX / name, v))
             files.append(name)
@@ -336,6 +393,26 @@ def _loop(x: np.ndarray, xf: float = 1.5) -> np.ndarray:
     return y
 
 
+def fix_audible() -> None:
+    """Xử lý lại các tệp hiệu ứng đang có trong assets/sfx (không đổi danh mục): bước audible() + chuẩn hoá như _adder."""
+    cat = json.loads((SFX / "catalog.json").read_text(encoding="utf-8"))
+    n = 0
+    for sid, v in cat.items():
+        if v.get("kind") != "sfx" or v.get("source") == "ai":
+            continue
+        for f in v.get("files", []):
+            x = audio_io.decode(SFX / f, sr=SR, channels=1)[:, 0].astype(np.float64)
+            before, a0 = hi_share(x), active_db(H.norm(x, 0.89))
+            real = v.get("source") != "synth"
+            if before >= 0.15 and a0 >= -24.0:
+                continue   # đã nghe rõ: giữ tệp (không nén lại lần nữa)
+            y = level_sfx(audible(x, real))
+            save(SFX / f, y)
+            n += 1
+            print(f"  {f:32} trên 250 Hz: {before:4.2f} -> {hi_share(y):4.2f}   có tiếng: {a0:6.1f} -> {active_db(y):6.1f} dB")
+    print(f"Xong: xử lý {n} tệp")
+
+
 def build_real(root: Path) -> None:
     """Gộp kho âm thật vào catalog có sẵn: id trùng thay âm cũ (xóa tệp cũ), id mới thêm vào."""
     import audio_real as R
@@ -442,7 +519,12 @@ def main() -> None:
                     help="chỉ dựng kho chủ đề hiện đại (sutoon/gen/sound_themes.py) và gộp vào hai catalog")
     ap.add_argument("--real", type=Path, default=None,
                     help="thư mục nguồn âm thật (tools/fetch_audio.py); một mình thì chỉ gộp kho âm thật vào catalog")
+    ap.add_argument("--audible", action="store_true",
+                    help="chỉ xử lý lại các tệp hiệu ứng đang có cho nghe rõ trên loa nhỏ (audible)")
     a = ap.parse_args()
+    if a.audible:
+        fix_audible()
+        return
     if a.real and not (a.themes or a.drums or a.src):
         build_real(a.real)
         return
