@@ -368,8 +368,8 @@ def _prov_mod(prov: str):
 
 
 def _prov_state(prov: str):
-    if prov == "chatgpt":
-        return gpt_state()
+    if prov == "chatgpt":   # giao diện tự hỏi lại /api/gpt; trả ngay để nút Đăng nhập không phải chờ kiểm tra mọi tài khoản
+        return {"ok": True}
     return ai_state(True)
 
 
@@ -378,9 +378,6 @@ def account_add(prov: str):
     """Thêm một tài khoản đăng nhập cho bộ AI rồi mở trang đăng nhập ngay."""
     from . import accounts
     m = _prov_mod(prov)
-    if prov == "gemini":
-        raise HTTPException(400, "Antigravity CLI chỉ giữ một tài khoản Google trên máy này — muốn đổi tài khoản, "
-                                 "bấm Đăng nhập lại ở dòng tài khoản.")
     try:
         aid = accounts.add(prov)
         m.start_login(aid)

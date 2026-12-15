@@ -211,10 +211,18 @@
   <!-- TÀI KHOẢN & CÀI ĐẶT -->
   <section id="tab-settings" class="pane">
     <div class="settings">
-      <div class="card-box">
-        <h3>Tài khoản 24Media <span class="muted small">— đăng nhập dùng app</span></h3>
+      <div class="card-box" id="updCard">
+        <h3>SửToon <span class="muted small">— phiên bản <b id="updCurrent">…</b> · tài khoản 24Media</span></h3>
         <div class="row"><span id="accEmail" class="gpt-state">…</span>
           <button id="accLogout" class="ghost danger">Đăng xuất</button></div>
+        <div id="updState" class="gpt-state">Chưa kiểm tra.</div>
+        <div id="updNotesWrap" hidden><h4 class="upd-h">Nội dung thay đổi</h4><div id="updNotes" class="upd-notes"></div></div>
+        <div id="updProgress" hidden><div class="upd-bar"><div id="updFill"></div></div><p id="updLabel" class="muted small"></p></div>
+        <div class="row">
+          <button id="updInstall" class="primary" hidden>Cập nhật ngay</button>
+          <button id="updCheck" class="ghost">Kiểm tra cập nhật</button>
+          <span class="muted small">Tự kiểm tra khi mở app và mỗi 4 giờ; dự án, cài đặt, tài khoản được giữ nguyên.</span>
+        </div>
       </div>
       <div class="card-box">
         <h3>Tài khoản ChatGPT <span class="muted small">— chuyển thể kịch bản, chia shot</span></h3>
@@ -332,18 +340,6 @@
         <label class="switch"><input type="checkbox" id="sLipsync"> Nhép miệng theo tiếng (Rhubarb)</label>
         <label class="switch"><input type="checkbox" id="sAutoCast"> Tự chia giọng khác nhau cho từng nhân vật</label>
         <div class="row"><button id="sSave" class="primary">Lưu cài đặt</button><span id="sMsg" class="muted"></span></div>
-      </div>
-      <div class="card-box" id="updCard">
-        <h3>Cập nhật SửToon</h3>
-        <p class="muted">Phiên bản đang dùng: <b id="updCurrent">…</b>. App tự kiểm tra bản mới khi mở và mỗi 4 giờ.
-          Khi cập nhật, app tự tải, kiểm tra, cài đặt rồi khởi động lại. Dự án, cài đặt và tài khoản được giữ nguyên.</p>
-        <div id="updState" class="gpt-state">Chưa kiểm tra.</div>
-        <div id="updNotesWrap" hidden><h4 class="upd-h">Nội dung thay đổi</h4><div id="updNotes" class="upd-notes"></div></div>
-        <div id="updProgress" hidden><div class="upd-bar"><div id="updFill"></div></div><p id="updLabel" class="muted small"></p></div>
-        <div class="row">
-          <button id="updInstall" class="primary" hidden>Cập nhật ngay</button>
-          <button id="updCheck" class="ghost">Kiểm tra cập nhật</button>
-        </div>
       </div>
     </div>
   </section>

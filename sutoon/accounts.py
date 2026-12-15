@@ -133,6 +133,12 @@ def status(prov: str, aid: str) -> dict:
             "active": active}
 
 
+def fail(prov: str, aid: str, msg: str) -> None:
+    """Ghi lỗi cho một tài khoản (không làm nó tạm nghỉ) — vd đăng nhập xong nhưng tài khoản không đủ điều kiện."""
+    with _lock:
+        _status[(prov, aid)] = {"error": msg, "at": time.time(), "until": 0}
+
+
 def clear(prov: str, aid: str) -> None:
     """Đăng nhập lại / sửa key xong: xoá lỗi cũ."""
     with _lock:

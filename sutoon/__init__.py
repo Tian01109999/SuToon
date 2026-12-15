@@ -2,4 +2,4 @@
 
 Engine dựng hình kế thừa từ StoryToon (storytoon.render); nhân vật chibi vẽ bằng code (sutoon.render.chibi).
 """
-__version__ = "1.0.38"
+__version__ = "1.0.39"

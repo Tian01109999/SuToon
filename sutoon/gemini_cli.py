@@ -9,8 +9,9 @@ Manager); chỉ hỏi `agy login --status` (mã thoát) để biết đã đăng
 tạm trống; Gemini chỉ được ĐỌC tệp trong thư mục đó. Mọi công cụ khác bị chặn bằng luật deny theo phiên (`--settings`):
 ghi tệp, chạy lệnh, đọc / tải web, MCP.
 
-Một tài khoản Google: agy giữ phiên trong Windows Credential Manager, dùng chung cho cả máy (đã thử: đổi thư mục hồ sơ
-vẫn thấy cùng phiên) nên không thêm được tài khoản Google thứ hai — đổi tài khoản bằng Đăng nhập lại. Không dùng API key.
+Nhiều tài khoản Google: agy giữ phiên ở MỘT mục chung của Windows Credential Manager (gemini:antigravity-unified).
+App cất phiên của từng tài khoản sang mục riêng cùng kho đó (SuToon:gemini:<mã>, không ghi ra tệp) và đổi vào mục
+chung trước mỗi lần gọi agy (_Seat); xong thì cất lại (giữ token agy vừa làm mới). Không dùng API key.
 Lỗi tài khoản (hết lượt, hết phiên, chưa đủ điều kiện) vẫn đi qua accounts.py để hiện trên trang Tài khoản.
 """
 from __future__ import annotations
@@ -67,6 +68,157 @@ def executable() -> Path | None:
     return None
 
 
+# ------------------------------------------------------------------ đổi phiên tài khoản (Windows Credential Manager)
+UNIFIED = "gemini:antigravity-unified"
+
+
+def _slot(acct: str) -> str:
+    return f"SuToon:gemini:{acct}"
+
+
+def _cred_api():
+    import ctypes
+    from ctypes import wintypes as W
+
+    class CRED(ctypes.Structure):
+        _fields_ = [("Flags", W.DWORD), ("Type", W.DWORD), ("TargetName", W.LPWSTR), ("Comment", W.LPWSTR),
+                    ("LastWritten", W.FILETIME), ("CredentialBlobSize", W.DWORD),
+                    ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)), ("Persist", W.DWORD),
+                    ("AttributeCount", W.DWORD), ("Attributes", ctypes.c_void_p), ("TargetAlias", W.LPWSTR),
+                    ("UserName", W.LPWSTR)]
+    return ctypes, CRED, ctypes.WinDLL("advapi32", use_last_error=True)
+
+
+def _cred_read(target: str) -> tuple[bytes, str] | None:
+    """(nội dung, tên người dùng) của mục; None = không có. Lỗi khác -> OSError (để không xoá nhầm)."""
+    ctypes, CRED, adv = _cred_api()
+    p = ctypes.POINTER(CRED)()
+    if not adv.CredReadW(target, 1, 0, ctypes.byref(p)):
+        err = ctypes.get_last_error()
+        if err == 1168:   # ERROR_NOT_FOUND
+            return None
+        raise OSError(f"CredRead {err}")
+    try:
+        c = p.contents
+        return ctypes.string_at(c.CredentialBlob, c.CredentialBlobSize), c.UserName or ""
+    finally:
+        adv.CredFree(p)
+
+
+def _cred_write(target: str, blob: bytes, user: str) -> None:
+    ctypes, CRED, adv = _cred_api()
+    buf = (ctypes.c_ubyte * len(blob)).from_buffer_copy(blob)
+    c = CRED(Type=1, TargetName=target, CredentialBlobSize=len(blob), CredentialBlob=buf, Persist=2, UserName=user)
+    if not adv.CredWriteW(ctypes.byref(c), 0):
+        raise OSError(f"CredWrite {ctypes.get_last_error()}")
+
+
+def _cred_delete(target: str) -> None:
+    ctypes, _, adv = _cred_api()
+    if not adv.CredDeleteW(target, 1, 0) and ctypes.get_last_error() != 1168:
+        raise OSError(f"CredDelete {ctypes.get_last_error()}")
+
+
+class _Busy(Exception):
+    pass
+
+
+class _Seat:
+    """Mục chung của agy chỉ chứa phiên của MỘT tài khoản tại một lúc: nhiều lệnh cùng tài khoản chạy song song được,
+    đổi sang tài khoản khác thì chờ các lệnh đang chạy xong."""
+
+    def __init__(self) -> None:
+        self.cv = threading.Condition()
+        self.cur: str | None = None
+        self.users = 0
+
+    def _file(self) -> Path:
+        return accounts.base() / "gemini-seat.txt"
+
+    def _save(self) -> None:
+        """Mục chung -> mục riêng của tài khoản đang ngồi (agy có thể vừa làm mới token / đăng nhập / đăng xuất)."""
+        try:
+            got = _cred_read(UNIFIED)
+            if got:
+                _cred_write(_slot(self.cur), got[0], "sutoon")
+            else:
+                _cred_delete(_slot(self.cur))
+        except OSError as e:
+            log.warning("gemini seat save: %s", e)
+
+    def acquire(self, acct: str, timeout: float | None = None) -> None:
+        if os.name != "nt":
+            return
+        with self.cv:
+            if self.cur is None:   # lần đầu: phiên đang có trong mục chung thuộc tài khoản ngồi lần trước (mặc định #1)
+                try:
+                    self.cur = self._file().read_text(encoding="utf-8").strip() or MAIN
+                except OSError:
+                    self.cur = MAIN
+                try:
+                    if _cred_read(_slot(self.cur)) is None:
+                        self._save()
+                except OSError as e:
+                    log.warning("gemini seat init: %s", e)
+            if not self.cv.wait_for(lambda: self.users == 0 or self.cur == acct, timeout):
+                raise _Busy()
+            if self.cur != acct:
+                self._save()
+                try:
+                    got = _cred_read(_slot(acct))
+                    if got:
+                        _cred_write(UNIFIED, got[0], "antigravity-unified")
+                    else:
+                        _cred_delete(UNIFIED)   # tài khoản chưa đăng nhập
+                except OSError as e:
+                    raise RuntimeError(f"Không đổi được phiên Gemini sang tài khoản khác ({e}).") from e
+                self.cur = acct
+                try:
+                    self._file().write_text(acct, encoding="utf-8")
+                except OSError:
+                    pass
+            self.users += 1
+
+    def release(self) -> None:
+        if os.name != "nt":
+            return
+        with self.cv:
+            self.users -= 1
+            if self.users == 0:
+                self._save()
+            self.cv.notify_all()
+
+    def forget(self, acct: str) -> None:
+        """Bỏ tài khoản: trả mục chung về tài khoản #1 rồi xoá mục riêng."""
+        if os.name != "nt":
+            return
+        if self.cur == acct:
+            try:
+                self.acquire(MAIN, 30)
+                self.release()
+            except (_Busy, RuntimeError) as e:
+                log.warning("gemini seat forget: %s", e)
+        try:
+            _cred_delete(_slot(acct))
+        except OSError:
+            pass
+
+
+_seat = _Seat()
+
+
+class _seated:
+    def __init__(self, acct: str, timeout: float | None = None) -> None:
+        self.acct, self.timeout = acct, timeout
+
+    def __enter__(self):
+        _seat.acquire(self.acct, self.timeout)
+        return self
+
+    def __exit__(self, *exc) -> None:
+        _seat.release()
+
+
 def _run(args: list[str], timeout: int = 30, **kw) -> subprocess.CompletedProcess:
     return subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
                           creationflags=FLAGS, stdin=kw.pop("stdin", subprocess.DEVNULL), **kw)
@@ -97,15 +249,77 @@ def state(refresh: bool = False, acct: str = MAIN) -> dict:
             r = _run([str(exe), "--version"], env=_env(acct))
             m = re.search(r"\d+\.\d+(?:\.\d+)?", r.stdout + r.stderr)
             info["version"] = m.group(0) if m else ""
-            r = _run([str(exe), "login", "--status"], env=_env(acct))
-            info["logged_in"] = r.returncode == 0
-            m = _EMAIL.search(r.stdout + "\n" + r.stderr) if info["logged_in"] else None
-            info["email"] = m.group(0) if m else ""
-        except (OSError, subprocess.TimeoutExpired) as e:
+            with _seated(acct, 5):
+                r = _run([str(exe), "login", "--status"], env=_env(acct))
+                info["logged_in"] = r.returncode == 0
+                m = _EMAIL.search(r.stdout + "\n" + r.stderr) if info["logged_in"] else None
+                info["email"] = m.group(0) if m else ""
+                if info["logged_in"]:
+                    info["quota"] = _quota(exe, acct)
+                    info["plan"], mail = _tier()
+                    info["email"] = info["email"] or mail
+        except _Busy:   # tài khoản khác đang chạy việc dài: giữ trạng thái cũ
+            if c:
+                return dict(c[1])
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as e:
             log.warning("agy state: %s", e)
     with _lock:
         _state[acct] = (time.time(), info)
     return dict(info)
+
+
+def _tier() -> tuple[str, str]:
+    """(tên gói, email) agy tự ghi kèm phiên đăng nhập (vd "Google AI Pro") — chỉ đọc hai trường này, không đọc token.
+    Gọi khi đang ngồi đúng tài khoản (_seated)."""
+    if os.name != "nt":
+        return "", ""
+    try:
+        got = _cred_read(UNIFIED)
+        d = json.loads(got[0].decode("utf-8")) if got else {}
+    except (OSError, ValueError):
+        return "", ""
+    return str(d.get("tier_display_name") or ""), str(d.get("id_token_email") or "")
+
+
+def _quota(exe: Path, acct: str) -> str:
+    """`agy usage`: hạn mức Gemini còn lại (agy không cho biết tên gói, chỉ cho hạn mức)."""
+    try:
+        r = _run([str(exe), "usage"], timeout=40, env=_env(acct))
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    got = {}
+    for line in r.stdout.splitlines():
+        f = [x.strip() for x in line.split("\t")]
+        if len(f) >= 3 and f[0].lower().startswith("gemini") and f[2].endswith("%"):
+            got["tuần" if "week" in f[1].lower() else "5 giờ" if "hour" in f[1].lower() else f[1]] = f[2]
+    return " · ".join(f"còn {v} ({k})" for k, v in got.items())
+
+
+def _ineligible(acct: str, since: float, out: str = "") -> str:
+    """Đã đăng nhập Google xong nhưng Google báo tài khoản CHƯA ĐỦ ĐIỀU KIỆN dùng Antigravity (agy coi như chưa đăng
+    nhập, `login --status` chỉ in "not signed in"). Lý do chỉ có trong nhật ký agy ghi trong lúc `agy login` chạy
+    -> đọc các nhật ký từ lúc bắt đầu đăng nhập để báo đúng lỗi, kèm link xác minh chính thức (accounts.google.com)."""
+    home = Path(_env(acct).get("USERPROFILE") or Path.home())
+    text, i = "", -1
+    try:
+        logs = sorted((f for f in (home / ".gemini" / "antigravity-cli" / "log").glob("cli-*.log")
+                       if f.stat().st_mtime >= since - 2), key=lambda f: f.stat().st_mtime, reverse=True)
+        for f in logs:
+            text = f.read_text(encoding="utf-8", errors="replace")
+            i = text.rfind("not eligible for Antigravity")
+            if i >= 0:
+                break
+    except OSError:
+        pass
+    if i < 0:   # dự phòng: chính `agy login` in lý do ra màn hình
+        text, i = out, out.rfind("not eligible")
+    if i < 0:
+        return ""
+    url = r"https://accounts\.google\.com/[^\s\"'<>]+"
+    m = re.search(url, text[i:]) or re.search(url, out)   # link xác minh: agy in ra màn hình, nhật ký thường không có
+    return ("Google báo tài khoản này chưa đủ điều kiện dùng Antigravity (Gemini): cần xác minh tài khoản Google, "
+            "hoặc đăng nhập bằng tài khoản Google cá nhân khác (gói Google AI Pro / Ultra)."
+            + (f" {m.group(0)}" if m else ""))
 
 
 def all_states(refresh: bool = False) -> list[dict]:
@@ -113,9 +327,10 @@ def all_states(refresh: bool = False) -> list[dict]:
     out = []
     for a in accounts.ids("gemini"):
         st = state(refresh, a)
-        out.append({**st, "id": a, "n": accounts.number("gemini", a),
-                    "logging_in": _login is not None and _login.poll() is None and _login_acct == a,
-                    "login_url": _login_url if _login_acct == a else "", **accounts.status("gemini", a)})
+        row = {**st, "id": a, "n": accounts.number("gemini", a),
+               "logging_in": _login is not None and _login.poll() is None and _login_acct == a,
+               "login_url": _login_url if _login_acct == a else "", **accounts.status("gemini", a)}
+        out.append(row)
     emails = [r["email"] for r in out if r["email"]]
     for r in out:
         r["shared_login"] = bool(r["email"]) and emails.count(r["email"]) > 1
@@ -137,6 +352,7 @@ def remove(acct: str) -> None:
     finally:
         with _lock:
             _state.pop(acct, None)
+        _seat.forget(acct)
         accounts.remove("gemini", acct)
 
 
@@ -157,12 +373,13 @@ def models(refresh: bool = False) -> list[dict]:
         return []
     out: list[dict] = []
     try:
-        r = _run([str(exe), "models"], timeout=60, env=_env(acct))
+        with _seated(acct, 30):
+            r = _run([str(exe), "models"], timeout=60, env=_env(acct))
         for line in r.stdout.splitlines():
             m = _MODEL_LINE.match(line)
             if m and not m.group(1).startswith(("slug", "model", "id")):
                 out.append({"id": m.group(1), "label": m.group(2)})
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except (OSError, RuntimeError, _Busy, subprocess.TimeoutExpired) as e:
         log.warning("agy models: %s", e)
     if out:
         with _lock:
@@ -190,23 +407,43 @@ def start_login(acct: str = MAIN) -> None:
             _login.terminate()
         _login_url, _login_acct = "", acct
         _state.pop(acct, None)
+    try:
+        _seat.acquire(acct, 10)
+    except _Busy:
+        raise RuntimeError("Gemini đang chạy việc bằng tài khoản khác — chờ xong rồi đăng nhập.") from None
+    with _lock:
         _login = subprocess.Popen([str(exe), "login"], env=_env(acct), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                                   creationflags=FLAGS)
-        threading.Thread(target=_read_login_link, args=(_login,), daemon=True).start()
+        threading.Thread(target=_read_login_link, args=(_login, acct, time.time()), daemon=True).start()
 
 
-def _read_login_link(proc: subprocess.Popen) -> None:
+def _read_login_link(proc: subprocess.Popen, acct: str = MAIN, t0: float = 0.0) -> None:
+    try:
+        _wait_login(proc, acct, t0)
+    finally:
+        _seat.release()
+
+
+def _wait_login(proc: subprocess.Popen, acct: str, t0: float) -> None:
     global _login_url, _models
-    if proc.stdout is None:
-        return
-    for line in proc.stdout:   # chỉ giữ link đăng nhập công khai của Google, không giữ log khác
+    said = []   # dòng agy báo tài khoản không đủ điều kiện (nếu có)
+    for line in proc.stdout or ():   # chỉ giữ link đăng nhập công khai của Google, không giữ log khác
         for url in re.findall(r"https://[^\s<>\"']+", line):
             if url.startswith(("https://accounts.google.com/", "https://antigravity.google/")) and proc is _login:
                 _login_url = url
+        if said or "eligible" in line:   # từ dòng báo lỗi trở đi (link xác minh in ngay sau)
+            said.append(line)
+    proc.wait()
     with _lock:
         _state.clear()   # đăng nhập xong / huỷ -> đọc lại trạng thái (mọi dòng: phát hiện phiên dùng chung)
         _models = None
+    # Trang trình duyệt báo "Sign-in complete" nhưng Google có thể từ chối tài khoản -> agy vẫn "chưa đăng nhập".
+    # Đọc lý do trong nhật ký agy ghi trong lúc đăng nhập và hiện lên dòng tài khoản (kèm link xác minh).
+    if t0 and proc is _login and not state(True, acct)["logged_in"]:
+        msg = _ineligible(acct, t0, "".join(said))
+        if msg:
+            accounts.fail("gemini", acct, msg)
 
 
 def login_info() -> dict:
@@ -221,7 +458,8 @@ def logout(acct: str = MAIN) -> None:
     if _login is not None and _login.poll() is None and _login_acct == acct:
         _login.terminate()
         _login, _login_url = None, ""
-    r = _run([str(exe), "logout"], timeout=60, env=_env(acct))
+    with _seated(acct, 30):
+        r = _run([str(exe), "logout"], timeout=60, env=_env(acct))
     with _lock:
         _state.clear()
         _models = None
@@ -313,7 +551,8 @@ def _generate_one(prompt: str, schema: dict, model: str, timeout: int, effort: s
         if effort in EFFORTS:
             args += ["--effort", effort]
         try:
-            r = _run(args, timeout=timeout + 60, cwd=tmp, env=_env(acct))
+            with _seated(acct):
+                r = _run(args, timeout=timeout + 60, cwd=tmp, env=_env(acct))
         except subprocess.TimeoutExpired as e:
             raise RuntimeError("Gemini quá thời gian trả lời. Hãy thử lại.") from e
     out: dict = {}

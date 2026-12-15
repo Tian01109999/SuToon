@@ -1563,11 +1563,12 @@ function acctList(prov, rows, box) {
   box.innerHTML = rows.map(r => {
     const ok = prov === "chatgpt" ? r.connected : r.logged_in;
     const who = r.email || (ok ? `Tài khoản ${PROV_VI[prov]} #${r.n}` : "");
-    const plan = r.plan ? ` · gói ${esc(r.plan[0].toUpperCase() + r.plan.slice(1))}` : "";
+    const plan = (r.plan ? ` · gói ${esc(r.plan[0].toUpperCase() + r.plan.slice(1))}` : "")
+      + (r.quota ? ` <span class="muted small">· hạn mức ${esc(r.quota)}</span>` : "");
     const st = r.logging_in ? `⏳ Đang chờ đăng nhập trên trình duyệt…${r.login_url ? ` <a href="${esc(r.login_url)}" target="_blank">Mở lại trang đăng nhập</a>` : ""}`
       : ok ? `✅ <b>${esc(who)}</b>${plan}` : `<span class="muted">Chưa đăng nhập</span>`;
     const err = r.error ? `<div class="acct-err">⚠️ ${esc(r.error).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank">mở trang xác minh</a>')} <span class="muted">· lúc ${hhmm(r.error_at)}${r.cooling ? " — đang dùng tài khoản khác" : ""}</span></div>` : "";
-    const shared = r.shared_login ? `<div class="acct-err">⚠️ Trùng tài khoản với dòng khác: bản Antigravity CLI trên máy này dùng chung một phiên đăng nhập Google, chưa tách được nhiều tài khoản.</div>` : "";
+    const shared = r.shared_login ? `<div class="acct-err">⚠️ Trùng tài khoản Google với dòng khác — đăng nhập lại dòng này bằng tài khoản Google khác.</div>` : "";
     return `<div class="acct${r.error ? " bad" : ""}"><span class="acct-n">#${r.n}</span>
       <div class="acct-main">${st}${r.active && ok ? ' <span class="acct-tag">đang dùng</span>' : ""}${err}${shared}</div>
       <div class="acct-btns"><button class="ghost" data-acct="login|${prov}|${esc(r.id)}">${ok ? "Đăng nhập lại" : "Đăng nhập"}</button>
@@ -1583,12 +1584,18 @@ async function acctAct(act, prov, aid) {
     message: `Đăng xuất ${who}. Các tài khoản ${PROV_VI[prov]} khác vẫn được dùng.`}))) return;
   if (act === "remove" && !(await uiConfirm({title: `Xoá tài khoản ${PROV_VI[prov]}?`, icon: "warn", tone: "danger", ok: "Xoá",
     message: `Đăng xuất và bỏ ${who} khỏi SửToon.`}))) return;
+  if (act === "login" || act === "add") {   // báo ngay: trình duyệt mở sau vài giây
+    const btn = document.querySelector(`[data-acct="${act}|${prov}|${aid}"]`) || (act === "add" && $(prov === "chatgpt" ? "#gptLogin" : prov === "claude" ? "#clLogin" : "#gemLogin"));
+    if (btn) { btn.disabled = true; btn.textContent = "Đang mở trình duyệt…"; }
+  }
   const url = act === "add" ? `/api/accounts/${prov}/add` : `/api/accounts/${prov}/${encodeURIComponent(aid)}/${act}`;
   try {
     const d = await api(url, {});
     if (prov === "chatgpt") { refreshGpt(); if (!gptPoll && act !== "remove" && act !== "logout") gptPoll = setInterval(refreshGpt, 2500); }
     else { gemModels = null; showClaude(d); }
   } catch (e) { uiError(e.message); }
+  const add = $(prov === "chatgpt" ? "#gptLogin" : prov === "claude" ? "#clLogin" : "#gemLogin");
+  if (act === "add" && add) { add.disabled = false; add.textContent = "+ Thêm tài khoản"; }
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-acct]");
@@ -2197,7 +2204,7 @@ function showGemini(a, g) {
   acctList("gemini", g.accounts || [], $("#gemAccts"));
   $("#gemInstall").hidden = !!g.installed;
   $("#gemInstall").disabled = ins.state === "running";
-  $("#gemLogin").hidden = true;   // agy chỉ giữ một tài khoản Google trên máy
+  $("#gemLogin").hidden = !g.installed;
   $("#gemEffort").value = a.gemini_effort || "";
   $("#gemPath").value = a.gemini_path || "";
   renderGemModels(a);

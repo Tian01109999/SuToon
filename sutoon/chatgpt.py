@@ -84,7 +84,10 @@ def connected(acct: str | None = None) -> bool:
 
 def _read_account(acct: str, timeout: float = 25.0) -> dict | None:
     """Hỏi Codex app-server (`account/read`) tài khoản đang đăng nhập — chỉ lấy email/gói/workspace."""
-    res = _app_server("account/read", {"refreshToken": False}, acct, timeout)
+    errs: list[str] = []
+    res = _app_server("account/read", {"refreshToken": False}, acct, timeout, errs)
+    if errs:
+        return {"error": errs[0]}
     acc = (res or {}).get("account") or {}
     if acc.get("type") != "chatgpt":
         return None
@@ -96,10 +99,13 @@ def account(acct: str = MAIN) -> dict | None:
     with _account_lock:
         if acct not in _account:
             try:
-                _account[acct] = _read_account(acct) or {}
+                info = _read_account(acct) or {}
             except (OSError, RuntimeError):
                 return None
-        return _account[acct] or None
+            if not info.get("email"):
+                return info or None   # lỗi / chưa đọc được: không giữ lại, lần sau hỏi lại
+            _account[acct] = info
+        return _account[acct]
 
 
 def _one_state(acct: str) -> dict:
@@ -108,6 +114,12 @@ def _one_state(acct: str) -> dict:
         with _account_lock:
             _account.pop(acct, None)
     info = account(acct) if ok else None
+    err = (info or {}).get("error", "")
+    if err and re.search(r"revoked|sign in again|log ?in again|401|expired", err, re.I):
+        # Codex vẫn còn tệp đăng nhập (login status = có) nhưng OpenAI đã thu hồi phiên -> thực chất là chưa đăng nhập
+        ok = False
+        if not accounts.status("chatgpt", acct)["error"]:
+            accounts.fail("chatgpt", acct, "Phiên đăng nhập ChatGPT đã hết hạn hoặc bị thu hồi — bấm Đăng nhập lại.")
     plan = (info or {}).get("plan", "")
     return {"id": acct, "n": accounts.number("chatgpt", acct), "connected": ok, "email": (info or {}).get("email", ""),
             "plan": PLAN_NAMES.get(plan.lower(), plan.title()) if plan else "",
@@ -203,8 +215,9 @@ _models_lock = threading.Lock()
 EFFORT_VI = {"minimal": "Tối thiểu", "low": "Nhanh", "medium": "Vừa", "high": "Kỹ", "xhigh": "Rất kỹ", "max": "Tối đa"}
 
 
-def _app_server(method: str, params: dict, acct: str = MAIN, timeout: float = 40.0) -> dict | None:
-    """Gọi một phương thức của Codex app-server (JSON-RPC qua stdin/stdout)."""
+def _app_server(method: str, params: dict, acct: str = MAIN, timeout: float = 40.0,
+                errors: list | None = None) -> dict | None:
+    """Gọi một phương thức của Codex app-server (JSON-RPC qua stdin/stdout). Lỗi máy chủ trả -> thêm vào `errors`."""
     proc = subprocess.Popen(command("app-server"), env=environment(acct), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", creationflags=FLAGS)
     timer = threading.Timer(timeout, proc.kill)
@@ -222,6 +235,8 @@ def _app_server(method: str, params: dict, acct: str = MAIN, timeout: float = 40
             except ValueError:
                 continue
             if msg.get("id") == 2:
+                if errors is not None and msg.get("error"):
+                    errors.append(str(msg["error"].get("message") or msg["error"]))
                 return msg.get("result")
         return None
     except OSError:
