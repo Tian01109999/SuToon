@@ -35,6 +35,9 @@ const SWATCH = ["#ffffff", "#000000", "#ffd400", "#ff7a00", "#ff3b30", "#c8102e"
 const msg = s => { $("#thMsg").textContent = s || ""; };
 const busy = d => { T.busy = Math.max(0, T.busy + d); $("#thBusy").hidden = !T.busy; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const SX = it => it.type === "text" ? 1 : (it.sx || 1);   // chữ không bao giờ bị kéo méo
+const SY = it => it.type === "text" ? 1 : (it.sy || 1);
+const textMargin = it => Math.max(it.box ? it.boxPad : 0, (it.strokeW || 0) + (it.stroke2W || 0)) + 4;
 const fonts = () => abc(T.info?.fonts?.fonts || []);
 const fontOf = id => fonts().find(f => f.id === id) || fonts()[0];
 const fam = id => "thf_" + id;
@@ -181,26 +184,45 @@ function setFont(g, it) {
   g.font = `${it.italic ? "italic " : ""}${it.weight || f?.default_weight || 700} ${it.size}px "${f ? fam(f.id) : "Segoe UI"}", "Segoe UI"`;
   g.letterSpacing = (it.spacing || 0) + "px";
 }
-function textBox(g, it) {
+function textBox(g, it) {   // dòng chữ (tự xuống dòng theo bề rộng khung wrapW nếu có) + kích thước
   setFont(g, it);
-  const lines = textLines(it).map(rs => {
+  const lines = [];
+  for (const rs of textLines(it)) {
+    const toks = [];
+    for (const r of rs) r.t.split(/(\s+)/).forEach(p => { if (p) toks.push({t: p, a: r.a, sp: /^\s+$/.test(p)}); });
+    let cur = [], w = 0;
+    const push = () => { while (cur.length && cur[cur.length - 1].sp) cur.pop(); lines.push(cur); cur = []; w = 0; };
+    for (const tk of toks) {
+      tk.w = g.measureText(tk.t).width;
+      if (tk.sp && !cur.length) continue;
+      if (it.wrapW && !tk.sp && cur.length && w + tk.w > it.wrapW) push();
+      cur.push(tk); w += tk.w;
+    }
+    push();
+  }
+  const out = lines.map(tks => {   // gộp các mẩu liền nhau cùng màu
+    const rs = [];
+    for (const tk of tks) {
+      const last = rs[rs.length - 1];
+      if (last && last.a === tk.a) last.t += tk.t; else rs.push({t: tk.t, a: tk.a});
+    }
     rs.forEach(r => { r.w = g.measureText(r.t).width; });
     return {rs, w: rs.reduce((a, r) => a + r.w, 0)};
   });
   const m = g.measureText("ẬỸÂHgyp");
-  const lh = it.size * (it.lineH || 1), maxW = Math.max(1, ...lines.map(l => l.w));
-  return {lines, lh, maxW, bh: lh * lines.length, asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent};
+  const lh = it.size * (it.lineH || 1), maxW = Math.max(1, it.wrapW || 0, ...out.map(l => l.w));
+  const th = lh * out.length, bh = Math.max(th, it.boxH || 0);
+  return {lines: out, lh, maxW, bh, oy: (bh - th) / 2, asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent};
 }
 function drawText(g, it) {
   if (!fontReady(it.font)) ensureFont(it.font).then(redraw);
   g.save();
   const L = textBox(g, it);
-  const pad = it.box ? it.boxPad : 0, sw = (it.strokeW || 0) + (it.stroke2W || 0);
-  it._bw = L.maxW + 2 * Math.max(pad, sw) + 8;
-  it._bh = L.bh + 2 * Math.max(pad, sw) + 8;
+  const pad = it.box ? it.boxPad : 0;
+  it._bw = L.maxW + 2 * textMargin(it);
+  it._bh = L.bh + 2 * textMargin(it);
   g.translate(it.x, it.y);
   g.rotate((it.rot || 0) * Math.PI / 180);
-  g.scale(it.sx || 1, it.sy || 1);
   g.globalAlpha = (it.opacity ?? 100) / 100;
   const shadow = on => {
     if (on && it.shadow > 0) {
@@ -216,7 +238,7 @@ function drawText(g, it) {
     g.fill();
   }
   const xOf = l => it.align === "left" ? -L.maxW / 2 : it.align === "right" ? L.maxW / 2 - l.w : -l.w / 2;
-  const yOf = i => -L.bh / 2 + i * L.lh + (L.lh + L.asc - L.desc) / 2;
+  const yOf = i => -L.bh / 2 + L.oy + i * L.lh + (L.lh + L.asc - L.desc) / 2;
   const passes = [];
   if (it.stroke2W > 0) passes.push({w: 2 * ((it.strokeW || 0) + it.stroke2W), c: it.stroke2});
   if (it.strokeW > 0) passes.push({w: 2 * it.strokeW, c: it.stroke});
@@ -251,7 +273,7 @@ function drawOverlay(g) {
   if (it && it._bw) {
     g.translate(it.x, it.y);
     g.rotate((it.rot || 0) * Math.PI / 180);
-    const w = it._bw * (it.sx || 1), h = it._bh * (it.sy || 1);
+    const w = it._bw * SX(it), h = it._bh * SY(it);
     g.strokeStyle = "#ffd400";
     g.lineWidth = 3;
     g.setLineDash([12, 7]);
@@ -296,10 +318,10 @@ function local(it, x, y) {
 }
 function localS(it, x, y) {   // toạ độ trong lớp, đã bỏ phần kéo giãn
   const [lx, ly] = local(it, x, y);
-  return [lx / (it.sx || 1), ly / (it.sy || 1)];
+  return [lx / SX(it), ly / SY(it)];
 }
 function handles(it) {   // vị trí tay nắm (toạ độ lớp đã xoay, chưa bỏ giãn)
-  const w = it._bw * (it.sx || 1) / 2, h = it._bh * (it.sy || 1) / 2;
+  const w = it._bw * SX(it) / 2, h = it._bh * SY(it) / 2;
   return [{x: -w, y: -h, k: "c"}, {x: w, y: -h, k: "c"}, {x: -w, y: h, k: "c"}, {x: w, y: h, k: "c"},
     {x: -w, y: 0, k: "x"}, {x: w, y: 0, k: "x"}, {x: 0, y: -h, k: "y"}, {x: 0, y: h, k: "y"}];
 }
@@ -332,7 +354,8 @@ cv.addEventListener("pointerdown", e => {
   const [x, y] = toCanvas(e), hd = hitHandle(x, y);
   if (hd) {   // kéo tay nắm: giãn ngang / dọc hoặc phóng to đều quanh tâm
     const it = T.st.items[T.sel];
-    T.drag = {x, y, hd, sx: it.sx || 1, sy: it.sy || 1, size: it.size, scale: it.scale,
+    T.drag = {x, y, hd, sx: it.sx || 1, sy: it.sy || 1, size: it.size, scale: it.scale, cx: it.x, cy: it.y,
+      wrapW: it.wrapW || 0, boxH: it.boxH || 0, hw: it._bw * SX(it) / 2, hh: it._bh * SY(it) / 2,
       d0: Math.max(4, Math.hypot(hd.x, hd.y)), moved: false};
   } else {
     const i = hit(x, y), it = T.st.items[i];
@@ -349,16 +372,30 @@ cv.addEventListener("pointermove", e => {
   const [x, y] = toCanvas(e);
   d.moved = true;
   if (d.hd) {
-    const it = T.st.items[T.sel], [lx, ly] = local(it, x, y), h = d.hd;
-    if (h.k === "x") it.sx = clamp(d.sx * Math.abs(lx) / Math.max(4, Math.abs(h.x)), 0.15, 6);
-    else if (h.k === "y") it.sy = clamp(d.sy * Math.abs(ly) / Math.max(4, Math.abs(h.y)), 0.15, 6);
-    else {
+    const it = T.st.items[T.sel], h = d.hd, a = (it.rot || 0) * Math.PI / 180;
+    const ca = Math.cos(a), sa = Math.sin(a), rx = x - d.cx, ry = y - d.cy;
+    const lx = rx * ca + ry * sa, ly = -rx * sa + ry * ca;   // toạ độ trong lớp lúc bắt đầu kéo
+    if (h.k === "x" || h.k === "y") {   // kéo một cạnh: cạnh đối diện đứng yên
+      const vert = h.k === "y", sg = Math.sign(vert ? h.y : h.x), half = vert ? d.hh : d.hw;
+      const edge = vert ? ly : lx, size = Math.max(24, sg * edge + half);
+      const c = sg * (size / 2 - half);   // tâm mới: cạnh đối diện (-sg·half) giữ nguyên
+      if (it.type === "text") {
+        const m2 = 2 * textMargin(it);
+        if (vert) it.boxH = Math.max(0, size - m2); else it.wrapW = Math.max(it.size * 0.8, size - m2);
+      } else if (vert) it.sy = clamp(size / it._bh, 0.15, 6);
+      else it.sx = clamp(size / it._bw, 0.15, 6);
+      it.x = d.cx + (vert ? -sa * c : ca * c);
+      it.y = d.cy + (vert ? ca * c : sa * c);
+    } else {
       const f = Math.hypot(lx, ly) / d.d0;
-      if (it.type === "text") it.size = clamp(Math.round(d.size * f), 10, 400);
-      else it.scale = clamp(d.scale * f, 0.03, 5);
+      if (it.type === "text") {
+        it.size = clamp(Math.round(d.size * f), 10, 400);
+        if (d.wrapW) it.wrapW = d.wrapW * f;
+        if (d.boxH) it.boxH = d.boxH * f;
+      } else it.scale = clamp(d.scale * f, 0.03, 5);
       syncField("size"); syncField("scale");
     }
-    syncField("sx"); syncField("sy");
+    syncField("sx"); syncField("sy"); syncField("wrapW"); syncField("boxH");
     redraw();
     return;
   }
@@ -560,7 +597,7 @@ function removeSel() {
   if (T.sel < 0) return;
   T.st.items.splice(T.sel, 1);
   T.sel = -1;
-  renderSel(); redraw(); autosave();
+  renderSel(); renderLeft(); redraw(); autosave();
 }
 function dupSel() {
   const it = T.st.items[T.sel];
@@ -669,8 +706,20 @@ function renderBgCtl() {
     + `<div class="th-hint">Bấm vào chỗ trống trên ảnh rồi kéo để dời nền.</div>`;
   bind(box, b, k => { if (k === "zoom") clampBg(); });
 }
-function renderLeft() {
-  const sg = T.info.suggest;
+function renderLeft() {   // gợi ý nhân vật: xếp theo số câu thoại ×2 + số shot (máy chủ: thumbnail.suggest)
+  const box = $("#thSuggest"), cs = (T.info?.suggest.characters || []).filter(c => c.shots || c.lines);
+  const on = new Set((T.st?.items || []).filter(i => i.type === "char").map(i => i.asset));
+  box.innerHTML = cs.slice(0, 12).map((c, i) => {
+    const li = (S.lib?.characters || []).find(x => x.id === c.asset);
+    return `<button data-sug="${i}" class="${on.has(c.asset) ? "on" : ""}" title="${esc(c.name)}: ${c.shots} shot, ${c.lines} câu thoại — bấm để thêm vào thumbnail">
+      <span class="im" style="background-image:url('${li ? li.thumb + (li.ai ? "?v=" + (li.v || "") : "") : ""}')"></span>
+      <span class="nm">${esc(c.name)}</span><span class="ct">${c.shots} shot · ${c.lines} thoại</span></button>`;
+  }).join("") || `<span class="muted small">Phim chưa có nhân vật nào xuất hiện trong shot.</span>`;
+  $$("[data-sug]", box).forEach(b => b.onclick = async () => {
+    if (!T.st) return;
+    const it = await addChar(cs[+b.dataset.sug]);
+    if (it) renderLeft();
+  });
 }
 function renderSel() {
   const bar = $("#thSelBar"), it = T.st?.items[T.sel];
@@ -739,11 +788,20 @@ function renderProps() {
       + f.col("glowColor", "Bóng mờ", "glow", 0, 80) + f.chk("sil", "Bóng đen (ẩn mặt)")
       + (it.sil ? f.col("silColor", "Màu bóng") : "") + `</div>`;
   }
-  if (it.sx === undefined) it.sx = 1;
-  if (it.sy === undefined) it.sy = 1;
-  h += `<div class="grp"><h5>Chung</h5>` + f.rng("rot", "Xoay", -180, 180) + f.rng("sx", "Giãn ngang", 0.15, 4, 0.01)
-    + f.rng("sy", "Giãn dọc", 0.15, 4, 0.01) + f.rng("opacity", "Độ đậm nhạt", 5, 100)
-    + `<div class="th-hint">Kéo tay nắm trên khung: cạnh trái/phải giãn ngang, cạnh trên/dưới giãn dọc, góc phóng to đều.</div></div>`;
+  if (it.type === "text") {
+    if (it.wrapW === undefined) it.wrapW = 0;
+    if (it.boxH === undefined) it.boxH = 0;
+    h += `<div class="grp"><h5>Chung</h5>` + f.rng("rot", "Xoay", -180, 180)
+      + f.rng("wrapW", "Rộng khung chữ", 0, 1280) + f.rng("boxH", "Cao khung chữ", 0, 720)
+      + f.rng("opacity", "Độ đậm nhạt", 5, 100)
+      + `<div class="th-hint">Kéo chấm tròn cạnh trái/phải để nới / thu vùng chữ (chữ tự xuống dòng, không méo), cạnh trên/dưới để đổi chiều cao vùng; ô vuông ở góc để phóng to chữ. Rộng = 0: không tự xuống dòng.</div></div>`;
+  } else {
+    if (it.sx === undefined) it.sx = 1;
+    if (it.sy === undefined) it.sy = 1;
+    h += `<div class="grp"><h5>Chung</h5>` + f.rng("rot", "Xoay", -180, 180) + f.rng("sx", "Giãn ngang", 0.15, 4, 0.01)
+      + f.rng("sy", "Giãn dọc", 0.15, 4, 0.01) + f.rng("opacity", "Độ đậm nhạt", 5, 100)
+      + `<div class="th-hint">Kéo tay nắm trên khung: cạnh trái/phải giãn ngang, cạnh trên/dưới giãn dọc, góc phóng to đều.</div></div>`;
+  }
   box.innerHTML = h;
   bind(box, it, (k, el) => {
     if (CHAR_KEYS.has(k)) refetchChar(it);
@@ -801,6 +859,7 @@ function renderSaved() {
 }
 function renderAll() {
   renderPropSel();
+  renderLeft();
   renderBgCtl();
   renderSel();
   renderSaved();

@@ -562,3 +562,9 @@ body.locked{overflow:hidden}
 
 .snd-ai-row{align-items:center;flex-wrap:wrap;gap:8px}
 #thPropSel{flex:1;min-width:0}
+.th-sug{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-height:300px;overflow:auto}
+.th-sug button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px;min-width:0}
+.th-sug button.on{border-color:var(--gold)}
+.th-sug .im{width:100%;aspect-ratio:1;border-radius:5px;background:#0f0c0a center/contain no-repeat}
+.th-sug .nm{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th-sug .ct{font-size:10px;color:var(--muted);white-space:nowrap}
