@@ -900,6 +900,10 @@ function soundBox(s) {
         <label>Âm lượng hiệu ứng<span class="vr"><input type="range" id="dSfxVol" min="0" max="200" step="5" value="${Math.round((s.sfx_vol ?? 1) * 100)}">
           <span class="vv" id="dSfxVolV">${Math.round((s.sfx_vol ?? 1) * 100)}%</span></span></label>
       </div>
+      <div class="ctl snd-ai-row"><span class="muted">Kho chưa có âm hợp?</span>
+        <button class="ai-btn" data-sndai="sfx" title="Mô tả tiếng động cần có, ${AIN()} soạn rồi app tổng hợp, lưu vào kho và thêm vào shot này">✨ ${AIN()} tạo hiệu ứng</button>
+        <button class="ai-btn" data-sndai="ambience" title="${AIN()} tạo tiếng nền mới, lưu vào kho và đặt cho shot này">✨ Tạo tiếng nền</button>
+        <button class="ai-btn" data-sndai="music" title="${AIN()} tạo bản nhạc mới, lưu vào kho và đặt làm nhạc nền từ shot này">✨ Tạo nhạc nền</button></div>
       <div class="sub">Âm lượng riêng shot này, nhân với mức chung ở tab Cài đặt (100% = như mức chung, 0% = tắt).</div>
       <div class="sub">Nhạc nền chỉ có trong phim xuất cuối (tự nhỏ lại khi có lời). Bản nhạc cho từng tâm trạng và tiếng nền cho từng bối cảnh của dự án (tập) này chỉnh ở nút “🎵 Âm thanh dự án”.</div>
     </div></div>`;
@@ -927,6 +931,15 @@ function soundWire(s, box) {
   };
   for (const [r, v] of [["#dAmbVol", "#dAmbVolV"], ["#dSfxVol", "#dSfxVolV"]])
     $(r, box).oninput = () => $(v, box).textContent = $(r, box).value + "%";
+  $$("[data-sndai]", box).forEach(b => b.onclick = async () => {
+    await (S.autoFlush ? S.autoFlush() : null);   // lưu chỉnh sửa đang dở trước khi AI gắn âm mới vào shot
+    const kind = b.dataset.sndai, loc = s.location || {}, where = loc.label || loc.name || "";
+    const ctx = s.text ? `: ${s.text.slice(0, 300)}` : "";
+    const desc = kind === "sfx" ? `(Tả tiếng động cần có) — trong cảnh${ctx}`
+      : kind === "ambience" ? `Tiếng nền cho bối cảnh ${where}${loc.desc ? ` (${loc.desc})` : ""}`
+      : `Nhạc nền cho đoạn phim${ctx}`;
+    sndAiOpen({kind, desc, mood: kind === "music" && s.music_mood && s.music_mood !== "none" ? s.music_mood : "", shot: s.id});
+  });
   $("#dAmbPlay", box).onclick = () => {
     const id = $("#dAmb", box).value || s.ambience_now;
     const it = S.snd.ambience.find(x => x.id === id); if (it) sndPlay(`/assets/sfx/${it.file}`);
@@ -1965,7 +1978,7 @@ $("#libTheme").onchange = renderLibrary;
 // Nghe thử (▶), lọc theo chủ đề; AI soạn công thức -> app tự tổng hợp -> lưu vào kho (mã ai_*), xoá / sửa theo góp ý.
 const SND_KIND = {snd_sfx: "sfx", snd_ambience: "ambience", snd_music: "music"};
 const SND_VI = {sfx: "hiệu ứng âm thanh", ambience: "tiếng nền", music: "nhạc nền"};
-const SA = {poll: null, result: null};
+const SA = {poll: null, result: null, shot: null};
 const sndUrl = (kind, file) => `/assets/${kind === "music" ? "music" : "sfx"}/${file}`;
 const fmtDur = d => d == null ? "" : d >= 60 ? `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, "0")}` : `${(+d).toFixed(1)}s`;
 function sndThemeOpts(sel, first) {
@@ -2030,9 +2043,9 @@ function sndAiMoods(mood) {
     Object.entries(moods).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
   $("#sndAiMood").value = mood && mood in moods ? mood : "";
 }
-function sndAiOpen({kind = "sfx", theme = "", mood = "", desc = "", result = null} = {}) {
-  SA.result = result;
-  $("#sndAiTitle").textContent = `✨ Tạo âm thanh bằng ${AIN()}`;
+function sndAiOpen({kind = "sfx", theme = "", mood = "", desc = "", result = null, shot = null} = {}) {
+  SA.result = result; SA.shot = shot && S.proj ? shot : null;
+  $("#sndAiTitle").textContent = `✨ Tạo âm thanh bằng ${AIN()}` + (SA.shot ? ` — shot ${SA.shot}` : "");
   sndThemeOpts($("#sndAiTheme"), "Tự chọn");
   $("#sndAiKind").value = kind; $("#sndAiTheme").value = theme || "";
   sndAiMoods(mood);
@@ -2059,7 +2072,7 @@ function sndAiShow(j) {
   }
   $("#sndAiFbWrap").hidden = !r;
   $("#sndAiDelete").hidden = !r;
-  $("#sndAiGo").textContent = r ? "↻ Tạo bản sửa theo góp ý" : "✨ Tạo";
+  $("#sndAiGo").textContent = r ? "↻ Tạo bản sửa theo góp ý" : SA.shot ? "✨ Tạo và gắn vào shot" : "✨ Tạo";
   for (const id of ["#sndAiGo", "#sndAiDelete", "#sndAiKind", "#sndAiTheme", "#sndAiMood"]) $(id).disabled = running;
 }
 async function sndAiStart() {
@@ -2068,7 +2081,8 @@ async function sndAiStart() {
   const kind = $("#sndAiKind").value, r = SA.result;
   try {
     const j = await api("/api/ai-sound", {kind, desc, theme: $("#sndAiTheme").value, mood: kind === "music" ? $("#sndAiMood").value : "",
-                                         feedback: $("#sndAiFeedback").value, base: r && r.kind === kind ? r.id : ""});
+                                         feedback: $("#sndAiFeedback").value, base: r && r.kind === kind ? r.id : "",
+                                         project: SA.shot ? S.proj : "", sid: SA.shot || ""});
     sndAiShow(j); sndAiFollow();
   } catch (e) { sndAiShow({state: "error", message: e.message}); }
 }
@@ -2086,7 +2100,8 @@ function sndAiFollow() {
       sndAiMoods($("#sndAiMood").value);
       if (j.result.kind === "music") $("#sndAiMood").value = "";
       renderLibrary();
-      if (S.data && S.sel && typeof renderDetail === "function") renderDetail();   // hộp âm thanh của shot thấy âm mới
+      if (j.sid && j.project === S.proj) apply(await api("/api/projects/" + enc(S.proj)));   // âm mới đã gắn vào shot
+      else if (S.data && S.sel && typeof renderDetail === "function") renderDetail();   // hộp âm thanh của shot thấy âm mới
     }
     sndAiShow(j);
     if (j.state === "done" && SA.result) sndPlay($("#sndAiResult .snd-play")?.dataset.play);   // nghe ngay bản mới
@@ -2592,3 +2607,131 @@ function paceRenderVideos() {
     catch (err) { uiError(err.message); }
   });
 }
+
+// ------------------------------------------------------------------ thanh thả chọn có ô tìm kiếm
+// Mọi <select> từ SS_MIN lựa chọn trở lên: bấm mở thì hiện danh sách riêng có ô tìm ở trên cùng (gõ không dấu vẫn
+// khớp, giữ nhóm optgroup). Chọn xong gán select.value và phát sự kiện change như chọn bình thường.
+const SS_MIN = 8;
+const ssFold = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+const SS = {box: null, sel: null, rows: [], act: -1};
+function ssEligible(sel) {
+  return sel && sel.tagName === "SELECT" && !sel.multiple && !sel.disabled && sel.size <= 1 && sel.options.length >= SS_MIN &&
+         !sel.hasAttribute("data-nosearch");
+}
+function ssClose(focus = true) {
+  if (!SS.box) return;
+  SS.box.remove(); SS.box = null;
+  const s = SS.sel; SS.sel = null; SS.rows = []; SS.act = -1;
+  if (focus && s) s.focus({preventScroll: true});
+}
+function ssPick(i) {
+  const r = SS.rows[i], s = SS.sel;
+  if (!r || r.disabled || !s) return;
+  const changed = s.value !== r.value || s.selectedIndex !== r.index;
+  s.selectedIndex = r.index;
+  ssClose();
+  if (changed) { s.dispatchEvent(new Event("input", {bubbles: true})); s.dispatchEvent(new Event("change", {bubbles: true})); }
+}
+function ssSetAct(i, scroll = true) {
+  const vis = SS.rows.filter(r => !r.el.hidden && !r.disabled);
+  if (!vis.length) { SS.act = -1; return; }
+  SS.rows.forEach(r => r.el.classList.remove("act"));
+  const r = SS.rows[i] && !SS.rows[i].el.hidden && !SS.rows[i].disabled ? SS.rows[i] : vis[0];
+  SS.act = SS.rows.indexOf(r);
+  r.el.classList.add("act");
+  if (scroll) r.el.scrollIntoView({block: "nearest"});
+}
+function ssMove(d) {
+  const vis = SS.rows.map((r, i) => i).filter(i => !SS.rows[i].el.hidden && !SS.rows[i].disabled);
+  if (!vis.length) return;
+  const k = vis.indexOf(SS.act);
+  ssSetAct(vis[k < 0 ? 0 : Math.max(0, Math.min(vis.length - 1, k + d))]);
+}
+function ssFilter(q) {
+  const f = ssFold(q.trim());
+  const words = f.split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const r of SS.rows) {
+    const ok = !words.length || words.every(w => r.key.includes(w));
+    r.el.hidden = !ok; shown += ok;
+  }
+  SS.box.querySelectorAll(".ss-grp").forEach(g => {
+    let n = g.nextElementSibling, any = false;
+    while (n && !n.classList.contains("ss-grp")) { if (!n.hidden && n.classList.contains("ss-opt")) any = true; n = n.nextElementSibling; }
+    g.hidden = !any;
+  });
+  SS.box.querySelector(".ss-empty").hidden = shown > 0;
+  ssSetAct(words.length ? -1 : SS.act);
+}
+function ssOpen(sel) {
+  ssClose(false);
+  SS.sel = sel;
+  const box = document.createElement("div");
+  box.className = "ss-pop";
+  box.innerHTML = `<input class="ss-q" type="text" placeholder="🔍 Tìm…" autocomplete="off"><div class="ss-list"></div><div class="ss-empty muted" hidden>Không có lựa chọn khớp</div>`;
+  const list = box.querySelector(".ss-list");
+  let grp = null;
+  [...sel.options].forEach((o, index) => {
+    if (o.hidden) return;
+    const g = o.parentElement.tagName === "OPTGROUP" ? o.parentElement : null;
+    if (g !== grp) {
+      grp = g;
+      if (g) { const h = document.createElement("div"); h.className = "ss-grp"; h.textContent = g.label; list.appendChild(h); }
+    }
+    const el = document.createElement("div");
+    el.className = "ss-opt" + (g ? " in-grp" : "") + (o.disabled ? " dis" : "") + (index === sel.selectedIndex ? " cur" : "");
+    el.textContent = o.textContent;
+    if (o.title) el.title = o.title;
+    const row = {el, index, value: o.value, disabled: o.disabled, key: ssFold(`${o.textContent} ${g ? g.label : ""} ${o.value}`)};
+    el.onmousedown = e => e.preventDefault();
+    el.onclick = () => ssPick(SS.rows.indexOf(row));
+    el.onmousemove = () => { if (SS.act !== SS.rows.indexOf(row)) ssSetAct(SS.rows.indexOf(row), false); };
+    SS.rows.push(row);
+    list.appendChild(el);
+  });
+  document.body.appendChild(box);
+  SS.box = box;
+  // vị trí: ngay dưới (hoặc trên nếu không đủ chỗ) thanh chọn
+  const r = sel.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
+  const w = Math.min(Math.max(r.width, 260), vw - 16);
+  box.style.width = w + "px";
+  box.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + "px";
+  const below = vh - r.bottom - 8, above = r.top - 8;
+  const h = Math.min(420, Math.max(below, above));
+  list.style.maxHeight = (h - 46) + "px";
+  if (below >= Math.min(300, h) || below >= above) box.style.top = (r.bottom + 2) + "px";
+  else box.style.bottom = (vh - r.top + 2) + "px";
+  const q = box.querySelector(".ss-q");
+  q.oninput = () => ssFilter(q.value);
+  q.onkeydown = e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); ssMove(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); ssMove(-1); }
+    else if (e.key === "PageDown") { e.preventDefault(); ssMove(10); }
+    else if (e.key === "PageUp") { e.preventDefault(); ssMove(-10); }
+    else if (e.key === "Enter") { e.preventDefault(); ssPick(SS.act); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ssClose(); }
+    else if (e.key === "Tab") ssClose();
+  };
+  ssSetAct(SS.rows.findIndex(x => x.index === sel.selectedIndex));
+  const cur = SS.rows[SS.act]?.el;
+  if (cur) list.scrollTop = cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2;
+  q.focus();
+}
+document.addEventListener("mousedown", e => {
+  if (SS.box && !SS.box.contains(e.target)) {
+    const same = e.target === SS.sel;
+    ssClose(false);
+    if (same) { e.preventDefault(); return; }   // bấm lại vào thanh chọn: đóng
+  }
+  const sel = e.target.closest?.("select");
+  if (e.button === 0 && ssEligible(sel)) { e.preventDefault(); sel.focus({preventScroll: true}); ssOpen(sel); }
+}, true);
+document.addEventListener("keydown", e => {
+  const sel = e.target;
+  if (SS.box || !ssEligible(sel)) return;
+  if ((e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) || e.key === "F4" || e.key === " " || e.key === "Enter") {
+    e.preventDefault(); ssOpen(sel);
+  }
+}, true);
+window.addEventListener("resize", () => ssClose(false));
+document.addEventListener("scroll", e => { if (SS.box && !SS.box.contains(e.target)) ssClose(false); }, true);

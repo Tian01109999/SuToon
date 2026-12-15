@@ -1145,7 +1145,7 @@ def ai_sound_create(body: dict = Body(...)):
     try:
         return ai_sound.start(str(body.get("kind", "")), str(body.get("desc", ""))[:2000], str(body.get("theme", "")),
                               str(body.get("mood", ""))[:40], str(body.get("feedback", ""))[:1000],
-                              str(body.get("base", ""))[:80])
+                              str(body.get("base", ""))[:80], str(body.get("project") or ""), str(body.get("sid") or ""))
     except Exception as e:  # noqa: BLE001
         raise _err(e)
 

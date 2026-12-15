@@ -544,3 +544,19 @@ body.locked{overflow:hidden}
 .snd-ai-box{width:min(640px,94vw)}
 .snd-ai-box .ai-form{padding:2px 0}
 .snd-ai-result[hidden],#sndAiMoodWrap[hidden],#sndAiFbWrap[hidden]{display:none}
+
+/* thanh thả chọn có ô tìm kiếm (app.js: ssOpen) */
+.ss-pop{position:fixed;z-index:1000;background:var(--panel);border:1px solid var(--gold);border-radius:8px;box-shadow:0 8px 28px #000a;
+  display:flex;flex-direction:column;padding:6px;gap:6px}
+.ss-q{width:100%;box-sizing:border-box;color:var(--text)}
+.ss-list{overflow:auto;min-height:40px}
+.ss-grp{font-weight:700;color:var(--gold);font-size:13px;padding:6px 8px 3px}
+.ss-grp[hidden],.ss-opt[hidden],.ss-empty[hidden]{display:none}
+.ss-opt{padding:5px 10px;border-radius:4px;cursor:pointer;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-opt.in-grp{padding-left:20px}
+.ss-opt.cur{color:var(--gold)}
+.ss-opt.act{background:#5a4a3a}
+.ss-opt.dis{opacity:.45;cursor:default}
+.ss-empty{font-size:13px;padding:6px 8px}
+
+.snd-ai-row{align-items:center;flex-wrap:wrap;gap:8px}

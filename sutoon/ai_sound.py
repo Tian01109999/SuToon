@@ -250,21 +250,49 @@ def delete(kind: str, aid: str) -> None:
         (_dir(kind) / f"{aid}{ext}").unlink(missing_ok=True)
 
 
-def start(kind: str, desc: str, theme: str = "", mood: str = "", feedback: str = "", base_id: str = "") -> dict:
-    """Tạo nền (dùng chung hàng việc với ai_assets: một việc AI một lúc; UI theo dõi /api/ai-assets/job)."""
+def apply_to_shot(project: str, sid: str, res: dict) -> str:
+    """Gắn âm vừa tạo vào shot: hiệu ứng -> thêm vào shot.sfx; tiếng nền -> tiếng nền của shot;
+    nhạc -> tâm trạng nhạc của shot từ shot này + bản nhạc cho tâm trạng đó trong cả dự án."""
+    from . import project as P
+    sb = P.load_sb(project)
+    sh = next((s for s in sb.shots if s.id == sid), None) if sb else None
+    if sh is None:
+        return ""
+    kind, aid = res["kind"], res["id"]
+    if kind == "sfx":
+        P.edit_shot(project, sid, {"sfx": [*(sh.sfx or []), aid][-8:]})
+        return f"đã thêm vào shot {sid}"
+    if kind == "ambience":
+        P.edit_shot(project, sid, {"ambience": aid})
+        return f"đã đặt làm tiếng nền shot {sid}"
+    mood = json.loads((MUSIC / f"{aid}.json").read_text(encoding="utf-8")).get("mood")
+    P.set_audio(project, {"music": {mood: aid}})
+    P.edit_shot(project, sid, {"music_mood": mood})
+    return f"đã đặt làm nhạc nền từ shot {sid}"
+
+
+def start(kind: str, desc: str, theme: str = "", mood: str = "", feedback: str = "", base_id: str = "",
+          project: str = "", sid: str = "") -> dict:
+    """Tạo nền (dùng chung hàng việc với ai_assets: một việc AI một lúc; UI theo dõi /api/ai-assets/job).
+    `project` + `sid`: tạo xong tự gắn vào shot đó."""
     if kind not in KINDS:
         raise ValueError("Loại âm thanh không hợp lệ.")
     if not desc.strip():
         raise ValueError("Hãy mô tả âm thanh cần tạo.")
     eng = AA.engine()
     AA.check_engine(eng)
-    AA._begin({"type": "sound", "kind": kind, "desc": desc, "engine": eng,
+    AA._begin({"type": "sound", "kind": kind, "desc": desc, "engine": eng, "project": project, "sid": sid,
                "message": f"{AA.ENGINE_NAMES[eng]} đang soạn công thức {KINDS[kind]}…"})
 
     def run() -> None:
         try:
             res = create(kind, desc, theme, mood, feedback, base_id, eng=eng)
-            AA._set(state="done", result=res, ended=time.time(), message=f"Đã tạo {KINDS[kind]}: {res['label']}")
+            msg = f"Đã tạo {KINDS[kind]}: {res['label']}"
+            if project and sid:
+                extra = apply_to_shot(project, sid, res)
+                if extra:
+                    msg += " — " + extra
+            AA._set(state="done", result=res, ended=time.time(), message=msg)
         except Exception as e:  # noqa: BLE001
             log.exception("AI tạo âm thanh lỗi")
             AA._set(state="error", message=str(e), ended=time.time())
