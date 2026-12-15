@@ -692,7 +692,7 @@
   "theme": "lich_su"
  },
  "dien_thoai_reo": {
-  "label": "Điện thoại reo",
+  "label": "Điện thoại reo (nhạc chuông)",
   "kind": "sfx",
   "tags": [
    "điện thoại",
@@ -700,11 +700,10 @@
    "cuộc gọi"
   ],
   "files": [
-   "dien_thoai_reo_1.ogg",
-   "dien_thoai_reo_2.ogg"
+   "dien_thoai_reo.ogg"
   ],
-  "dur": 3.42,
-  "source": "synth",
+  "dur": 3.48,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -712,17 +711,16 @@
   "label": "Tin nhắn đến (ting)",
   "kind": "sfx",
   "tags": [
-   "tin nhắn",
    "điện thoại",
-   "thông báo",
-   "ting"
+   "tin nhắn",
+   "thông báo"
   ],
   "files": [
    "tin_nhan_1.ogg",
    "tin_nhan_2.ogg"
   ],
-  "dur": 1.31,
-  "source": "synth",
+  "dur": 1.03,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -747,15 +745,16 @@
   "label": "Bấm chuột",
   "kind": "sfx",
   "tags": [
-   "chuột",
    "máy tính",
-   "bấm"
+   "chuột",
+   "click"
   ],
   "files": [
-   "click_chuot.ogg"
+   "click_chuot_1.ogg",
+   "click_chuot_2.ogg"
   ],
-  "dur": 0.31,
-  "source": "synth",
+  "dur": 0.41,
+  "source": "commons",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -764,14 +763,15 @@
   "kind": "sfx",
   "tags": [
    "chuông cửa",
-   "khách",
+   "khách đến",
    "nhà"
   ],
   "files": [
-   "chuong_cua.ogg"
+   "chuong_cua_1.ogg",
+   "chuong_cua_2.ogg"
   ],
-  "dur": 3.63,
-  "source": "synth",
+  "dur": 2.37,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -785,12 +785,17 @@
    "đường phố"
   ],
   "files": [
-   "coi_o_to.ogg"
+   "coi_o_to_1.ogg",
+   "coi_o_to_2.ogg"
   ],
-  "dur": 1.57,
-  "source": "synth",
+  "dur": 1.8,
+  "source": "commons",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "commons",
+   "oga_cc0"
+  ]
  },
  "coi_xe_may": {
   "label": "Còi xe máy (bíp bíp)",
@@ -830,16 +835,22 @@
   "kind": "sfx",
   "tags": [
    "máy ảnh",
-   "chụp",
-   "điện thoại"
+   "chụp ảnh",
+   "selfie"
   ],
   "files": [
-   "chup_anh.ogg"
+   "chup_anh_1.ogg",
+   "chup_anh_2.ogg",
+   "chup_anh_3.ogg"
   ],
-  "dur": 0.42,
-  "source": "synth",
+  "dur": 0.72,
+  "source": "oga_cc0",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "ly_cham": {
   "label": "Cụng ly (keng)",
@@ -864,33 +875,42 @@
   "tags": [
    "báo thức",
    "buổi sáng",
-   "đồng hồ",
-   "thức dậy"
+   "ngủ dậy"
   ],
   "files": [
    "bao_thuc_1.ogg",
    "bao_thuc_2.ogg"
   ],
-  "dur": 2.97,
-  "source": "synth",
+  "dur": 4.46,
+  "source": "commons",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "commons",
+   "oga_cc0"
+  ]
  },
  "dong_ho_tich_tac": {
   "label": "Đồng hồ tích tắc",
   "kind": "sfx",
   "tags": [
    "đồng hồ",
+   "thời gian",
    "chờ đợi",
-   "thời gian"
+   "hồi hộp"
   ],
   "files": [
-   "dong_ho_tich_tac.ogg"
+   "dong_ho_tich_tac_1.ogg",
+   "dong_ho_tich_tac_2.ogg"
   ],
-  "dur": 3.72,
-  "source": "synth",
+  "dur": 7.76,
+  "source": "commons",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "commons",
+   "pdsounds"
+  ]
  },
  "tim_dap": {
   "label": "Tim đập thình thịch",
@@ -898,32 +918,40 @@
   "tags": [
    "tim",
    "hồi hộp",
-   "sợ",
-   "rung động"
+   "rung động",
+   "sợ"
   ],
   "files": [
-   "tim_dap.ogg"
+   "tim_dap_1.ogg",
+   "tim_dap_2.ogg"
   ],
-  "dur": 3.06,
-  "source": "synth",
+  "dur": 4.4,
+  "source": "oga_cc0",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "tinh_yeu"
  },
  "mo_cua_hien_dai": {
   "label": "Mở cửa nhà (tay nắm, cánh cửa)",
   "kind": "sfx",
   "tags": [
    "cửa",
-   "về nhà",
-   "vào phòng"
+   "vào nhà",
+   "phòng"
   ],
   "files": [
-   "mo_cua_hien_dai.ogg"
+   "mo_cua_hien_dai_1.ogg",
+   "mo_cua_hien_dai_2.ogg",
+   "mo_cua_hien_dai_3.ogg"
   ],
-  "dur": 1.43,
-  "source": "synth",
+  "dur": 3.26,
+  "source": "commons",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "commons",
+   "kenney_nl",
+   "oga_cc0"
+  ]
  },
  "vo_tay": {
   "label": "Vỗ tay",
@@ -931,16 +959,22 @@
   "tags": [
    "vỗ tay",
    "khen",
-   "chúc mừng",
-   "khán giả"
+   "biểu diễn",
+   "chúc mừng"
   ],
   "files": [
-   "vo_tay.ogg"
+   "vo_tay_1.ogg",
+   "vo_tay_2.ogg",
+   "vo_tay_3.ogg"
   ],
-  "dur": 4.48,
-  "source": "synth",
+  "dur": 11.19,
+  "source": "commons",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "commons",
+   "pdsounds"
+  ]
  },
  "xe_dap_chuong": {
   "label": "Chuông xe đạp (kính coong)",
@@ -948,13 +982,15 @@
   "tags": [
    "xe đạp",
    "chuông",
-   "đường làng"
+   "đi học"
   ],
   "files": [
-   "xe_dap_chuong.ogg"
+   "xe_dap_chuong_1.ogg",
+   "xe_dap_chuong_2.ogg",
+   "xe_dap_chuong_3.ogg"
   ],
-  "dur": 0.99,
-  "source": "synth",
+  "dur": 1.15,
+  "source": "commons",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -963,16 +999,21 @@
   "kind": "sfx",
   "tags": [
    "thông báo",
-   "ứng dụng",
-   "điện thoại"
+   "điện thoại",
+   "ứng dụng"
   ],
   "files": [
-   "thong_bao.ogg"
+   "thong_bao_1.ogg",
+   "thong_bao_2.ogg"
   ],
-  "dur": 0.62,
-  "source": "synth",
+  "dur": 0.56,
+  "source": "kenney_nl",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "kenney_nl",
+   "oga_cc0"
+  ]
  },
  "trong_truong": {
   "label": "Trống trường (tùng tùng tùng)",
@@ -1018,12 +1059,18 @@
    "thầy cô"
   ],
   "files": [
-   "phan_bang.ogg"
+   "phan_bang_1.ogg",
+   "phan_bang_2.ogg",
+   "phan_bang_3.ogg"
   ],
-  "dur": 1.81,
-  "source": "synth",
+  "dur": 3.5,
+  "source": "commons",
   "license": "CC0",
-  "theme": "hoc_duong"
+  "theme": "hoc_duong",
+  "sources": [
+   "commons",
+   "oga_cc0"
+  ]
  },
  "lat_sach": {
   "label": "Lật trang sách",
@@ -1032,13 +1079,14 @@
    "sách",
    "vở",
    "đọc",
-   "thư viện"
+   "học bài"
   ],
   "files": [
-   "lat_sach.ogg"
+   "lat_sach_1.ogg",
+   "lat_sach_2.ogg"
   ],
-  "dur": 0.64,
-  "source": "synth",
+  "dur": 0.63,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hoc_duong"
  },
@@ -1054,8 +1102,8 @@
   "files": [
    "but_viet.ogg"
   ],
-  "dur": 2.19,
-  "source": "synth",
+  "dur": 1.31,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hoc_duong"
  },
@@ -1064,49 +1112,56 @@
   "kind": "sfx",
   "tags": [
    "đúng",
-   "đáp án",
-   "thành công",
-   "quiz"
+   "khen",
+   "điểm cao"
   ],
   "files": [
-   "dung_roi.ogg"
+   "dung_roi_1.ogg",
+   "dung_roi_2.ogg"
   ],
-  "dur": 1.05,
-  "source": "synth",
+  "dur": 1.55,
+  "source": "oga_cc0",
   "license": "CC0",
-  "theme": "hoc_duong"
+  "theme": "hoc_duong",
+  "sources": [
+   "kenney_nl",
+   "oga_cc0"
+  ]
  },
  "sai_roi": {
   "label": "Trả lời sai (è è)",
   "kind": "sfx",
   "tags": [
    "sai",
-   "thất bại",
-   "lỗi",
-   "quiz"
+   "trượt",
+   "hài"
   ],
   "files": [
-   "sai_roi.ogg"
+   "sai_roi_1.ogg",
+   "sai_roi_2.ogg"
   ],
-  "dur": 1.22,
-  "source": "synth",
+  "dur": 0.44,
+  "source": "oga_cc0",
   "license": "CC0",
-  "theme": "hoc_duong"
+  "theme": "hoc_duong",
+  "sources": [
+   "kenney_nl",
+   "oga_cc0"
+  ]
  },
  "y_tuong": {
   "label": "Nảy ra ý tưởng (ting!)",
   "kind": "sfx",
   "tags": [
    "ý tưởng",
-   "phát hiện",
-   "nghĩ ra",
-   "lóe sáng"
+   "à ra thế",
+   "thông minh"
   ],
   "files": [
    "y_tuong.ogg"
   ],
-  "dur": 1.39,
-  "source": "synth",
+  "dur": 0.72,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hoc_duong"
  },
@@ -1200,14 +1255,15 @@
   "tags": [
    "vút",
    "chuyển cảnh",
-   "lướt",
    "nhanh"
   ],
   "files": [
-   "vut_chuyen_canh.ogg"
+   "vut_chuyen_canh_1.ogg",
+   "vut_chuyen_canh_2.ogg",
+   "vut_chuyen_canh_3.ogg"
   ],
-  "dur": 0.88,
-  "source": "synth",
+  "dur": 5.25,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hai_huoc"
  },
@@ -1217,14 +1273,14 @@
   "tags": [
    "bụp",
    "xuất hiện",
-   "pop",
-   "bong bóng"
+   "pop"
   ],
   "files": [
-   "bop.ogg"
+   "bop_1.ogg",
+   "bop_2.ogg"
   ],
-  "dur": 0.58,
-  "source": "synth",
+  "dur": 1.08,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hai_huoc"
  },
@@ -1233,15 +1289,15 @@
   "kind": "sfx",
   "tags": [
    "nảy",
-   "boing",
    "lò xo",
    "hài"
   ],
   "files": [
-   "boing.ogg"
+   "boing_1.ogg",
+   "boing_2.ogg"
   ],
-  "dur": 0.98,
-  "source": "synth",
+  "dur": 2.73,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hai_huoc"
  },
@@ -1302,14 +1358,15 @@
   "tags": [
    "game",
    "thưởng",
-   "chiến thắng",
-   "đồng xu"
+   "lên cấp",
+   "thành công"
   ],
   "files": [
-   "len_cap.ogg"
+   "len_cap_1.ogg",
+   "len_cap_2.ogg"
   ],
-  "dur": 1.06,
-  "source": "synth",
+  "dur": 1.0,
+  "source": "kenney_nl",
   "license": "CC0",
   "theme": "hai_huoc"
  },
@@ -1336,14 +1393,13 @@
   "tags": [
    "chim",
    "buổi sáng",
-   "vườn",
-   "công viên"
+   "vườn"
   ],
   "files": [
    "chim_hot.ogg"
   ],
-  "dur": 3.48,
-  "source": "synth",
+  "dur": 2.39,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "thien_nhien"
  },
@@ -1369,16 +1425,14 @@
   "kind": "ambience",
   "tags": [
    "đường phố",
-   "thành phố",
    "xe cộ",
-   "ngã tư",
-   "phố"
+   "thành phố"
   ],
   "files": [
    "pho_xa.ogg"
   ],
-  "dur": 30.0,
-  "source": "synth",
+  "dur": 38.5,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -1421,14 +1475,13 @@
   "tags": [
    "quạt",
    "phòng ngủ",
-   "trưa",
-   "nhà"
+   "trưa hè"
   ],
   "files": [
    "quat_may.ogg"
   ],
-  "dur": 24.0,
-  "source": "synth",
+  "dur": 25.5,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -1439,14 +1492,13 @@
    "đêm",
    "dế",
    "làng quê",
-   "sân vườn",
    "yên tĩnh"
   ],
   "files": [
    "dem_de_keu.ogg"
   ],
-  "dur": 24.0,
-  "source": "synth",
+  "dur": 21.44,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "thien_nhien"
  },
@@ -1469,19 +1521,18 @@
   "theme": "hoc_duong"
  },
  "lop_hoc": {
-  "label": "Lớp học (rì rầm, bút, ghế)",
+  "label": "Lớp học (rì rầm, bàn phím, ghế)",
   "kind": "ambience",
   "tags": [
    "lớp học",
-   "trường học",
-   "phòng học",
+   "trường",
    "giờ học"
   ],
   "files": [
    "lop_hoc.ogg"
   ],
-  "dur": 30.0,
-  "source": "synth",
+  "dur": 38.5,
+  "source": "pdsounds",
   "license": "CC0",
   "theme": "hoc_duong"
  },
@@ -1507,34 +1558,271 @@
   "kind": "ambience",
   "tags": [
    "công viên",
-   "vườn",
-   "buổi sáng",
-   "hẹn hò"
+   "chim",
+   "buổi sáng"
   ],
   "files": [
    "cong_vien.ogg"
   ],
-  "dur": 30.0,
-  "source": "synth",
+  "dur": 29.19,
+  "source": "oga_cc0",
   "license": "CC0",
   "theme": "thien_nhien"
  },
  "mua_pho": {
-  "label": "Mưa rơi trên phố",
+  "label": "Mưa rơi bên cửa sổ",
   "kind": "ambience",
   "tags": [
    "mưa",
-   "phố",
+   "cửa sổ",
    "buồn",
-   "chia tay",
-   "cửa sổ"
+   "lãng mạn"
   ],
   "files": [
    "mua_pho.ogg"
   ],
-  "dur": 30.0,
-  "source": "synth",
+  "dur": 38.5,
+  "source": "pdsounds",
   "license": "CC0",
   "theme": "tinh_yeu"
+ },
+ "go_cua": {
+  "label": "Gõ cửa (cộc cộc)",
+  "kind": "sfx",
+  "tags": [
+   "cửa",
+   "gõ cửa",
+   "khách đến"
+  ],
+  "files": [
+   "go_cua.ogg"
+  ],
+  "dur": 0.52,
+  "source": "commons",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "o_to_no_may": {
+  "label": "Ô tô nổ máy",
+  "kind": "sfx",
+  "tags": [
+   "ô tô",
+   "nổ máy",
+   "xe"
+  ],
+  "files": [
+   "o_to_no_may.ogg"
+  ],
+  "dur": 1.8,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "dong_cua_o_to": {
+  "label": "Đóng cửa ô tô",
+  "kind": "sfx",
+  "tags": [
+   "ô tô",
+   "cửa xe"
+  ],
+  "files": [
+   "dong_cua_o_to_1.ogg",
+   "dong_cua_o_to_2.ogg"
+  ],
+  "dur": 0.43,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "dong_cua_hien_dai": {
+  "label": "Đóng cửa phòng",
+  "kind": "sfx",
+  "tags": [
+   "cửa",
+   "đóng cửa",
+   "phòng"
+  ],
+  "files": [
+   "dong_cua_hien_dai_1.ogg",
+   "dong_cua_hien_dai_2.ogg"
+  ],
+  "dur": 0.42,
+  "source": "kenney_nl",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "chuong_tay": {
+  "label": "Chuông lắc tay (vào lớp)",
+  "kind": "sfx",
+  "tags": [
+   "chuông",
+   "trường",
+   "vào lớp",
+   "ra chơi"
+  ],
+  "files": [
+   "chuong_tay_1.ogg",
+   "chuong_tay_2.ogg",
+   "chuong_tay_3.ogg"
+  ],
+  "dur": 7.55,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "tay_but": {
+  "label": "Tẩy xóa",
+  "kind": "sfx",
+  "tags": [
+   "tẩy",
+   "xóa",
+   "làm bài"
+  ],
+  "files": [
+   "tay_but.ogg"
+  ],
+  "dur": 1.07,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "sach_roi": {
+  "label": "Sách rơi bộp xuống bàn",
+  "kind": "sfx",
+  "tags": [
+   "sách",
+   "rơi",
+   "đặt sách"
+  ],
+  "files": [
+   "sach_roi.ogg"
+  ],
+  "dur": 0.17,
+  "source": "kenney_nl",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "ngan_ban": {
+  "label": "Kéo ngăn bàn",
+  "kind": "sfx",
+  "tags": [
+   "ngăn kéo",
+   "bàn học"
+  ],
+  "files": [
+   "ngan_ban.ogg"
+  ],
+  "dur": 0.83,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "vo_giay": {
+  "label": "Vò giấy",
+  "kind": "sfx",
+  "tags": [
+   "giấy",
+   "vò",
+   "bực",
+   "viết lại"
+  ],
+  "files": [
+   "vo_giay_1.ogg",
+   "vo_giay_2.ogg"
+  ],
+  "dur": 1.11,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "xe_giay": {
+  "label": "Xé giấy",
+  "kind": "sfx",
+  "tags": [
+   "giấy",
+   "xé",
+   "giận"
+  ],
+  "files": [
+   "xe_giay.ogg"
+  ],
+  "dur": 0.48,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "dam_hai": {
+  "label": "Đấm bốp (hoạt hình)",
+  "kind": "sfx",
+  "tags": [
+   "đấm",
+   "đánh",
+   "hài",
+   "hoạt hình"
+  ],
+  "files": [
+   "dam_hai_1.ogg",
+   "dam_hai_2.ogg",
+   "dam_hai_3.ogg"
+  ],
+  "dur": 0.77,
+  "source": "commons",
+  "license": "CC0",
+  "theme": "hai_huoc",
+  "sources": [
+   "commons",
+   "kenney_nl"
+  ]
+ },
+ "nga_bich": {
+  "label": "Ngã bịch",
+  "kind": "sfx",
+  "tags": [
+   "ngã",
+   "té",
+   "rơi",
+   "hài"
+  ],
+  "files": [
+   "nga_bich_1.ogg",
+   "nga_bich_2.ogg"
+  ],
+  "dur": 0.28,
+  "source": "kenney_nl",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "bong_bong": {
+  "label": "Bong bóng vỡ (bóp)",
+  "kind": "sfx",
+  "tags": [
+   "bong bóng",
+   "vỡ",
+   "dễ thương"
+  ],
+  "files": [
+   "bong_bong_1.ogg",
+   "bong_bong_2.ogg"
+  ],
+  "dur": 0.16,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hai_huoc"
+ },
+ "bi_an": {
+  "label": "Nhạc hiệu bí ẩn (tèn ten)",
+  "kind": "sfx",
+  "tags": [
+   "bí ẩn",
+   "nghi ngờ",
+   "phát hiện"
+  ],
+  "files": [
+   "bi_an.ogg"
+  ],
+  "dur": 4.19,
+  "source": "oga_cc0",
+  "license": "CC0",
+  "theme": "hai_huoc"
  }
 }

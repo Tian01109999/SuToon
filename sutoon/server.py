@@ -895,6 +895,20 @@ def thumb_char(name: str, body: dict = Body(...)):
         raise
     except Exception as e:  # noqa: BLE001
         raise _err(e)
+    if r.get("prop_layer"):
+        r["prop_layer"]["url"] = f"/api/projects/{name}/thumb/file/{r['prop_layer']['file']}"
+    return {**r, "url": f"/api/projects/{name}/thumb/file/{r['file']}"}
+
+
+@app.post("/api/projects/{name}/thumb/prop")
+def thumb_prop(name: str, body: dict = Body(...)):
+    from . import thumbnail as T
+    try:
+        r = T.prop(_thumb_sb(name), P.pdir(name), str(body.get("prop") or ""))
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
     return {**r, "url": f"/api/projects/{name}/thumb/file/{r['file']}"}
 
 

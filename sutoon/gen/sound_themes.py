@@ -8,6 +8,7 @@ THEMES = {
     "lich_su": "Lịch sử / cổ trang",
     "hien_dai": "Hiện đại / đời thường",
     "hoc_duong": "Học đường",
+    "doi_song": "Sinh hoạt / trong nhà",
     "tinh_yeu": "Tình yêu / lãng mạn",
     "hai_huoc": "Hài hước / hoạt hình",
     "thien_nhien": "Thiên nhiên",
@@ -301,6 +302,14 @@ SFX: list[tuple[str, str, str, str, list[str], list[dict]]] = [
 
 # Tiếng nền tự chọn theo bối cảnh (bổ sung cho sound.AMB_RULES, xét TRƯỚC các luật cổ trang)
 AMB_RULES = [
+    (r"căng tin|nhà ăn|canteen|cafeteria", "can_tin"),
+    (r"siêu thị|supermarket", "sieu_thi"),
+    (r"trung tâm thương mại|\bmall\b", "trung_tam_thuong_mai"),
+    (r"xe buýt|xe bus|\bbus\b", "xe_buyt"),
+    (r"tàu hỏa|tàu hoả|ga tàu|đường ray|train", "tau_hoa"),
+    (r"máy bay|sân bay|airport|plane", "may_bay"),
+    (r"bể bơi|hồ bơi|pool", "be_boi"),
+    (r"concert|ca nhạc|liveshow|sân vận động", "dam_dong"),
     (r"quán|cà phê|cafe|coffee|nhà hàng|quán ăn", "quan_ca_phe"),
     (r"sân trường", "san_truong"),
     (r"lớp học|phòng học|trường học|giảng đường|classroom", "lop_hoc"),

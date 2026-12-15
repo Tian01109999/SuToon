@@ -255,6 +255,10 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
             p.pop("layer", None)
         if p.get("motion") is None:
             p.pop("motion", None)
+        if p.get("link") is None:
+            p.pop("link", None)
+        if p.get("off") is None:
+            p.pop("off", None)
     for k in ("frame", "center"):
         if shot_d.get(k) is None:
             shot_d.pop(k, None)
@@ -442,6 +446,9 @@ def replace(name: str, sid: str, kind: str, asset: str, target: str | None = Non
             for o in sh.characters:
                 if o.partner == old_id:
                     o.partner = new_id
+            for p in sh.props:
+                if p.link == old_id:
+                    p.link = new_id
     elif kind == "sprop":   # đồ vật đặt trong bối cảnh: target = số thứ tự trong shot, "+" = thêm mới
         _put_scene_prop(sh, asset, target)
     elif kind == "prop":   # đạo cụ cầm tay của 1 nhân vật, chỉ trong shot này (đạo cụ khác giữ nguyên)
@@ -477,6 +484,7 @@ def _scene_props_view(sh, plab: dict) -> list[dict]:
         return {"kind": r, "label": F.NAMES_VI.get(r, r), "thumb": f"/api/scene-prop-thumb/{r}.png"}
 
     return [{**one(p.kind), "i": i, "slot": p.slot, "pos": p.pos, "size": p.size, "rot": p.rot, "motion": p.motion or "", "layer": p.layer,
+             "link": p.link or "", "off": p.off,
              "table": F.is_table(F.resolve(p.kind) or ""),
              "items": [one(x) for x in p.items]} for i, p in enumerate(sh.props)]
 
@@ -496,9 +504,29 @@ def _clean_scene_prop(d: dict):
                 items.append(k)
     slot = str(d.get("slot") or "") or None
     pos = _clean_pos(d.get("pos"))
+    link = str(d.get("link") or "") or None
     return ShotProp(kind=kind, items=items[:F.MAX_ITEMS], slot=slot, pos=pos[:2] if pos else None,
                     size=_clean_size(d.get("size")), rot=_clean_rot(d.get("rot")),
-                    motion=prop_motion.clean(d.get("motion")), layer=_clean_layer(d.get("layer")))
+                    motion=prop_motion.clean(d.get("motion")), layer=_clean_layer(d.get("layer")),
+                    link=link, off=_clean_off(d.get("off")) if link else None)
+
+
+def _clean_off(v):
+    """Vị trí đồ vật so với người được gắn [dx, dy] (đơn vị chiều cao người); sai -> None (đặt cạnh mặc định)."""
+    if not isinstance(v, (list, tuple)) or len(v) < 2:
+        return None
+    try:
+        return [round(min(4.0, max(-4.0, float(a))), 4) for a in v[:2]]
+    except (TypeError, ValueError):
+        return None
+
+
+def _fix_links(sh) -> None:
+    """Đồ vật gắn với người không còn trong shot: thôi gắn."""
+    ids = {c.id for c in sh.characters}
+    for p in sh.props:
+        if p.link and p.link not in ids:
+            p.link, p.off = None, None
 
 
 def _clean_layer(v) -> int:
@@ -544,6 +572,7 @@ def _set_scene_props(sh, lst: list) -> None:
     if len(lst) > MAX_SCENE_PROPS:
         raise ValueError(f"Mỗi shot tối đa {MAX_SCENE_PROPS} đồ vật trong cảnh")
     sh.props = [_clean_scene_prop(d) for d in lst if isinstance(d, dict)]
+    _fix_links(sh)
 
 
 def _put_scene_prop(sh, asset: str, target: str | None) -> None:
@@ -688,6 +717,7 @@ def remove_character(name: str, sid: str, target: str) -> Storyboard:
     if sh.center == ci.id:
         sh.center = None
     sh.overlays = [o for o in sh.overlays if not (o.kind == "nametag" and o.character_id == ci.id)]
+    _fix_links(sh)
     _gc(sb)
     from . import nametags
     nametags.refresh(sb)
@@ -746,6 +776,22 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
                     p.size = _clean_size(v[2])
             except (ValueError, IndexError):
                 pass
+    if isinstance(changes.get("prop_link"), dict):   # {chỉ số đồ vật: {link?: id người | "", off?: [dx, dy] | None, size?}}
+        ids = {c.id for c in sh.characters}
+        for i, v in changes["prop_link"].items():
+            try:
+                p = sh.props[int(i)]
+            except (ValueError, IndexError):
+                continue
+            if not isinstance(v, dict):
+                continue
+            if "link" in v:
+                p.link = v["link"] if v["link"] in ids else None
+                p.off = None          # gắn mới / đổi người: đặt cạnh trước, người dùng kéo chỉnh sau
+            if "off" in v and p.link:
+                p.off = _clean_off(v["off"])
+            if v.get("size"):
+                p.size = _clean_size(v["size"])
     if isinstance(changes.get("prop_layer"), dict):   # {chỉ số đồ vật: lớp vẽ}
         for i, v in changes["prop_layer"].items():
             try:

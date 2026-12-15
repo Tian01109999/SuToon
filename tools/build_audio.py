@@ -1,8 +1,11 @@
 """Dựng kho âm thanh: assets/sfx (hiệu ứng + không khí) và assets/music (nhạc nền theo tâm trạng).
 
-    runtime/python/python.exe -X utf8 tools/build_audio.py [--src <thư mục gói CC0 đã tải>]
+    runtime/python/python.exe -X utf8 tools/build_audio.py [--src <thư mục gói CC0 đã tải>] [--real <thư mục>]
+    runtime/python/python.exe -X utf8 tools/build_audio.py --real <thư mục>   (chỉ gộp kho âm thật)
 
 - Nguồn ngoài: chỉ các gói CC0 trên OpenGameArt (xem SOURCES, ghi lại vào assets/sfx/CREDITS.md).
+- Kho âm thật (--real): ghi âm đời thực PDsounds/Commons + gói CC0 OpenGameArt/Kenney, khai báo ở
+  tools/audio_real.py, tải bằng tools/fetch_audio.py. Id trùng âm tự tổng hợp thì thay bằng âm thật.
   Không có --src thì bỏ qua phần ngoài, chỉ dựng phần tự tổng hợp (sutoon/gen/hist_audio.py).
 - Mọi tệp: mono 48 kHz, chuẩn hoá (sfx theo đỉnh, không khí/nhạc theo RMS), mã hoá .ogg (vorbis).
 - Ghi catalog.json cho từng thư mục: app đọc catalog để biết nhãn, loại, tâm trạng, biến thể.
@@ -19,6 +22,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
 
 from sutoon.audio import audio_io  # noqa: E402
 from sutoon.gen import hist_audio as H  # noqa: E402
@@ -47,7 +51,14 @@ SOURCES = {
     "horns": ("War Horns", OGA + "node/153572"),
     "battlefield": ("The Battlefield", OGA + "node/150479"),
     "synth": ("SửToon — tự tổng hợp (sutoon/gen/hist_audio.py)", ""),
+    # kho âm thật (tools/audio_real.py, tải bằng tools/fetch_audio.py)
+    "pdsounds": ("PDsounds.org — ghi âm đời thực (lưu trên Wikimedia Commons)",
+                 "https://commons.wikimedia.org/wiki/Category:PDsounds.org"),
+    "commons": ("Wikimedia Commons — các tệp CC0 (xem danh sách bên dưới)", "https://commons.wikimedia.org/"),
+    "oga_cc0": ("OpenGameArt — các gói CC0 (xem danh sách bên dưới)", OGA),
+    "kenney_nl": ("Kenney.nl — Interface/UI/Impact/Digital/RPG audio", "https://kenney.nl/assets/category:Audio"),
 }
+LICENSE = {"synth": "Mã nguồn SửToon", "pdsounds": "Public domain"}
 
 RPG = "ex/rpg_sound_pack/RPG Sound Pack/"
 KEN = "ex/RPGsounds_Kenney/OGG/"
@@ -265,13 +276,112 @@ def build_music(src: Src) -> dict:
 
 def credits(used: set[str]) -> str:
     rows = ["# Nguồn âm thanh", "",
-            "Mọi tệp trong `assets/sfx` và `assets/music` là **CC0 (public domain)** hoặc do SửToon tự tổng hợp",
-            "bằng mã (`sutoon/gen/hist_audio.py`). Không cần ghi công, nhưng chúng tôi vẫn ghi lại để cảm ơn tác giả.", "",
+            "Mọi tệp trong `assets/sfx` và `assets/music` là **CC0 / public domain** hoặc do SửToon tự tổng hợp",
+            "bằng mã (`sutoon/gen/`). Không cần ghi công, nhưng chúng tôi vẫn ghi lại để cảm ơn tác giả.", "",
             "| Gói | Trang gốc | Giấy phép |", "|---|---|---|"]
-    for k in sorted(used | {"synth"}):
+    for k in sorted((used | {"synth"}) & SOURCES.keys()):
         name, url = SOURCES[k]
-        rows.append(f"| {name} | {url or '—'} | {'CC0' if k != 'synth' else 'Mã nguồn SửToon'} |")
+        rows.append(f"| {name} | {url or '—'} | {LICENSE.get(k, 'CC0')} |")
+    if used & {"pdsounds", "commons", "oga_cc0", "kenney_nl"}:
+        import audio_real as R
+        rows += ["", "## Kho âm thật — chi tiết", "",
+                 "Gói OpenGameArt (CC0): " + ", ".join(f"[{s}]({OGA}content/{s})" for s in R.OGA), "",
+                 "Gói Kenney (CC0): " + ", ".join(f"[{p}](https://kenney.nl/assets/{p})" for p in R.KENNEY), "",
+                 "Tệp Wikimedia Commons CC0: " + ", ".join(sorted(R.COMMONS_CC0 & set(R.COMMONS))), "",
+                 "Các tệp Commons còn lại thuộc kho PDsounds.org (public domain)."]
     return "\n".join(rows) + "\n"
+
+
+# ------------------------------------------------------------------ kho âm thật (tools/audio_real.py)
+_SPEC = __import__("re").compile(r"^([cok]):(.+?)(?:@([\d.]+))?(?:\+([\d.]+))?(?:\*(\d+))?$")
+_DIR = {"c": "commons", "o": "oga", "k": "kenney"}
+
+
+def _real_src(spec: str) -> str:
+    import audio_real as R
+    kind, rel = spec[0], _SPEC.match(spec).group(2)
+    if kind == "c":
+        return "commons" if rel in R.COMMONS_CC0 else "pdsounds"
+    return "oga_cc0" if kind == "o" else "kenney_nl"
+
+
+def _real_load(root: Path, spec: str, kind: str) -> np.ndarray:
+    m = _SPEC.match(spec)
+    if not m:
+        raise ValueError(f"sai cú pháp: {spec}")
+    k, rel, start, dur, rep = m.groups()
+    x = audio_io.decode(root / _DIR[k] / rel, sr=SR, channels=1)[:, 0].astype(np.float64)
+    x = x - np.mean(x)
+    a = int(float(start or 0) * SR)
+    cut = dur is not None and a + int(float(dur) * SR) < len(x)
+    x = x[a: a + int(float(dur) * SR)] if dur else x[a:]
+    if kind == "ambience":
+        return _loop(x)
+    if cut:   # đoạn cắt giữa chừng: tắt dần cho êm
+        x = H.fades(x, 0.01, min(0.35, len(x) / SR / 4))
+    if rep and int(rep) > 1:
+        gap = np.zeros(int(0.12 * SR))
+        x = np.concatenate([np.concatenate([trim(x), gap]) for _ in range(int(rep))])
+    return x
+
+
+def _loop(x: np.ndarray, xf: float = 1.5) -> np.ndarray:
+    """Nối đuôi vào đầu (đan chéo đẳng công suất) để không khí lặp không bị khựng."""
+    n = int(xf * SR)
+    if len(x) < 4 * n:
+        return x
+    t = np.linspace(0, np.pi / 2, n)
+    y = x[:-n].copy()
+    y[:n] = x[-n:] * np.cos(t) + x[:n] * np.sin(t)
+    return y
+
+
+def build_real(root: Path) -> None:
+    """Gộp kho âm thật vào catalog có sẵn: id trùng thay âm cũ (xóa tệp cũ), id mới thêm vào."""
+    import audio_real as R
+    cat = json.loads((SFX / "catalog.json").read_text(encoding="utf-8"))
+    new: dict = {}
+    add = _adder(new)
+    missing = []
+    for sid, label, kind, theme, tags, specs, level in R.SFX:
+        vs, srcs = [], []
+        for sp in specs:
+            try:
+                vs.append(_real_load(root, sp, kind))
+                srcs.append(_real_src(sp))
+            except (FileNotFoundError, RuntimeError) as e:
+                missing.append(f"{sid}: {sp} ({str(e)[:80]})")
+        if not vs:
+            continue
+        for f in cat.get(sid, {}).get("files", []):
+            (SFX / f).unlink(missing_ok=True)
+        add(sid, label, kind, tags, vs, srcs[0], level)
+        new[sid]["theme"] = theme
+        if len(set(srcs)) > 1:
+            new[sid]["sources"] = sorted(set(srcs))
+    cat.update(new)
+    (SFX / "catalog.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
+    mc = json.loads((MUSIC / "catalog.json").read_text(encoding="utf-8"))
+    for tid, mood, label, spec in R.MUSIC:
+        try:
+            x = _real_load(root, spec, "music")
+        except (FileNotFoundError, RuntimeError) as e:
+            missing.append(f"{tid}: {spec} ({str(e)[:80]})")
+            continue
+        x = H.fades(to_rms(x, -21.0), 0.02, 2.5)
+        dur = save(MUSIC / f"{tid}.ogg", x)
+        mc["tracks"][tid] = {"label": label, "mood": mood, "file": f"{tid}.ogg", "dur": dur,
+                             "source": _real_src(spec), "license": "CC0"}
+        print(f"  {tid:22} {mood:12} {dur:6.1f}s  {label}")
+    (MUSIC / "catalog.json").write_text(json.dumps(mc, ensure_ascii=False, indent=1), encoding="utf-8")
+    used = {s for v in cat.values() for s in [v.get("source"), *v.get("sources", [])] if s}
+    used |= {v.get("source") for v in mc["tracks"].values() if v.get("source")}
+    cr = credits(used)
+    (SFX / "CREDITS.md").write_text(cr, encoding="utf-8")
+    (MUSIC / "CREDITS.md").write_text(cr, encoding="utf-8")
+    for m in missing:
+        print("  THIẾU", m)
+    print(f"Xong: {len(new)} âm thật, {len(R.MUSIC)} bản nhạc; thiếu {len(missing)} nguồn")
 
 
 def add_drums(add) -> None:
@@ -329,7 +439,12 @@ def main() -> None:
                     help="chỉ dựng các tiếng trống mới (add_drums) và gộp vào assets/sfx/catalog.json")
     ap.add_argument("--themes", action="store_true",
                     help="chỉ dựng kho chủ đề hiện đại (sutoon/gen/sound_themes.py) và gộp vào hai catalog")
+    ap.add_argument("--real", type=Path, default=None,
+                    help="thư mục nguồn âm thật (tools/fetch_audio.py); một mình thì chỉ gộp kho âm thật vào catalog")
     a = ap.parse_args()
+    if a.real and not (a.themes or a.drums or a.src):
+        build_real(a.real)
+        return
     if a.themes:
         build_themes()
         return
@@ -361,6 +476,9 @@ def main() -> None:
     cr = credits(used)
     (SFX / "CREDITS.md").write_text(cr, encoding="utf-8")
     (MUSIC / "CREDITS.md").write_text(cr, encoding="utf-8")
+    if a.real:
+        print("Kho âm thật:")
+        build_real(a.real)
     size = sum(f.stat().st_size for d in (SFX, MUSIC) for f in d.glob("*.ogg"))
     print(f"Xong: {len(sfx)} âm, {len(music['tracks'])} bản nhạc, {size / 1e6:.1f} MB")
 

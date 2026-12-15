@@ -75,7 +75,10 @@ const imgReady = url => new Promise(res => {
   o.addEventListener("error", res, {once: true});
 });
 function onImgError(url) {   // ảnh lớp nhân vật bị xoá khỏi cache: vẽ lại
-  for (const it of T.st?.items || []) if (it.type === "char" && it.url === url) refetchChar(it);
+  for (const it of T.st?.items || []) {
+    if (it.type === "char" && it.url === url) refetchChar(it);
+    if (it.type === "prop" && it.url === url) refetchProp(it);
+  }
   if (T.st?.bg.url === url && (T.st.bg.asset || T.st.bg.loc)) setBg(T.st.bg.asset ? {asset: T.st.bg.asset} : {location: T.st.bg.loc});
 }
 
@@ -158,7 +161,7 @@ function drawPic(g, it) {
   g.save();
   g.translate(it.x, it.y);
   g.rotate((it.rot || 0) * Math.PI / 180);
-  if (it.flip) g.scale(-1, 1);
+  g.scale((it.flip ? -1 : 1) * (it.sx || 1), it.sy || 1);
   g.globalAlpha = (it.opacity ?? 100) / 100;
   if (it.glow > 0) { g.shadowColor = hexA(it.glowColor, 0.9); g.shadowBlur = it.glow; }
   g.drawImage(c, -c.width / 2, -c.height / 2);
@@ -197,6 +200,7 @@ function drawText(g, it) {
   it._bh = L.bh + 2 * Math.max(pad, sw) + 8;
   g.translate(it.x, it.y);
   g.rotate((it.rot || 0) * Math.PI / 180);
+  g.scale(it.sx || 1, it.sy || 1);
   g.globalAlpha = (it.opacity ?? 100) / 100;
   const shadow = on => {
     if (on && it.shadow > 0) {
@@ -247,10 +251,20 @@ function drawOverlay(g) {
   if (it && it._bw) {
     g.translate(it.x, it.y);
     g.rotate((it.rot || 0) * Math.PI / 180);
+    const w = it._bw * (it.sx || 1), h = it._bh * (it.sy || 1);
     g.strokeStyle = "#ffd400";
     g.lineWidth = 3;
     g.setLineDash([12, 7]);
-    g.strokeRect(-it._bw / 2, -it._bh / 2, it._bw, it._bh);
+    g.strokeRect(-w / 2, -h / 2, w, h);
+    g.setLineDash([]);
+    for (const hd of handles(it)) {   // tay nắm: góc = phóng to đều, cạnh = kéo giãn ngang / dọc
+      g.fillStyle = hd.k === "c" ? "#ffd400" : "#ffffff";
+      g.strokeStyle = "#000";
+      g.lineWidth = 2;
+      g.beginPath();
+      if (hd.k === "c") g.rect(hd.x - 8, hd.y - 8, 16, 16); else g.arc(hd.x, hd.y, 8, 0, 2 * Math.PI);
+      g.fill(); g.stroke();
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
   if (T.guides) {
@@ -280,16 +294,31 @@ function local(it, x, y) {
   const a = -(it.rot || 0) * Math.PI / 180, dx = x - it.x, dy = y - it.y;
   return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
 }
+function localS(it, x, y) {   // toạ độ trong lớp, đã bỏ phần kéo giãn
+  const [lx, ly] = local(it, x, y);
+  return [lx / (it.sx || 1), ly / (it.sy || 1)];
+}
+function handles(it) {   // vị trí tay nắm (toạ độ lớp đã xoay, chưa bỏ giãn)
+  const w = it._bw * (it.sx || 1) / 2, h = it._bh * (it.sy || 1) / 2;
+  return [{x: -w, y: -h, k: "c"}, {x: w, y: -h, k: "c"}, {x: -w, y: h, k: "c"}, {x: w, y: h, k: "c"},
+    {x: -w, y: 0, k: "x"}, {x: w, y: 0, k: "x"}, {x: 0, y: -h, k: "y"}, {x: 0, y: h, k: "y"}];
+}
+function hitHandle(x, y) {
+  const it = T.st?.items[T.sel];
+  if (!it || !it._bw) return null;
+  const [lx, ly] = local(it, x, y), r = 16 * TW / Math.max(1, cv.getBoundingClientRect().width);
+  return handles(it).find(h => Math.abs(lx - h.x) <= r && Math.abs(ly - h.y) <= r) || null;
+}
 function hit(x, y) {
   const items = T.st?.items || [];
-  const inBox = it => { const [lx, ly] = local(it, x, y); return it._bw && Math.abs(lx) <= it._bw / 2 && Math.abs(ly) <= it._bh / 2; };
+  const inBox = it => { const [lx, ly] = localS(it, x, y); return it._bw && Math.abs(lx) <= it._bw / 2 && Math.abs(ly) <= it._bh / 2; };
   for (let i = items.length - 1; i >= 0; i--) {   // ưu tiên điểm có hình thật (bỏ vùng trong suốt của nhân vật)
     const it = items[i];
     if (!inBox(it)) continue;
     if (it.type === "text") return i;
     const c = T.fx.get(it);
     if (!c) continue;
-    let [lx, ly] = local(it, x, y);
+    let [lx, ly] = localS(it, x, y);
     if (it.flip) lx = -lx;
     const px = Math.floor(lx + c.width / 2), py = Math.floor(ly + c.height / 2);
     try { if (c.getContext("2d").getImageData(px, py, 1, 1).data[3] > 12) return i; } catch (e) { return i; }
@@ -300,10 +329,16 @@ function hit(x, y) {
 cv.addEventListener("pointerdown", e => {
   if (!T.st) return;
   cv.focus();
-  const [x, y] = toCanvas(e), i = hit(x, y);
-  const it = T.st.items[i];
-  if (i !== T.sel) { T.sel = i; renderSel(); }
-  T.drag = {x, y, ox: it ? it.x : T.st.bg.ox, oy: it ? it.y : T.st.bg.oy, moved: false};
+  const [x, y] = toCanvas(e), hd = hitHandle(x, y);
+  if (hd) {   // kéo tay nắm: giãn ngang / dọc hoặc phóng to đều quanh tâm
+    const it = T.st.items[T.sel];
+    T.drag = {x, y, hd, sx: it.sx || 1, sy: it.sy || 1, size: it.size, scale: it.scale,
+      d0: Math.max(4, Math.hypot(hd.x, hd.y)), moved: false};
+  } else {
+    const i = hit(x, y), it = T.st.items[i];
+    if (i !== T.sel) { T.sel = i; renderSel(); }
+    T.drag = {x, y, ox: it ? it.x : T.st.bg.ox, oy: it ? it.y : T.st.bg.oy, moved: false};
+  }
   cv.setPointerCapture?.(e.pointerId);
   cv.classList.add("drag");
   redraw();
@@ -312,8 +347,22 @@ cv.addEventListener("pointermove", e => {
   const d = T.drag;
   if (!d) return;
   const [x, y] = toCanvas(e);
-  let nx = d.ox + x - d.x, ny = d.oy + y - d.y;
   d.moved = true;
+  if (d.hd) {
+    const it = T.st.items[T.sel], [lx, ly] = local(it, x, y), h = d.hd;
+    if (h.k === "x") it.sx = clamp(d.sx * Math.abs(lx) / Math.max(4, Math.abs(h.x)), 0.15, 6);
+    else if (h.k === "y") it.sy = clamp(d.sy * Math.abs(ly) / Math.max(4, Math.abs(h.y)), 0.15, 6);
+    else {
+      const f = Math.hypot(lx, ly) / d.d0;
+      if (it.type === "text") it.size = clamp(Math.round(d.size * f), 10, 400);
+      else it.scale = clamp(d.scale * f, 0.03, 5);
+      syncField("size"); syncField("scale");
+    }
+    syncField("sx"); syncField("sy");
+    redraw();
+    return;
+  }
+  let nx = d.ox + x - d.x, ny = d.oy + y - d.y;
   const it = T.st.items[T.sel];
   if (it) {
     T.guides = {v: Math.abs(nx - TW / 2) < 10, h: Math.abs(ny - TH / 2) < 10};
@@ -335,6 +384,17 @@ const endDrag = () => {
   redraw();
 };
 cv.addEventListener("pointerup", endDrag);
+cv.addEventListener("pointermove", e => {   // con trỏ đổi theo tay nắm
+  if (T.drag || !T.st) return;
+  const h = hitHandle(...toCanvas(e)), it = T.st.items[T.sel];
+  let c = "";
+  if (h) {
+    const a = ((it.rot || 0) % 180 + 180) % 180, diag = (h.x < 0) === (h.y < 0);
+    c = h.k === "x" ? (a > 45 && a < 135 ? "ns-resize" : "ew-resize")
+      : h.k === "y" ? (a > 45 && a < 135 ? "ew-resize" : "ns-resize") : (diag ? "nwse-resize" : "nesw-resize");
+  }
+  cv.style.cursor = c;
+});
 cv.addEventListener("pointercancel", endDrag);
 cv.addEventListener("wheel", e => {
   if (!T.st) return;
@@ -402,14 +462,15 @@ async function addChar(c, quiet) {
   busy(1);
   try {
     const r = await api(TP("/char"), {id: c.id, asset: c.asset, name: c.name, action: c.action, expression: c.expression,
-      mount: c.mount, prop: c.prop});
+      mount: c.mount, prop: c.prop, split: true});
     const scale = Math.min(TH * 0.85 / CHAR_REF, TH * 0.95 / r.h, TW * 0.6 / r.w);
     const it = {type: "char", id: r.id, asset: r.asset, name: r.name, action: r.action, expression: r.expression, mount: r.mount || "",
-      prop: r.prop || "", url: r.url, w: r.w, h: r.h, lying: r.lying, ...PIC0, scale, x: TW / 2, y: 0};
+      prop: "", url: r.url, w: r.w, h: r.h, lying: r.lying, ...PIC0, scale, x: TW / 2, y: 0};
     it.y = TH - r.h * scale / 2 + r.h * scale * 0.03;
     T.st.items.push(it);
-    if (!quiet) { T.sel = T.st.items.length - 1; renderSel(); autosave(); }
-    await imgReady(it.url);
+    if (r.prop_layer) T.st.items.push(propItem(it, r.prop_layer));   // đồ cầm: lớp riêng ngay trên nhân vật
+    if (!quiet) { T.sel = T.st.items.indexOf(it); renderSel(); autosave(); }
+    await Promise.all([it.url, r.prop_layer?.url].filter(Boolean).map(imgReady));
     return it;
   } catch (e) { msg("⚠ " + e.message); return null; }
   finally { busy(-1); redraw(); }
@@ -418,14 +479,55 @@ async function refetchChar(it) {
   busy(1);
   try {
     const r = await api(TP("/char"), {id: it.id, asset: it.asset, name: it.name, action: it.action,
-      expression: it.expression, mount: it.mount, prop: it.prop});
-    const bottom = it.y + it.h * it.scale / 2;
-    Object.assign(it, {id: r.id, asset: r.asset, name: r.name, url: r.url, w: r.w, h: r.h, lying: r.lying});
-    it.y = bottom - r.h * it.scale / 2;
+      expression: it.expression, mount: it.mount, prop: it.prop, split: true});
+    const bottom = it.y + it.h * it.scale * (it.sy || 1) / 2;
+    Object.assign(it, {id: r.id, asset: r.asset, name: r.name, url: r.url, w: r.w, h: r.h, lying: r.lying, prop: ""});
+    it.y = bottom - r.h * it.scale * (it.sy || 1) / 2;
+    if (r.prop_layer) {
+      const p = propItem(it, r.prop_layer);
+      T.st.items.splice(T.st.items.indexOf(it) + 1, 0, p);
+      await imgReady(p.url);
+      if (T.st.items[T.sel] === it) renderProps();
+    }
     await imgReady(it.url);
     autosave();
   } catch (e) { msg("⚠ " + e.message); }
   busy(-1);
+  redraw();
+}
+const propLabel = id => (S.lib?.props || []).find(x => x.id === id)?.label || id;
+function propItem(ch, pl) {   // lớp đạo cụ đặt đúng chỗ tay nhân vật (theo cỡ, lật, xoay, giãn của nhân vật)
+  const s = ch.scale, a = (ch.rot || 0) * Math.PI / 180;
+  const dx = pl.dx * s * (ch.flip ? -1 : 1) * (ch.sx || 1), dy = pl.dy * s * (ch.sy || 1);
+  return {type: "prop", prop: pl.prop, name: "Đạo cụ: " + propLabel(pl.prop), url: pl.url, w: pl.w, h: pl.h, ...PIC0,
+    outline: ch.outline, outlineW: ch.outlineW, glow: ch.glow, glowColor: ch.glowColor, opacity: ch.opacity,
+    sil: ch.sil, silColor: ch.silColor, scale: s, sx: ch.sx || 1, sy: ch.sy || 1, flip: ch.flip, rot: ch.rot || 0,
+    x: ch.x + dx * Math.cos(a) - dy * Math.sin(a), y: ch.y + dx * Math.sin(a) + dy * Math.cos(a), _pl: pl, _ch: ch};
+}
+async function addProp(id) {
+  if (!T.st || !id) return;
+  busy(1);
+  try {
+    const r = await api(TP("/prop"), {prop: id});
+    const ch = T.st.items.find(i => i.type === "char");
+    const scale = ch ? ch.scale : TH * 0.85 / CHAR_REF;
+    const it = {type: "prop", prop: r.prop, name: "Đạo cụ: " + propLabel(r.prop), url: r.url, w: r.w, h: r.h, ...PIC0,
+      glow: 0, scale, x: TW / 2, y: TH / 2};
+    T.st.items.push(it);
+    T.sel = T.st.items.length - 1;
+    await imgReady(it.url);
+    renderSel(); autosave();
+  } catch (e) { msg("⚠ " + e.message); }
+  busy(-1);
+  redraw();
+}
+async function refetchProp(it) {   // ảnh lớp đạo cụ bị xoá khỏi cache: vẽ lại
+  try {
+    const r = await api(TP("/prop"), {prop: it.prop});
+    Object.assign(it, {url: r.url, w: r.w, h: r.h});
+    await imgReady(it.url);
+    autosave();
+  } catch (e) { msg("⚠ " + e.message); }
   redraw();
 }
 async function addText(style, text) {
@@ -492,8 +594,11 @@ async function autoLayout() {
     if (i === 0) { it.x = TW * 0.8; it.flip = true; }
     else { it.scale *= 0.85; it.x = TW * 0.6; }
     it.y = bottom - it.h * it.scale / 2;
+    for (const p of T.st.items) if (p._ch === it) Object.assign(p, propItem(it, p._pl));   // đồ cầm theo tay
   }
-  T.st.items.reverse();         // nhân vật chính vẽ trên cùng
+  const groups = [];            // nhân vật chính vẽ trên cùng (đồ cầm luôn ngay trên người cầm)
+  for (const x of T.st.items) if (x._ch && groups.length) groups[groups.length - 1].push(x); else groups.push([x]);
+  T.st.items = groups.reverse().flat();
   const parts = String(sg.title || "").split(/\s+[–—-]\s+/).filter(Boolean);
   const main = parts.length > 1 ? parts[parts.length - 1] : (parts[0] || "TIÊU ĐỀ");
   const sub = parts.length > 1 ? parts[0] : "";
@@ -572,7 +677,7 @@ function renderSel() {
   if (!it) {
     bar.innerHTML = `<span class="muted">Đang chọn <b>Nền</b> — kéo để dời, lăn chuột để phóng to. Bấm vào nhân vật / chữ để sửa.</span>`;
   } else {
-    const nm = it.type === "char" ? it.name : it.type === "text" ? "Chữ: " + String(it.text).replace(/\n/g, " ").slice(0, 24) : "Ảnh";
+    const nm = it.type === "char" || it.type === "prop" ? it.name : it.type === "text" ? "Chữ: " + String(it.text).replace(/\n/g, " ").slice(0, 24) : "Ảnh";
     bar.innerHTML = `<span class="muted small">Đang chọn</span> <b>${esc(nm)}</b><span class="sep"></span>
       <button data-a="up" title="Vẽ đè lên các lớp khác">▲ Lên lớp</button>
       <button data-a="down" title="Nằm dưới các lớp khác">▼ Xuống lớp</button>
@@ -602,7 +707,8 @@ function renderProps() {
       + f.sel("action", "Động tác", opts(L.actions || [], it.action))
       + f.sel("expression", "Biểu cảm", opts(abc(L.expressions || [], v => EXPR_VI[v] || v), it.expression, EXPR_VI))
       + f.sel("mount", "Cưỡi", opts([{id: "", label: "(đi bộ)"}, ...(L.mounts || [])], it.mount || ""))
-      + f.sel("prop", "Cầm", opts([{id: "", label: "(tay không)"}, ...(L.props || [])], it.prop || "")) + `</div>`;
+      + f.sel("prop", "Cầm thêm", opts([{id: "", label: "(chọn đồ cho cầm…)"}, ...(L.props || [])], it.prop || ""))
+      + `<div class="th-hint">Đồ cầm thành một lớp riêng ngay trên nhân vật: bấm vào nó để kéo, xoay, đổi cỡ hoặc xoá.</div></div>`;
   }
   if (it.type === "text") {
     const fo = fontOf(it.font), wr = String(fo?.weight || "400").split(" ").map(Number);
@@ -633,7 +739,11 @@ function renderProps() {
       + f.col("glowColor", "Bóng mờ", "glow", 0, 80) + f.chk("sil", "Bóng đen (ẩn mặt)")
       + (it.sil ? f.col("silColor", "Màu bóng") : "") + `</div>`;
   }
-  h += `<div class="grp"><h5>Chung</h5>` + f.rng("rot", "Xoay", -180, 180) + f.rng("opacity", "Độ đậm nhạt", 5, 100) + `</div>`;
+  if (it.sx === undefined) it.sx = 1;
+  if (it.sy === undefined) it.sy = 1;
+  h += `<div class="grp"><h5>Chung</h5>` + f.rng("rot", "Xoay", -180, 180) + f.rng("sx", "Giãn ngang", 0.15, 4, 0.01)
+    + f.rng("sy", "Giãn dọc", 0.15, 4, 0.01) + f.rng("opacity", "Độ đậm nhạt", 5, 100)
+    + `<div class="th-hint">Kéo tay nắm trên khung: cạnh trái/phải giãn ngang, cạnh trên/dưới giãn dọc, góc phóng to đều.</div></div>`;
   box.innerHTML = h;
   bind(box, it, (k, el) => {
     if (CHAR_KEYS.has(k)) refetchChar(it);
@@ -690,6 +800,7 @@ function renderSaved() {
   if (s) $("#thDown").href = s;
 }
 function renderAll() {
+  renderPropSel();
   renderBgCtl();
   renderSel();
   renderSaved();
@@ -744,6 +855,11 @@ $("#thAddChar").onclick = () => pickChar(null, a => {
   addChar(film || {id: null, asset: a, name: libName(a), action: "idle", expression: "neutral"});
 }, "Thêm nhân vật vào thumbnail");
 $("#thAddText").onclick = () => T.st && addText(PRESETS[0].s, "CHỮ MỚI");
+$("#thAddProp").onclick = () => addProp($("#thPropSel").value);
+function renderPropSel() {
+  const sel = $("#thPropSel"), cur = sel.value;
+  sel.innerHTML = opts(S.lib?.props || [], cur || (S.lib?.props || [])[0]?.id || "");
+}
 $("#thAddImg").onclick = () => T.st && $("#thFile").click();
 $("#thFile").onchange = async e => {
   const file = e.target.files[0];

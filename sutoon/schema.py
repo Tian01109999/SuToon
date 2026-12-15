@@ -81,6 +81,9 @@ class ShotProp(BaseModel):
     size: float = 1.0                                 # cỡ đồ vật (0.4–3, 1 = theo phối cảnh)
     rot: float = 0.0                                  # xoay quanh tâm (độ, dương = theo chiều kim đồng hồ), tự chạm đất
     motion: str | None = None                         # chuyển động (render/prop_motion.py): sway, spin, fall...
+    link: str | None = None                           # gắn với nhân vật (id trong shot): đi theo người đó, cỡ theo người
+    off: list[float] | None = None                    # vị trí so với chân người được gắn [dx, dy] (đơn vị = chiều cao
+                                                      # chuẩn của người đó); None = đặt cạnh, phía trước mặt
 
 
 class Shot(BaseModel):

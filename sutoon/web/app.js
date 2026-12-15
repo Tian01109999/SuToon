@@ -523,7 +523,7 @@ function renderDetail() {
   const onTable = (L.scene_props || []).filter(p => p.group === "item" || p.group === "ai");
   const spRows = sps.map(p => `<div class="res" data-sp="${p.i}">
       ${p.thumb ? `<img class="wide" src="${p.thumb}" alt="">` : `<div class="ph">🏺</div>`}
-      <div class="info"><div class="k">trong bối cảnh</div>
+      <div class="info"><div class="k">${p.link ? `🔗 gắn với ${esc(cname(p.link))} — đi theo người này` : "trong bối cảnh"}</div>
         <div class="n">${esc(p.label)}</div>
         ${p.table ? `<div class="sp-items">${p.items.length ? p.items.map((it, j) => `<span class="chip" title="${esc(it.label)}">${esc(it.label.length > 26 ? it.label.slice(0, 24) + "…" : it.label)}
             <button class="x" data-unitem="${p.i}|${j}" title="Bỏ khỏi mặt bàn">✕</button></span>`).join("")
@@ -531,6 +531,7 @@ function renderDetail() {
         <div class="ctl"><label>Vị trí<button class="pos-btn" data-posed="sp:${p.i}" title="Mở khung như video, kéo đồ vật đến chỗ muốn đặt">📍 ${p.pos ? "đặt bằng chuột" : esc((spSlots.find(([v]) => v === (p.slot || "")) || ["", p.slot || "Tự đặt"])[1])}</button></label>
           ${sizeSel('data-spf="size"', p.size)}
           ${rotRange('data-spf="rot"', p.rot)}
+          ${s.characters.length ? `<label title="Gắn đồ vật với một nhân vật: đồ đi theo người đó và to nhỏ theo người đó. Mở 📍 rồi kéo đồ đến chỗ muốn đặt so với người">Gắn với<select data-spf="link">${opts([{id: "", label: "(không gắn)"}, ...s.characters.map(c => ({id: c.id, label: c.name}))], p.link || "")}</select></label>` : ""}
           <label>Chuyển động<select data-spf="motion">${opts([{id: "", label: "Đứng yên"}, ...(L.prop_motions || [])], p.motion || "")}</select></label>
           ${p.table && p.items.length < 6 ? `<label>Đặt lên bàn<select data-spf="put"><option value="">— chọn đồ —</option>${opts(onTable, "")}</select></label>` : ""}</div></div>
       <div class="btns">
@@ -603,7 +604,8 @@ function renderDetail() {
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
   if ($("#dAddCharGo", box)) $("#dAddCharGo", box).onclick = () => shotCall("add-character", {character: $("#dAddChar", box).value});
   // đồ vật trong bối cảnh: mọi thay đổi gửi cả danh sách, lưu + dựng lại ngay
-  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, size: p.size || 1, rot: p.rot || 0, motion: p.motion || "", layer: p.layer || 0, items: p.items.map(x => x.kind)}));
+  const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, size: p.size || 1, rot: p.rot || 0, motion: p.motion || "", layer: p.layer || 0,
+                                                         link: p.link || "", off: p.off || null, items: p.items.map(x => x.kind)}));
   const spSave = list => shotCall("edit", {scene_props: list});
   $$("[data-unsp]", box).forEach(b => b.onclick = () => spSave(spList().filter((_, i) => i !== +b.dataset.unsp)));
   $$("[data-dupsp]", box).forEach(b => b.onclick = () => {   // ＋1: bản sao đặt lệch sang bên cạnh
@@ -629,6 +631,7 @@ function renderDetail() {
     if (x.dataset.spf === "slot") p.slot = x.value || null;
     else if (x.dataset.spf === "size") p.size = +x.value;
     else if (x.dataset.spf === "motion") p.motion = x.value;
+    else if (x.dataset.spf === "link") { p.link = x.value; p.off = null; }   // gắn mới: đặt cạnh người, kéo chỉnh sau
     else if (x.value) p.items.push(x.value);
     else return;
     spSave(l);
@@ -1212,6 +1215,7 @@ function posDraw() {
   // bế / cõng / ôm…: người dính theo (it.follow) đi cùng người làm — kéo ai cũng dời cả cặp (lưu ở người làm)
   const leadOf = it => (it.follow && items.find(x => x.type === "char" && x.id === it.follow)) || it;
   const groupOf = it => { const l = leadOf(it); return [l, ...items.filter(x => x !== l && x.follow === l.id)]; };
+  const linkedTo = it => it.type === "char" ? items.filter(x => x.type === "prop" && x.link && groupOf(it).some(g => g.id === x.link)) : [];
   // thông tin + nút của món đang chọn nằm trên thanh tiêu đề (không che ảnh)
   const head = it => {
     const bar = $("#posSel");
@@ -1232,7 +1236,9 @@ function posDraw() {
       ${it.crowd_auto ? `<span class="muted small">tự động</span>` : `<button class="ghost" data-cauto title="Để máy tự chọn số người theo cỡ cảnh">Tự động</button>`}
       ${it.crowd_moved ? `<button class="ghost" data-cpr title="Trả mọi người trong đám đông về chỗ máy tự xếp">↺ Xếp lại đám đông</button>` : ""}` : "";
     const lead = leadOf(it), mates = groupOf(it).filter(x => x !== it);
-    const glue = mates.length ? `<span class="sep"></span><span class="muted small" title="Kéo để dời cả nhóm; cỡ mỗi người chỉnh riêng">🔗 dính với ${mates.map(x => esc(posName(x))).join(", ")}</span>` : "";
+    const host = it.type === "prop" && it.link ? items.find(x => x.type === "char" && x.id === it.link) : null;
+    const glue = mates.length ? `<span class="sep"></span><span class="muted small" title="Kéo để dời cả nhóm; cỡ mỗi người chỉnh riêng">🔗 dính với ${mates.map(x => esc(posName(x))).join(", ")}</span>`
+      : host ? `<span class="sep"></span><span class="muted small" title="Kéo để đặt đồ so với người này; người đi thì đồ đi theo, người to nhỏ thì đồ to nhỏ theo">🔗 gắn với ${esc(posName(host))}</span>` : "";
     bar.innerHTML = `<span class="muted small">Đang chọn</span> <b>${esc(posName(it))}</b>
       <button class="ghost" data-z="-1" title="Thu nhỏ (hoặc lăn chuột xuống)">−</button>
       <span class="pct">${Math.round(it.cur * 100)}%</span>
@@ -1289,7 +1295,7 @@ function posDraw() {
       select(it);
       const r = $("#posStage").getBoundingClientRect();
       st = {cx: e.clientX, cy: e.clientY, sx: PE.info.W / r.width, sy: PE.info.H / r.height, moved: false,
-            grp: it.type === "char" ? groupOf(it) : [it]};
+            grp: it.type === "char" ? [...groupOf(it), ...linkedTo(it)] : [it]};
       el.setPointerCapture(e.pointerId);
       el.classList.add("drag");
     };
@@ -1329,6 +1335,15 @@ async function posCrowd(it, ch) {
 // vị trí trong ảnh (px) -> tỉ lệ ảnh nền; p = null: bỏ đặt tay của món này
 async function posSave(it, p) {
   const {W, H, cam} = PE.info;
+  const host = it.type === "prop" && it.link ? PE.info.items.find(x => x.type === "char" && x.id === it.link) : null;
+  if (host) {   // đồ gắn với người: lưu vị trí so với chân người đó (đơn vị = chiều cao người), cỡ riêng
+    const [hx, hy, hu] = host.ref;
+    const v = p ? {off: [(p[0] - hx) / hu, (p[1] - hy) / hu], size: p[2]} : {off: null};
+    try { apply(await api(P(`/shots/${enc(PE.sid)}/edit`), {prop_link: {[it.i]: v}, rerender: false})); }
+    catch (e) { $("#posMsg").textContent = "⚠ " + e.message; return; }
+    await posLoad();
+    return;
+  }
   const pos = p ? [cam[0] + p[0] / W * cam[2], cam[1] + p[1] / H * cam[3], p[2], it.base] : null;   // tỉ lệ gốc: cỡ không đổi khi kéo
   const body = {rerender: false};
   if (it.type === "troop") body.characters = {[it.id]: {crowd_pos: {[it.k]: pos ? pos.slice(0, 2) : null}}};

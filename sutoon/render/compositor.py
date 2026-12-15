@@ -574,6 +574,8 @@ class ShotRenderer:
         Tỉ lệ theo chiều cao nhân vật."""
         out = []
         self.prop_src: list[int] = []             # chỉ số trong shot.props của từng đạo cụ đã đặt
+        self.prop_actor: list = []                # người mà đạo cụ gắn theo (None = đứng yên trong cảnh)
+        by_id = {a.cis.id: a for a in self.scene_actors + self.os_actors}
         people = [a for a in self.scene_actors if a.anim.lie_root is None]
         ref_h = (sum(a.rig.height * a.k for a in people) / len(people)) if people else None
         solo = 0                                  # số vật đứng riêng đã đặt (xen kẽ phải / trái nhóm người)
@@ -597,7 +599,12 @@ class ShotRenderer:
                 h = (a.rig.height * a.k + b.rig.height * b.k) / 2
                 if abs(b.slot.x - a.slot.x) - 0.2 * h <= 1.0 * h:   # đủ gần để ngồi chung 1 bàn
                     pair = (a, b, h)
-            if p.pos and len(p.pos) >= 2:   # đặt bằng chuột (cỡ riêng ở p.size)
+            la = by_id.get(getattr(p, "link", None) or "")
+            if la is not None:   # gắn với nhân vật: vị trí tính từ chân người đó, cỡ theo người đó
+                h = la.k * 1000.0
+                off = p.off if getattr(p, "off", None) else [la.flip * 0.36, 0.0]
+                x, y = la.slot.x + off[0] * h, la.slot.y + off[1] * h
+            elif p.pos and len(p.pos) >= 2:   # đặt bằng chuột (cỡ riêng ở p.size)
                 s = self._pos_slot([p.pos[0], p.pos[1], 1.0] + list(p.pos[3:4]))
                 x, y = s.x, s.y
                 h = s.scale * self.loc.char_px_per_unit * 1000
@@ -635,6 +642,7 @@ class ShotRenderer:
             k = max(0.4, min(3.0, float(getattr(p, "size", 1.0) or 1.0)))
             out.append((kind, x, y, h * k / 1000.0, items, width * k if width else width))
             self.prop_src.append(pi)
+            self.prop_actor.append(la)
         return out
 
     def _scale_at(self, y: float) -> float:
@@ -657,6 +665,12 @@ class ShotRenderer:
         base = pos[3] if len(pos) > 3 and pos[3] and pos[3] > 0 else self._scale_at(y)
         return Slot(x, y, base * max(0.3, min(3.0, size)), None, None)
 
+    def prop_shift(self, j: int, t: float) -> float:
+        """Đạo cụ gắn với người đang đi / chạy: dời ngang cùng người đó tại thời điểm t."""
+        acts = getattr(self, "prop_actor", [])
+        a = acts[j] if j < len(acts) else None
+        return a.anim.move_x * t * a.k * a.flip if a is not None else 0.0
+
     def _prop_layer(self, j: int) -> int:
         src = getattr(self, "prop_src", [])
         if j < len(src) and src[j] < len(self.shot.props):
@@ -674,6 +688,7 @@ class ShotRenderer:
             if only is not None and j not in only:
                 continue
             sp = self.shot.props[pi] if pi < len(self.shot.props) else None
+            x += self.prop_shift(j, t)
             rot = getattr(sp, "rot", 0.0) if sp else 0.0
             mv = getattr(sp, "motion", None) if sp else None
             if mv:

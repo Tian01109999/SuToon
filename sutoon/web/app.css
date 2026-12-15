@@ -250,6 +250,7 @@ button.danger-solid:hover{background:#c94c38;border-color:#c94c38}
 
 /* tài nguyên riêng cho dự án */
 .plan-box{width:min(1040px,95vw)}
+#sndBody{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
 .plan-intro{margin:0}
 .plan-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
 .plan-it{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -560,3 +561,4 @@ body.locked{overflow:hidden}
 .ss-empty{font-size:13px;padding:6px 8px}
 
 .snd-ai-row{align-items:center;flex-wrap:wrap;gap:8px}
+#thPropSel{flex:1;min-width:0}

@@ -125,12 +125,17 @@ def _size(p: Path) -> tuple[int, int] | None:
 
 
 def _render_character(sb: Storyboard, project_dir: Path, cid: str, action: str, expression: str,
-                      mount: str | None, prop: str | None, out: Path) -> tuple[int, int]:
-    """Một nhân vật trên nền trong suốt (không bóng đổ), cắt sát theo kênh alpha, cao ~CHAR_PX px khi đứng."""
+                      mount: str | None, prop: str | None, out: Path,
+                      prop_out: Path | None = None) -> tuple[int, int]:
+    """Một nhân vật trên nền trong suốt (không bóng đổ), cắt sát theo kênh alpha, cao ~CHAR_PX px khi đứng.
+    `prop_out`: tách đồ cầm tay thành lớp riêng (ảnh PNG + tệp .json ghi vị trí tâm so với tâm lớp nhân vật),
+    lớp nhân vật khi đó không có đồ cầm."""
     import numpy as np
     import skia
     from PIL import Image
 
+    from .render import compositor as comp
+    from .render import handheld
     from .render.backend import cpu_only
     from .render.compositor import ShotRenderer
     from .render.post import graded_paint
@@ -158,18 +163,49 @@ def _render_character(sb: Storyboard, project_dir: Path, cid: str, action: str, 
         c.clear(skia.ColorTRANSPARENT)
         cam = skia.Matrix.Scale(s, s)
         cam.preTranslate(-x0, -y0)
-        r._draw_actor(c, a, t, cam)
+        psurf = skia.Surface(w, h) if prop_out is not None else None
+        orig = comp._draw_hold
+        if psurf is not None:
+            psurf.getCanvas().clear(skia.ColorTRANSPARENT)
+
+            def _held(_c, rig, base, pose, kind, size=1.0, rot=0.0):   # đồ cầm vẽ sang lớp riêng
+                handheld.draw_held(psurf.getCanvas(), rig, base, pose, kind, size=size, rot=rot)
+            comp._draw_hold = _held
+        try:
+            r._draw_actor(c, a, t, cam)
+        finally:
+            comp._draw_hold = orig
         arr = surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType,
                                                alphaType=skia.kUnpremul_AlphaType)
-    ys, xs = np.nonzero(arr[..., 3] > 6)
-    if not len(xs):
+        parr = psurf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType,
+                                                 alphaType=skia.kUnpremul_AlphaType) if psurf is not None else None
+    box = _crop(arr)
+    if box is None:
         raise ValueError("Ảnh nhân vật trống")
-    pad = 6
-    l, tp = max(0, xs.min() - pad), max(0, ys.min() - pad)
-    rt, bt = min(w, xs.max() + 1 + pad), min(h, ys.max() + 1 + pad)
+    l, tp, rt, bt = box
     out.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(np.ascontiguousarray(arr[tp:bt, l:rt]), "RGBA").save(out, optimize=False)
+    if prop_out is not None:
+        pb = _crop(parr)
+        info = None
+        if pb is not None:
+            pl, pt, pr, pbm = pb
+            Image.fromarray(np.ascontiguousarray(parr[pt:pbm, pl:pr]), "RGBA").save(prop_out, optimize=False)
+            info = {"w": int(pr - pl), "h": int(pbm - pt),
+                    "dx": round((pl + pr) / 2 - (l + rt) / 2, 1), "dy": round((pt + pbm) / 2 - (tp + bt) / 2, 1)}
+        prop_out.with_suffix(".json").write_text(json.dumps(info), encoding="utf-8")
     return int(rt - l), int(bt - tp)
+
+
+def _crop(arr, pad: int = 6):
+    """Khung (trái, trên, phải, dưới) bao phần có hình (alpha > 6) + lề `pad`; None nếu trống."""
+    import numpy as np
+    ys, xs = np.nonzero(arr[..., 3] > 6)
+    if not len(xs):
+        return None
+    h, w = arr.shape[:2]
+    return (int(max(0, xs.min() - pad)), int(max(0, ys.min() - pad)),
+            int(min(w, xs.max() + 1 + pad)), int(min(h, ys.max() + 1 + pad)))
 
 
 def _render_background(asset_id: str, time_of_day: str | None, out: Path) -> tuple[int, int]:
@@ -250,14 +286,40 @@ def character(sb: Storyboard, project_dir: Path, sel: dict[str, Any]) -> dict[st
         lying = bool(load_action(action).lie)
     except Exception:  # noqa: BLE001
         action, lying = "idle", False
+    split = bool(sel.get("split")) and bool(prop)
     folder_ = folder(project_dir) / "layers"
     with _LOCK:
-        key = _key("char", d.asset_id, action, expr, mount, prop, _stamp(Path(CHARACTERS) / d.asset_id),
-                   _stamp(ASSETS / "actions"))
+        key = _key("char", d.asset_id, action, expr, mount, prop, split, _stamp(Path(CHARACTERS) / d.asset_id),
+                   _stamp(ASSETS / "actions"), _stamp(ASSETS / "props") if split else 0)
         f = folder_ / f"char_{_safe(d.id)}_{key}.png"
-        size = _size(f) or _render_character(sb, project_dir, d.id, action, expr, mount, prop, f)
-    return {"id": d.id, "asset": d.asset_id, "name": d.name, "file": f.name, "w": size[0], "h": size[1], "action": action,
-            "expression": expr, "mount": mount, "prop": prop, "lying": lying, "ref": CHAR_PX}
+        pf = folder_ / f"prop_{_safe(d.id)}_{key}.png" if split else None
+        size = _size(f) if pf is None or pf.with_suffix(".json").exists() else None
+        size = size or _render_character(sb, project_dir, d.id, action, expr, mount, prop, f, pf)
+    out = {"id": d.id, "asset": d.asset_id, "name": d.name, "file": f.name, "w": size[0], "h": size[1],
+           "action": action, "expression": expr, "mount": mount, "prop": prop, "lying": lying, "ref": CHAR_PX}
+    if pf is not None:
+        try:
+            info = json.loads(pf.with_suffix(".json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            info = None
+        out["prop_layer"] = {**info, "file": pf.name, "prop": prop} if info and pf.exists() else None
+    return out
+
+
+def prop(sb: Storyboard, project_dir: Path, name: str) -> dict[str, Any]:
+    """Một đạo cụ cầm tay đứng riêng (lớp PNG), vẽ đúng cỡ như khi nhân vật chính của phim cầm."""
+    from .render import handheld
+    kind = handheld.resolve(name)
+    if not kind:
+        raise ValueError("Không có đạo cụ này.")
+    who = next((c for c in suggest(sb)["characters"]), None)
+    if who is None:
+        raise ValueError("Phim chưa có nhân vật nào để làm mẫu cỡ đạo cụ.")
+    r = character(sb, project_dir, {"id": who["id"], "action": "idle", "expression": "neutral", "prop": kind,
+                                    "split": True})
+    if not r.get("prop_layer"):
+        raise ValueError("Không vẽ được đạo cụ này.")
+    return {**r["prop_layer"], "ref": CHAR_PX}
 
 
 def _safe(s: str) -> str:
