@@ -740,7 +740,7 @@
   ],
   "dur": 3.91,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "click_chuot": {
@@ -816,20 +816,21 @@
   "theme": "hien_dai"
  },
  "xe_chay_qua": {
-  "label": "Xe chạy vụt qua",
+  "label": "Xe máy chạy vụt qua",
   "kind": "sfx",
   "tags": [
    "xe",
+   "xe máy",
    "đường phố",
-   "vụt qua",
    "giao thông"
   ],
   "files": [
-   "xe_chay_qua.ogg"
+   "xe_chay_qua_1.ogg",
+   "xe_chay_qua_2.ogg"
   ],
-  "dur": 2.96,
-  "source": "synth",
-  "license": "CC0",
+  "dur": 15.78,
+  "source": "pdsounds",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "chup_anh": {
@@ -860,15 +861,16 @@
   "tags": [
    "ly",
    "cụng ly",
-   "chúc mừng",
-   "tiệc"
+   "tiệc",
+   "chúc mừng"
   ],
   "files": [
-   "ly_cham.ogg"
+   "ly_cham_1.ogg",
+   "ly_cham_2.ogg"
   ],
-  "dur": 1.47,
-  "source": "synth",
-  "license": "CC0",
+  "dur": 61.75,
+  "source": "pdsounds",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "bao_thuc": {
@@ -1090,7 +1092,7 @@
   ],
   "dur": 1.75,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong",
   "sources": [
    "oga_cc0",
@@ -1113,7 +1115,7 @@
   ],
   "dur": 3.98,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong",
   "sources": [
    "oga_cc0",
@@ -1171,12 +1173,17 @@
    "thông minh"
   ],
   "files": [
-   "y_tuong.ogg"
+   "y_tuong_1.ogg",
+   "y_tuong_2.ogg"
   ],
   "dur": 0.72,
-  "source": "oga_cc0",
-  "license": "CC0",
-  "theme": "hoc_duong"
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hoc_duong",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "coi_the_duc": {
   "label": "Còi thể dục (tuýt)",
@@ -1217,15 +1224,15 @@
   "kind": "sfx",
   "tags": [
    "hôn",
-   "chụt",
+   "tình yêu",
    "dễ thương"
   ],
   "files": [
    "hon_chut.ogg"
   ],
-  "dur": 0.54,
-  "source": "synth",
-  "license": "CC0",
+  "dur": 2.54,
+  "source": "pdsounds",
+  "license": "Public domain",
   "theme": "tinh_yeu"
  },
  "lap_lanh": {
@@ -1234,15 +1241,16 @@
   "tags": [
    "lấp lánh",
    "phép màu",
-   "đẹp",
-   "ngôi sao"
+   "mơ mộng",
+   "đẹp"
   ],
   "files": [
-   "lap_lanh.ogg"
+   "lap_lanh_1.ogg",
+   "lap_lanh_2.ogg"
   ],
-  "dur": 1.91,
-  "source": "synth",
-  "license": "CC0",
+  "dur": 3.94,
+  "source": "pdsounds",
+  "license": "Public domain",
   "theme": "tinh_yeu"
  },
  "tim_tan_vo": {
@@ -1290,12 +1298,17 @@
   ],
   "files": [
    "bop_1.ogg",
-   "bop_2.ogg"
+   "bop_2.ogg",
+   "bop_3.ogg"
   ],
-  "dur": 1.08,
+  "dur": 9.11,
   "source": "oga_cc0",
   "license": "CC0",
-  "theme": "hai_huoc"
+  "theme": "hai_huoc",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "boing": {
   "label": "Boing (nảy)",
@@ -1307,12 +1320,17 @@
   ],
   "files": [
    "boing_1.ogg",
-   "boing_2.ogg"
+   "boing_2.ogg",
+   "boing_3.ogg"
   ],
   "dur": 2.73,
   "source": "oga_cc0",
   "license": "CC0",
-  "theme": "hai_huoc"
+  "theme": "hai_huoc",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "truot_len": {
   "label": "Huýt trượt lên (hài)",
@@ -1409,12 +1427,17 @@
    "vườn"
   ],
   "files": [
-   "chim_hot.ogg"
+   "chim_hot_1.ogg",
+   "chim_hot_2.ogg"
   ],
-  "dur": 2.39,
-  "source": "oga_cc0",
-  "license": "CC0",
-  "theme": "thien_nhien"
+  "dur": 7.97,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "giot_nuoc": {
   "label": "Giọt nước nhỏ tí tách",
@@ -1447,7 +1470,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai",
   "sources": [
    "oga_cc0",
@@ -1467,7 +1490,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "van_phong": {
@@ -1495,12 +1518,17 @@
    "trưa hè"
   ],
   "files": [
-   "quat_may.ogg"
+   "quat_may_1.ogg",
+   "quat_may_2.ogg"
   ],
-  "dur": 25.5,
-  "source": "oga_cc0",
-  "license": "CC0",
-  "theme": "hien_dai"
+  "dur": 28.5,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "dem_de_keu": {
   "label": "Đêm dế kêu",
@@ -1512,12 +1540,17 @@
    "yên tĩnh"
   ],
   "files": [
-   "dem_de_keu.ogg"
+   "dem_de_keu_1.ogg",
+   "dem_de_keu_2.ogg"
   ],
-  "dur": 21.44,
+  "dur": 32.33,
   "source": "oga_cc0",
   "license": "CC0",
-  "theme": "thien_nhien"
+  "theme": "thien_nhien",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "ve_sau": {
   "label": "Ve sầu mùa hè",
@@ -1551,7 +1584,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong"
  },
  "san_truong": {
@@ -1568,7 +1601,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong"
  },
  "cong_vien": {
@@ -1580,12 +1613,17 @@
    "buổi sáng"
   ],
   "files": [
-   "cong_vien.ogg"
+   "cong_vien_1.ogg",
+   "cong_vien_2.ogg"
   ],
-  "dur": 29.19,
-  "source": "oga_cc0",
-  "license": "CC0",
-  "theme": "thien_nhien"
+  "dur": 31.05,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "mua_pho": {
   "label": "Mưa rơi bên cửa sổ",
@@ -1602,7 +1640,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "tinh_yeu"
  },
  "go_cua": {
@@ -1614,12 +1652,17 @@
    "khách đến"
   ],
   "files": [
-   "go_cua.ogg"
+   "go_cua_1.ogg",
+   "go_cua_2.ogg"
   ],
-  "dur": 0.52,
-  "source": "commons",
-  "license": "CC0",
-  "theme": "hien_dai"
+  "dur": 2.74,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai",
+  "sources": [
+   "commons",
+   "pdsounds"
+  ]
  },
  "o_to_no_may": {
   "label": "Ô tô nổ máy",
@@ -1630,12 +1673,17 @@
    "xe"
   ],
   "files": [
-   "o_to_no_may.ogg"
+   "o_to_no_may_1.ogg",
+   "o_to_no_may_2.ogg"
   ],
-  "dur": 1.8,
+  "dur": 5.86,
   "source": "oga_cc0",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "dong_cua_o_to": {
   "label": "Đóng cửa ô tô",
@@ -1686,7 +1734,7 @@
   ],
   "dur": 7.55,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong"
  },
  "tay_but": {
@@ -1714,12 +1762,17 @@
    "đặt sách"
   ],
   "files": [
-   "sach_roi.ogg"
+   "sach_roi_1.ogg",
+   "sach_roi_2.ogg"
   ],
-  "dur": 0.17,
-  "source": "kenney_nl",
-  "license": "CC0",
-  "theme": "hoc_duong"
+  "dur": 7.18,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hoc_duong",
+  "sources": [
+   "kenney_nl",
+   "pdsounds"
+  ]
  },
  "ngan_ban": {
   "label": "Kéo ngăn bàn",
@@ -1729,12 +1782,17 @@
    "bàn học"
   ],
   "files": [
-   "ngan_ban.ogg"
+   "ngan_ban_1.ogg",
+   "ngan_ban_2.ogg"
   ],
-  "dur": 0.83,
-  "source": "oga_cc0",
-  "license": "CC0",
-  "theme": "hoc_duong"
+  "dur": 3.76,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hoc_duong",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "vo_giay": {
   "label": "Vò giấy",
@@ -1858,7 +1916,7 @@
   ],
   "dur": 6.95,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong"
  },
  "bam_but": {
@@ -1874,7 +1932,7 @@
   ],
   "dur": 2.8,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong"
  },
  "can_tin": {
@@ -1890,7 +1948,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hoc_duong"
  },
  "trung_tam_thuong_mai": {
@@ -1906,7 +1964,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "sieu_thi": {
@@ -1922,7 +1980,7 @@
   ],
   "dur": 27.73,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "cho_dong_nguoi": {
@@ -1938,7 +1996,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "xe_buyt": {
@@ -1954,7 +2012,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "tau_hoa": {
@@ -1970,7 +2028,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "duong_cao_toc": {
@@ -1986,7 +2044,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "be_boi": {
@@ -2002,7 +2060,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "dam_dong": {
@@ -2018,7 +2076,7 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
  },
  "phao_hoa": {
@@ -2036,7 +2094,819 @@
   ],
   "dur": 38.5,
   "source": "pdsounds",
-  "license": "CC0",
+  "license": "Public domain",
   "theme": "hien_dai"
+ },
+ "xe_may_no_may": {
+  "label": "Xe máy nổ máy, chạy đi",
+  "kind": "sfx",
+  "tags": [
+   "xe máy",
+   "nổ máy",
+   "đi"
+  ],
+  "files": [
+   "xe_may_no_may_1.ogg",
+   "xe_may_no_may_2.ogg"
+  ],
+  "dur": 16.17,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "mo_khoa_o_to": {
+  "label": "Bấm khóa ô tô (bíp bíp)",
+  "kind": "sfx",
+  "tags": [
+   "ô tô",
+   "khóa xe",
+   "bíp"
+  ],
+  "files": [
+   "mo_khoa_o_to.ogg"
+  ],
+  "dur": 2.17,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "cua_ken_ket": {
+  "label": "Cửa cót két",
+  "kind": "sfx",
+  "tags": [
+   "cửa",
+   "cót két",
+   "nhà cũ",
+   "rùng rợn"
+  ],
+  "files": [
+   "cua_ken_ket_1.ogg",
+   "cua_ken_ket_2.ogg"
+  ],
+  "dur": 6.22,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "reo_ho": {
+  "label": "Reo hò (hoan hô!)",
+  "kind": "sfx",
+  "tags": [
+   "reo hò",
+   "vui mừng",
+   "chiến thắng"
+  ],
+  "files": [
+   "reo_ho.ogg"
+  ],
+  "dur": 2.5,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "bam_so": {
+  "label": "Bấm số điện thoại",
+  "kind": "sfx",
+  "tags": [
+   "điện thoại",
+   "gọi điện",
+   "bấm số"
+  ],
+  "files": [
+   "bam_so.ogg"
+  ],
+  "dur": 18.41,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "may_ban": {
+  "label": "Máy bận (tút tút)",
+  "kind": "sfx",
+  "tags": [
+   "điện thoại",
+   "gọi không được",
+   "tút tút"
+  ],
+  "files": [
+   "may_ban.ogg"
+  ],
+  "dur": 8.65,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "quet_ma": {
+  "label": "Quét mã tính tiền (bíp)",
+  "kind": "sfx",
+  "tags": [
+   "siêu thị",
+   "tính tiền",
+   "bíp"
+  ],
+  "files": [
+   "quet_ma.ogg"
+  ],
+  "dur": 5.52,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "rut_tien_atm": {
+  "label": "Rút tiền ATM",
+  "kind": "sfx",
+  "tags": [
+   "ATM",
+   "tiền",
+   "ngân hàng"
+  ],
+  "files": [
+   "rut_tien_atm.ogg"
+  ],
+  "dur": 24.11,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "may_in": {
+  "label": "Máy in chạy",
+  "kind": "sfx",
+  "tags": [
+   "máy in",
+   "văn phòng",
+   "in giấy"
+  ],
+  "files": [
+   "may_in.ogg"
+  ],
+  "dur": 34.27,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "thang_may": {
+  "label": "Cửa thang máy đóng",
+  "kind": "sfx",
+  "tags": [
+   "thang máy",
+   "chung cư",
+   "văn phòng"
+  ],
+  "files": [
+   "thang_may.ogg"
+  ],
+  "dur": 7.54,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "lo_vi_song": {
+  "label": "Lò vi sóng (ting)",
+  "kind": "sfx",
+  "tags": [
+   "bếp",
+   "lò vi sóng",
+   "nấu ăn"
+  ],
+  "files": [
+   "lo_vi_song.ogg"
+  ],
+  "dur": 37.79,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "may_pha_ca_phe": {
+  "label": "Máy pha cà phê",
+  "kind": "sfx",
+  "tags": [
+   "cà phê",
+   "quán",
+   "buổi sáng"
+  ],
+  "files": [
+   "may_pha_ca_phe_1.ogg",
+   "may_pha_ca_phe_2.ogg"
+  ],
+  "dur": 6.75,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "rot_nuoc": {
+  "label": "Rót nước vào cốc",
+  "kind": "sfx",
+  "tags": [
+   "nước",
+   "cốc",
+   "trà",
+   "rót"
+  ],
+  "files": [
+   "rot_nuoc_1.ogg",
+   "rot_nuoc_2.ogg"
+  ],
+  "dur": 10.43,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "dao_dia": {
+  "label": "Dao dĩa, bát đũa lách cách",
+  "kind": "sfx",
+  "tags": [
+   "ăn cơm",
+   "bữa ăn",
+   "bếp"
+  ],
+  "files": [
+   "dao_dia_1.ogg",
+   "dao_dia_2.ogg"
+  ],
+  "dur": 5.95,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "an_vat": {
+  "label": "Ăn snack rôm rốp",
+  "kind": "sfx",
+  "tags": [
+   "ăn",
+   "snack",
+   "nhai"
+  ],
+  "files": [
+   "an_vat.ogg"
+  ],
+  "dur": 4.07,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "tui_nilon": {
+  "label": "Túi ni lông sột soạt",
+  "kind": "sfx",
+  "tags": [
+   "túi",
+   "đi chợ",
+   "mua sắm"
+  ],
+  "files": [
+   "tui_nilon.ogg"
+  ],
+  "dur": 2.79,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "tam_voi_sen": {
+  "label": "Tắm vòi sen",
+  "kind": "sfx",
+  "tags": [
+   "tắm",
+   "nước",
+   "phòng tắm"
+  ],
+  "files": [
+   "tam_voi_sen.ogg"
+  ],
+  "dur": 9.97,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "danh_rang": {
+  "label": "Đánh răng",
+  "kind": "sfx",
+  "tags": [
+   "đánh răng",
+   "buổi sáng",
+   "phòng tắm"
+  ],
+  "files": [
+   "danh_rang.ogg"
+  ],
+  "dur": 5.88,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "may_giat": {
+  "label": "Máy giặt chạy",
+  "kind": "sfx",
+  "tags": [
+   "máy giặt",
+   "nhà",
+   "giặt đồ"
+  ],
+  "files": [
+   "may_giat.ogg"
+  ],
+  "dur": 7.85,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "hat_xi": {
+  "label": "Hắt xì",
+  "kind": "sfx",
+  "tags": [
+   "hắt xì",
+   "ốm",
+   "cảm lạnh"
+  ],
+  "files": [
+   "hat_xi.ogg"
+  ],
+  "dur": 2.6,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "ho": {
+  "label": "Ho khụ khụ",
+  "kind": "sfx",
+  "tags": [
+   "ho",
+   "ốm",
+   "ngượng"
+  ],
+  "files": [
+   "ho.ogg"
+  ],
+  "dur": 16.95,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "ngap": {
+  "label": "Ngáp (buồn ngủ)",
+  "kind": "sfx",
+  "tags": [
+   "ngáp",
+   "buồn ngủ",
+   "chán"
+  ],
+  "files": [
+   "ngap_1.ogg",
+   "ngap_2.ogg"
+  ],
+  "dur": 4.98,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "tho_dai": {
+  "label": "Thở dài",
+  "kind": "sfx",
+  "tags": [
+   "thở dài",
+   "chán nản",
+   "mệt"
+  ],
+  "files": [
+   "tho_dai.ogg"
+  ],
+  "dur": 0.7,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "nuot_nuoc_bot": {
+  "label": "Nuốt nước bọt (ực)",
+  "kind": "sfx",
+  "tags": [
+   "nuốt",
+   "sợ",
+   "lo lắng",
+   "hài"
+  ],
+  "files": [
+   "nuot_nuoc_bot.ogg"
+  ],
+  "dur": 0.22,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "bung_keu": {
+  "label": "Bụng đói sôi ùng ục",
+  "kind": "sfx",
+  "tags": [
+   "đói",
+   "bụng",
+   "hài"
+  ],
+  "files": [
+   "bung_keu.ogg"
+  ],
+  "dur": 118.47,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "o_hoi": {
+  "label": "Ợ (hài)",
+  "kind": "sfx",
+  "tags": [
+   "ợ",
+   "no",
+   "hài"
+  ],
+  "files": [
+   "o_hoi.ogg"
+  ],
+  "dur": 0.46,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "coi_bao_chay": {
+  "label": "Chuông báo cháy",
+  "kind": "sfx",
+  "tags": [
+   "báo động",
+   "cháy",
+   "khẩn cấp"
+  ],
+  "files": [
+   "coi_bao_chay.ogg"
+  ],
+  "dur": 2.18,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "coi_canh_sat": {
+  "label": "Còi xe cảnh sát / cứu thương",
+  "kind": "sfx",
+  "tags": [
+   "còi hú",
+   "cảnh sát",
+   "cấp cứu"
+  ],
+  "files": [
+   "coi_canh_sat_1.ogg",
+   "coi_canh_sat_2.ogg"
+  ],
+  "dur": 9.98,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "truc_thang": {
+  "label": "Trực thăng bay qua",
+  "kind": "sfx",
+  "tags": [
+   "trực thăng",
+   "bầu trời"
+  ],
+  "files": [
+   "truc_thang.ogg"
+  ],
+  "dur": 11.97,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "thiep_sinh_nhat": {
+  "label": "Thiệp sinh nhật phát nhạc",
+  "kind": "sfx",
+  "tags": [
+   "sinh nhật",
+   "quà",
+   "bất ngờ"
+  ],
+  "files": [
+   "thiep_sinh_nhat.ogg"
+  ],
+  "dur": 8.11,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "tinh_yeu"
+ },
+ "hop_nhac": {
+  "label": "Hộp nhạc leng keng",
+  "kind": "sfx",
+  "tags": [
+   "hộp nhạc",
+   "kỷ niệm",
+   "dịu dàng"
+  ],
+  "files": [
+   "hop_nhac.ogg"
+  ],
+  "dur": 12.99,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "tinh_yeu"
+ },
+ "hi_hi": {
+  "label": "Tiếng cười giòn",
+  "kind": "sfx",
+  "tags": [
+   "cười",
+   "vui",
+   "hài"
+  ],
+  "files": [
+   "hi_hi_1.ogg",
+   "hi_hi_2.ogg"
+  ],
+  "dur": 13.22,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "bang_dinh": {
+  "label": "Kéo băng dính",
+  "kind": "sfx",
+  "tags": [
+   "băng dính",
+   "dán"
+  ],
+  "files": [
+   "bang_dinh.ogg"
+  ],
+  "dur": 11.46,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hoc_duong"
+ },
+ "bien_mat": {
+  "label": "Biến mất (phép thuật hài)",
+  "kind": "sfx",
+  "tags": [
+   "biến mất",
+   "phép",
+   "hoạt hình"
+  ],
+  "files": [
+   "bien_mat.ogg"
+  ],
+  "dur": 1.42,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "xuat_hien_phep": {
+  "label": "Xuất hiện thần kỳ",
+  "kind": "sfx",
+  "tags": [
+   "phép thuật",
+   "xuất hiện",
+   "lấp lánh"
+  ],
+  "files": [
+   "xuat_hien_phep.ogg"
+  ],
+  "dur": 1.05,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "cuoi_hoat_hinh": {
+  "label": "Cười kiểu hoạt hình",
+  "kind": "sfx",
+  "tags": [
+   "cười",
+   "hoạt hình",
+   "tinh nghịch"
+  ],
+  "files": [
+   "cuoi_hoat_hinh.ogg"
+  ],
+  "dur": 3.75,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "ken_ket_cao_su": {
+  "label": "Ken két (cao su)",
+  "kind": "sfx",
+  "tags": [
+   "ken két",
+   "lúng túng",
+   "hài"
+  ],
+  "files": [
+   "ken_ket_cao_su.ogg"
+  ],
+  "dur": 2.64,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hai_huoc"
+ },
+ "ga_gay": {
+  "label": "Gà gáy sáng",
+  "kind": "sfx",
+  "tags": [
+   "gà",
+   "buổi sáng",
+   "làng quê"
+  ],
+  "files": [
+   "ga_gay_1.ogg",
+   "ga_gay_2.ogg"
+  ],
+  "dur": 8.28,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "cho_sua": {
+  "label": "Chó sủa",
+  "kind": "sfx",
+  "tags": [
+   "chó",
+   "con vật",
+   "nhà"
+  ],
+  "files": [
+   "cho_sua.ogg"
+  ],
+  "dur": 82.84,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "meo_ron": {
+  "label": "Mèo rừ rừ",
+  "kind": "sfx",
+  "tags": [
+   "mèo",
+   "con vật",
+   "dễ thương"
+  ],
+  "files": [
+   "meo_ron.ogg"
+  ],
+  "dur": 5.97,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "chim_cu": {
+  "label": "Chim cu gù",
+  "kind": "sfx",
+  "tags": [
+   "chim",
+   "làng quê",
+   "trưa hè"
+  ],
+  "files": [
+   "chim_cu.ogg"
+  ],
+  "dur": 6.35,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "ga_cuc_tac": {
+  "label": "Gà cục tác",
+  "kind": "sfx",
+  "tags": [
+   "gà",
+   "làng quê",
+   "sân nhà"
+  ],
+  "files": [
+   "ga_cuc_tac.ogg"
+  ],
+  "dur": 7.86,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "cang_cay_gay": {
+  "label": "Cành cây gãy (rắc)",
+  "kind": "sfx",
+  "tags": [
+   "cành cây",
+   "rừng",
+   "rình"
+  ],
+  "files": [
+   "cang_cay_gay.ogg"
+  ],
+  "dur": 3.2,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "sam_ren": {
+  "label": "Sấm rền",
+  "kind": "sfx",
+  "tags": [
+   "sấm",
+   "giông",
+   "mưa bão"
+  ],
+  "files": [
+   "sam_ren.ogg"
+  ],
+  "dur": 4.77,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "may_bay": {
+  "label": "Trong máy bay",
+  "kind": "ambience",
+  "tags": [
+   "máy bay",
+   "chuyến bay",
+   "du lịch"
+  ],
+  "files": [
+   "may_bay.ogg"
+  ],
+  "dur": 13.52,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "hien_dai"
+ },
+ "tu_lanh": {
+  "label": "Bếp đêm (tủ lạnh rì rì)",
+  "kind": "ambience",
+  "tags": [
+   "bếp",
+   "đêm",
+   "yên tĩnh"
+  ],
+  "files": [
+   "tu_lanh.ogg"
+  ],
+  "dur": 19.97,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "doi_song"
+ },
+ "pho_sang_chim": {
+  "label": "Sáng sớm: chim hót, xe xa xa",
+  "kind": "ambience",
+  "tags": [
+   "buổi sáng",
+   "chim",
+   "thành phố"
+  ],
+  "files": [
+   "pho_sang_chim.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "mua_giong": {
+  "label": "Mưa giông, sấm chớp",
+  "kind": "ambience",
+  "tags": [
+   "mưa",
+   "giông",
+   "sấm"
+  ],
+  "files": [
+   "mua_giong_1.ogg",
+   "mua_giong_2.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "suoi_nho": {
+  "label": "Suối nhỏ róc rách",
+  "kind": "ambience",
+  "tags": [
+   "suối",
+   "nước",
+   "rừng",
+   "dã ngoại"
+  ],
+  "files": [
+   "suoi_nho.ogg"
+  ],
+  "dur": 16.39,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
+ },
+ "dong_que_he": {
+  "label": "Đồng quê trưa hè",
+  "kind": "ambience",
+  "tags": [
+   "đồng quê",
+   "trưa hè",
+   "làng"
+  ],
+  "files": [
+   "dong_que_he.ogg"
+  ],
+  "dur": 26.61,
+  "source": "pdsounds",
+  "license": "Public domain",
+  "theme": "thien_nhien"
  }
 }

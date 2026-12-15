@@ -357,6 +357,7 @@ def build_real(root: Path) -> None:
             (SFX / f).unlink(missing_ok=True)
         add(sid, label, kind, tags, vs, srcs[0], level)
         new[sid]["theme"] = theme
+        new[sid]["license"] = LICENSE.get(srcs[0], "CC0")
         if len(set(srcs)) > 1:
             new[sid]["sources"] = sorted(set(srcs))
     cat.update(new)
@@ -371,7 +372,7 @@ def build_real(root: Path) -> None:
         x = H.fades(to_rms(x, -21.0), 0.02, 2.5)
         dur = save(MUSIC / f"{tid}.ogg", x)
         mc["tracks"][tid] = {"label": label, "mood": mood, "file": f"{tid}.ogg", "dur": dur,
-                             "source": _real_src(spec), "license": "CC0"}
+                             "source": _real_src(spec), "license": LICENSE.get(_real_src(spec), "CC0")}
         print(f"  {tid:22} {mood:12} {dur:6.1f}s  {label}")
     (MUSIC / "catalog.json").write_text(json.dumps(mc, ensure_ascii=False, indent=1), encoding="utf-8")
     used = {s for v in cat.values() for s in [v.get("source"), *v.get("sources", [])] if s}
