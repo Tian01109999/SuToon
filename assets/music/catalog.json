@@ -714,6 +714,270 @@
      1
     ]
    }
+  },
+  "re_tinh_ngot": {
+   "label": "Lãng mạn ngọt ngào (Komiku — Tender Lover Poupi)",
+   "mood": "lang_man",
+   "file": "re_tinh_ngot.ogg",
+   "dur": 64.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hanh_tinh_yeu": {
+   "label": "Hẹn hò dễ thương (Komiku — Love Planet)",
+   "mood": "lang_man",
+   "file": "re_hanh_tinh_yeu.ogg",
+   "dur": 80.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hen_kem": {
+   "label": "Hẹn hò ăn kem (Ice Cream Date)",
+   "mood": "lang_man",
+   "file": "re_hen_kem.ogg",
+   "dur": 72.05,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_daisy": {
+   "label": "Dịu dàng, trong trẻo (Daisy)",
+   "mood": "lang_man",
+   "file": "re_daisy.ogg",
+   "dur": 128.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_ngay_den_truong": {
+   "label": "Một ngày đến trường (School Day)",
+   "mood": "vui_tuoi",
+   "file": "re_ngay_den_truong.ogg",
+   "dur": 85.33,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_tieu_hoc": {
+   "label": "Tuổi học trò (Back to Elementary School)",
+   "mood": "vui_tuoi",
+   "file": "re_tieu_hoc.ogg",
+   "dur": 120.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_poupi": {
+   "label": "Vui tươi tinh nghịch (Komiku — Poupi's Theme)",
+   "mood": "vui_tuoi",
+   "file": "re_poupi.ogg",
+   "dur": 52.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_chill_lofi": {
+   "label": "Lofi thư thái (Chill Lofi)",
+   "mood": "doi_thuong",
+   "file": "re_chill_lofi.ogg",
+   "dur": 125.15,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_thu_bay": {
+   "label": "Thứ bảy yên bình (Komiku — Quiet Saturday)",
+   "mood": "doi_thuong",
+   "file": "re_thu_bay.ogg",
+   "dur": 113.14,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_di_dao": {
+   "label": "Đi dạo (Komiku — Time for the walk of the day)",
+   "mood": "doi_thuong",
+   "file": "re_di_dao.ogg",
+   "dur": 109.71,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_troi_xanh": {
+   "label": "Lofi trời xanh (HoliznaCC0 — Blue Skies)",
+   "mood": "doi_thuong",
+   "file": "re_troi_xanh.ogg",
+   "dur": 120.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_meo_hem": {
+   "label": "Tinh nghịch lén lút (Komiku — Gang of alley cats)",
+   "mood": "hai_huoc",
+   "file": "re_meo_hem.ogg",
+   "dur": 56.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_tu_lanh_doi": {
+   "label": "Hài hước nhí nhố (The Fridge is Hungry)",
+   "mood": "hai_huoc",
+   "file": "re_tu_lanh_doi.ogg",
+   "dur": 120.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hai_acoustic": {
+   "label": "Hài acoustic (Comedy Background)",
+   "mood": "hai_huoc",
+   "file": "re_hai_acoustic.ogg",
+   "dur": 90.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_ong_kim_tuyen": {
+   "label": "Lố bịch, khoe mẽ (Komiku — Mr Paillettes)",
+   "mood": "hai_huoc",
+   "file": "re_ong_kim_tuyen.ogg",
+   "dur": 58.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_cang_nao": {
+   "label": "Căng não suy nghĩ (Komiku — Intensive puzzle)",
+   "mood": "hoi_hop",
+   "file": "re_cang_nao.ogg",
+   "dur": 93.91,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_lo_au": {
+   "label": "Lo âu, bất an (Komiku — Mr Angst)",
+   "mood": "hoi_hop",
+   "file": "re_lo_au.ogg",
+   "dur": 40.27,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hoi_hop": {
+   "label": "Hồi hộp (Suspense)",
+   "mood": "hoi_hop",
+   "file": "re_hoi_hop.ogg",
+   "dur": 26.67,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hoang_loan": {
+   "label": "Hoảng loạn, gấp gáp (Panic Mode)",
+   "mood": "hoi_hop",
+   "file": "re_hoang_loan.ogg",
+   "dur": 24.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_tra_ba": {
+   "label": "Ấm áp bên bà (Komiku — Tea with Granma)",
+   "mood": "cam_dong",
+   "file": "re_tra_ba.ogg",
+   "dur": 79.06,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hoa_giai": {
+   "label": "Lắng đọng, hoà giải (Komiku — Resolution)",
+   "mood": "cam_dong",
+   "file": "re_hoa_giai.ogg",
+   "dur": 139.2,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_piano_cam_dong": {
+   "label": "Piano cảm động (Emotional Piano)",
+   "mood": "cam_dong",
+   "file": "re_piano_cam_dong.ogg",
+   "dur": 27.84,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_dua_meo": {
+   "label": "Chạy đua sôi nổi (Komiku — Cat Race Challenge)",
+   "mood": "nang_dong",
+   "file": "re_dua_meo.ogg",
+   "dur": 64.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_sieu_poupi": {
+   "label": "Hăng hái (Komiku — SUPER POUPI)",
+   "mood": "nang_dong",
+   "file": "re_sieu_poupi.ogg",
+   "dur": 55.58,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_disco": {
+   "label": "Nhảy nhót (Komiku — Disco Cat)",
+   "mood": "nang_dong",
+   "file": "re_disco.ogg",
+   "dur": 60.92,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_vui_ve": {
+   "label": "Vui vẻ rộn ràng (Upbeat)",
+   "mood": "nang_dong",
+   "file": "re_vui_ve.ogg",
+   "dur": 30.37,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_buon_lofi": {
+   "label": "Buồn lặng (HoliznaCC0 — All The Way Sad)",
+   "mood": "buon",
+   "file": "re_buon_lofi.ogg",
+   "dur": 120.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_dong_buon": {
+   "label": "Mùa đông buồn (HoliznaCC0 — Winter Blues)",
+   "mood": "buon",
+   "file": "re_dong_buon.ogg",
+   "dur": 120.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_giao_huong_buon": {
+   "label": "Giao hưởng buồn (Sad Orchestral)",
+   "mood": "buon",
+   "file": "re_giao_huong_buon.ogg",
+   "dur": 120.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_ngay_xua": {
+   "label": "Ngày xưa ta chơi cùng nhau (Komiku)",
+   "mood": "hoai_niem",
+   "file": "re_ngay_xua.ogg",
+   "dur": 96.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hom_qua": {
+   "label": "Hôm qua (HoliznaCC0 — Yesterday)",
+   "mood": "hoai_niem",
+   "file": "re_hom_qua.ogg",
+   "dur": 120.0,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_ban_be": {
+   "label": "Bạn bè (Komiku — Friends, 2068)",
+   "mood": "hoai_niem",
+   "file": "re_ban_be.ogg",
+   "dur": 74.67,
+   "source": "oga_cc0",
+   "license": "CC0"
+  },
+  "re_hoang_hon_bien": {
+   "label": "Hoàng hôn trên biển (Komiku)",
+   "mood": "hoai_niem",
+   "file": "re_hoang_hon_bien.ogg",
+   "dur": 80.0,
+   "source": "oga_cc0",
+   "license": "CC0"
   }
  },
  "mood_theme": {

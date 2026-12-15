@@ -728,16 +728,18 @@
   "label": "Gõ bàn phím",
   "kind": "sfx",
   "tags": [
-   "bàn phím",
    "máy tính",
-   "gõ",
-   "văn phòng"
+   "gõ phím",
+   "văn phòng",
+   "học bài"
   ],
   "files": [
-   "go_phim.ogg"
+   "go_phim_1.ogg",
+   "go_phim_2.ogg",
+   "go_phim_3.ogg"
   ],
-  "dur": 2.37,
-  "source": "synth",
+  "dur": 3.91,
+  "source": "pdsounds",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -1083,12 +1085,17 @@
   ],
   "files": [
    "lat_sach_1.ogg",
-   "lat_sach_2.ogg"
+   "lat_sach_2.ogg",
+   "lat_sach_3.ogg"
   ],
-  "dur": 0.63,
-  "source": "oga_cc0",
+  "dur": 1.75,
+  "source": "pdsounds",
   "license": "CC0",
-  "theme": "hoc_duong"
+  "theme": "hoc_duong",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "but_viet": {
   "label": "Bút viết sột soạt",
@@ -1100,12 +1107,18 @@
    "ghi chép"
   ],
   "files": [
-   "but_viet.ogg"
+   "but_viet_1.ogg",
+   "but_viet_2.ogg",
+   "but_viet_3.ogg"
   ],
-  "dur": 1.31,
-  "source": "oga_cc0",
+  "dur": 3.98,
+  "source": "pdsounds",
   "license": "CC0",
-  "theme": "hoc_duong"
+  "theme": "hoc_duong",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "dung_roi": {
   "label": "Trả lời đúng (ting ting)",
@@ -1429,27 +1442,31 @@
    "thành phố"
   ],
   "files": [
-   "pho_xa.ogg"
+   "pho_xa_1.ogg",
+   "pho_xa_2.ogg"
   ],
   "dur": 38.5,
-  "source": "oga_cc0",
+  "source": "pdsounds",
   "license": "CC0",
-  "theme": "hien_dai"
+  "theme": "hien_dai",
+  "sources": [
+   "oga_cc0",
+   "pdsounds"
+  ]
  },
  "quan_ca_phe": {
-  "label": "Quán cà phê (lao xao, ly tách)",
+  "label": "Quán cà phê / nhà hàng (lao xao)",
   "kind": "ambience",
   "tags": [
    "quán",
    "cà phê",
-   "nhà hàng",
-   "quán ăn"
+   "nhà hàng"
   ],
   "files": [
    "quan_ca_phe.ogg"
   ],
-  "dur": 30.0,
-  "source": "synth",
+  "dur": 38.5,
+  "source": "pdsounds",
   "license": "CC0",
   "theme": "hien_dai"
  },
@@ -1508,15 +1525,15 @@
   "tags": [
    "ve sầu",
    "mùa hè",
-   "sân trường",
    "chia tay",
-   "trưa hè"
+   "trưa"
   ],
   "files": [
-   "ve_sau.ogg"
+   "ve_sau_1.ogg",
+   "ve_sau_2.ogg"
   ],
-  "dur": 24.0,
-  "source": "synth",
+  "dur": 38.5,
+  "source": "commons",
   "license": "CC0",
   "theme": "hoc_duong"
  },
@@ -1529,7 +1546,8 @@
    "giờ học"
   ],
   "files": [
-   "lop_hoc.ogg"
+   "lop_hoc_1.ogg",
+   "lop_hoc_2.ogg"
   ],
   "dur": 38.5,
   "source": "pdsounds",
@@ -1542,14 +1560,14 @@
   "tags": [
    "sân trường",
    "ra chơi",
-   "trẻ em",
-   "học sinh"
+   "trẻ con"
   ],
   "files": [
-   "san_truong.ogg"
+   "san_truong_1.ogg",
+   "san_truong_2.ogg"
   ],
-  "dur": 30.0,
-  "source": "synth",
+  "dur": 38.5,
+  "source": "pdsounds",
   "license": "CC0",
   "theme": "hoc_duong"
  },
@@ -1579,7 +1597,8 @@
    "lãng mạn"
   ],
   "files": [
-   "mua_pho.ogg"
+   "mua_pho_1.ogg",
+   "mua_pho_2.ogg"
   ],
   "dur": 38.5,
   "source": "pdsounds",
@@ -1824,5 +1843,200 @@
   "source": "oga_cc0",
   "license": "CC0",
   "theme": "hai_huoc"
+ },
+ "got_but_chi": {
+  "label": "Gọt bút chì",
+  "kind": "sfx",
+  "tags": [
+   "bút chì",
+   "gọt",
+   "học bài"
+  ],
+  "files": [
+   "got_but_chi_1.ogg",
+   "got_but_chi_2.ogg"
+  ],
+  "dur": 6.95,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "bam_but": {
+  "label": "Bấm bút bi (tách tách)",
+  "kind": "sfx",
+  "tags": [
+   "bút bi",
+   "bấm bút",
+   "suy nghĩ"
+  ],
+  "files": [
+   "bam_but.ogg"
+  ],
+  "dur": 2.8,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "can_tin": {
+  "label": "Căng tin trường (ồn ào)",
+  "kind": "ambience",
+  "tags": [
+   "căng tin",
+   "trường",
+   "giờ ăn"
+  ],
+  "files": [
+   "can_tin.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hoc_duong"
+ },
+ "trung_tam_thuong_mai": {
+  "label": "Trung tâm thương mại",
+  "kind": "ambience",
+  "tags": [
+   "trung tâm thương mại",
+   "mua sắm"
+  ],
+  "files": [
+   "trung_tam_thuong_mai_1.ogg",
+   "trung_tam_thuong_mai_2.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "sieu_thi": {
+  "label": "Siêu thị (quầy tính tiền)",
+  "kind": "ambience",
+  "tags": [
+   "siêu thị",
+   "mua sắm",
+   "tính tiền"
+  ],
+  "files": [
+   "sieu_thi.ogg"
+  ],
+  "dur": 27.73,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "cho_dong_nguoi": {
+  "label": "Chợ đông người",
+  "kind": "ambience",
+  "tags": [
+   "chợ",
+   "mua bán",
+   "đông người"
+  ],
+  "files": [
+   "cho_dong_nguoi.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "xe_buyt": {
+  "label": "Trên xe buýt",
+  "kind": "ambience",
+  "tags": [
+   "xe buýt",
+   "đi học",
+   "đi làm"
+  ],
+  "files": [
+   "xe_buyt.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "tau_hoa": {
+  "label": "Tàu hỏa chạy",
+  "kind": "ambience",
+  "tags": [
+   "tàu hỏa",
+   "ga tàu",
+   "chuyến đi"
+  ],
+  "files": [
+   "tau_hoa.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "duong_cao_toc": {
+  "label": "Đường lớn xe chạy ầm ầm",
+  "kind": "ambience",
+  "tags": [
+   "đường lớn",
+   "cầu",
+   "xe tải"
+  ],
+  "files": [
+   "duong_cao_toc.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "be_boi": {
+  "label": "Bể bơi (trẻ con nô đùa)",
+  "kind": "ambience",
+  "tags": [
+   "bể bơi",
+   "mùa hè",
+   "trẻ con"
+  ],
+  "files": [
+   "be_boi.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "dam_dong": {
+  "label": "Đám đông lễ hội / ca nhạc",
+  "kind": "ambience",
+  "tags": [
+   "đám đông",
+   "lễ hội",
+   "ca nhạc"
+  ],
+  "files": [
+   "dam_dong.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
+ },
+ "phao_hoa": {
+  "label": "Pháo hoa (giao thừa)",
+  "kind": "ambience",
+  "tags": [
+   "pháo hoa",
+   "giao thừa",
+   "Tết",
+   "lễ hội"
+  ],
+  "files": [
+   "phao_hoa_1.ogg",
+   "phao_hoa_2.ogg"
+  ],
+  "dur": 38.5,
+  "source": "pdsounds",
+  "license": "CC0",
+  "theme": "hien_dai"
  }
 }

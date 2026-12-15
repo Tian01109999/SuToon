@@ -568,3 +568,4 @@ body.locked{overflow:hidden}
 .th-sug .im{width:100%;aspect-ratio:1;border-radius:5px;background:#0f0c0a center/contain no-repeat}
 .th-sug .nm{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .th-sug .ct{font-size:10px;color:var(--muted);white-space:nowrap}
+.th-bar select[data-align]{max-width:190px}

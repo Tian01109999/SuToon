@@ -293,8 +293,8 @@ function drawOverlay(g) {
     g.strokeStyle = "#00e5ff";
     g.lineWidth = 2;
     g.setLineDash([]);
-    if (T.guides.v) { g.beginPath(); g.moveTo(TW / 2, 0); g.lineTo(TW / 2, TH); g.stroke(); }
-    if (T.guides.h) { g.beginPath(); g.moveTo(0, TH / 2); g.lineTo(TW, TH / 2); g.stroke(); }
+    for (const x of T.guides.xs || []) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, TH); g.stroke(); }
+    for (const y of T.guides.ys || []) { g.beginPath(); g.moveTo(0, y); g.lineTo(TW, y); g.stroke(); }
   }
   if ($("#thBadge").checked) {   // ô thời lượng YouTube (chỉ để canh, không lưu vào ảnh)
     g.setLineDash([]);
@@ -402,10 +402,8 @@ cv.addEventListener("pointermove", e => {
   let nx = d.ox + x - d.x, ny = d.oy + y - d.y;
   const it = T.st.items[T.sel];
   if (it) {
-    T.guides = {v: Math.abs(nx - TW / 2) < 10, h: Math.abs(ny - TH / 2) < 10};
-    if (T.guides.v) nx = TW / 2;
-    if (T.guides.h) ny = TH / 2;
     it.x = nx; it.y = ny;
+    if (!e.altKey) snap(it); else T.guides = null;   // giữ Alt: kéo tự do, không hít
   } else {
     T.st.bg.ox = nx; T.st.bg.oy = ny;
     clampBg();
@@ -463,6 +461,40 @@ cv.addEventListener("keydown", e => {
   redraw();
   autosave();
 });
+function bbox(it) {   // khung bao trên ảnh (đã xoay, lật, giãn)
+  const w = (it._bw || 0) * SX(it) / 2, h = (it._bh || 0) * SY(it) / 2, a = (it.rot || 0) * Math.PI / 180;
+  const ex = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), ey = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a));
+  return {l: it.x - ex, r: it.x + ex, t: it.y - ey, b: it.y + ey, cx: it.x, cy: it.y};
+}
+function snap(it) {   // hít vào tâm khung, tâm / mép các nhân vật khác; hiện đường gióng
+  const b = bbox(it), R = 9, chars = T.st.items.filter(o => o !== it && o.type === "char" && o._bw);
+  const xs = [TW / 2, ...chars.flatMap(o => { const q = bbox(o); return [q.cx, q.l, q.r]; })];
+  const ys = [TH / 2, ...chars.flatMap(o => { const q = bbox(o); return [q.cy, q.t, q.b]; })];
+  const best = (mine, cands) => {
+    let m = null;
+    for (const v of mine) for (const c of cands) if (Math.abs(c - v) < R && (!m || Math.abs(c - v) < Math.abs(m.d))) m = {d: c - v, at: c};
+    return m;
+  };
+  const mx = best([b.cx, b.l, b.r], xs), my = best([b.cy, b.t, b.b], ys);
+  if (mx) it.x += mx.d;
+  if (my) it.y += my.d;
+  T.guides = {xs: mx ? [mx.at] : [], ys: my ? [my.at] : []};
+}
+function alignTo(it, how, o) {   // căn theo khung (o = null) hoặc theo nhân vật o
+  const b = bbox(it), hw = (b.r - b.l) / 2, hh = (b.b - b.t) / 2;
+  if (!o) {
+    if (how !== "v") it.x = TW / 2;
+    if (how !== "h") it.y = TH / 2;
+    return;
+  }
+  const q = bbox(o), gap = 12;
+  if (how === "center") it.x = q.cx;
+  else if (how === "middle") { it.x = q.cx; it.y = q.cy; }
+  else if (how === "above") { it.x = q.cx; it.y = Math.max(hh, q.t - gap - hh); }
+  else if (how === "left") { it.x = q.l - gap - hw; it.y = q.cy; }
+  else if (how === "right") { it.x = q.r + gap + hw; it.y = q.cy; }
+  else if (how === "feet") it.y = q.b - hh;
+}
 function clampBg() {
   const b = T.st.bg;
   if (!b.w) return;
@@ -731,13 +763,30 @@ function renderSel() {
       <button data-a="up" title="Vẽ đè lên các lớp khác">▲ Lên lớp</button>
       <button data-a="down" title="Nằm dưới các lớp khác">▼ Xuống lớp</button>
       <button data-a="flip" title="Lật ngang">⇋ Lật</button>
-      <button data-a="center" title="Đưa ra giữa theo chiều ngang">↔ Ra giữa</button>
+      <button data-a="center" title="Giữa theo chiều ngang của khung">↔ Giữa ngang</button>
+      <button data-a="vcenter" title="Giữa theo chiều dọc của khung">↕ Giữa dọc</button>
+      <button data-a="mid" title="Chính giữa khung">⊕ Chính giữa</button>
+      ${T.st.items.some(o => o !== it && o.type === "char") ? `<select data-align title="Căn lớp này theo một nhân vật trên thumbnail">
+        <option value="">Căn theo nhân vật…</option>${T.st.items.map((o, j) => o !== it && o.type === "char" ? `<optgroup label="${esc(o.name)}">
+          ${[["center", "Thẳng giữa"], ["middle", "Chính giữa người"], ["above", "Trên đầu"], ["left", "Bên trái"], ["right", "Bên phải"], ["feet", "Bằng chân"]]
+            .map(([k, l]) => `<option value="${j}:${k}">${l} ${esc(o.name)}</option>`).join("")}</optgroup>` : "").join("")}</select>` : ""}
       <button data-a="dup" title="Nhân bản (Ctrl+D)">⧉ Nhân bản</button>
       <button data-a="del" class="danger" title="Xoá (phím Delete)">🗑 Xoá</button>`;
     const act = {up: () => moveSel(1), down: () => moveSel(-1), dup: dupSel, del: removeSel,
       flip: () => { if (it.type === "text") it.rot = -(it.rot || 0); else it.flip = !it.flip; redraw(); autosave(); renderProps(); },
-      center: () => { it.x = TW / 2; redraw(); autosave(); }};
+      center: () => { alignTo(it, "h"); redraw(); autosave(); },
+      vcenter: () => { alignTo(it, "v"); redraw(); autosave(); },
+      mid: () => { alignTo(it, "both"); redraw(); autosave(); }};
     $$("[data-a]", bar).forEach(b => b.onclick = act[b.dataset.a]);
+    const al = $("[data-align]", bar);
+    if (al) al.onchange = () => {
+      const [j, how] = al.value.split(":");
+      al.value = "";
+      const o = T.st.items[+j];
+      if (!o) return;
+      alignTo(it, how, o);
+      redraw(); autosave();
+    };
   }
   renderProps();
 }
@@ -745,7 +794,7 @@ function renderProps() {
   const box = $("#thProps"), it = T.st?.items[T.sel];
   if (!it) {
     box.innerHTML = `<h4>Thuộc tính</h4><p class="muted">Bấm vào một nhân vật, chữ hoặc ảnh trên khung để chỉnh.</p>
-      <p class="muted small">Mẹo: lăn chuột trên một lớp để phóng to / thu nhỏ; giữ chuột kéo để di chuyển (tự hít vào giữa khung);
+      <p class="muted small">Mẹo: lăn chuột trên một lớp để phóng to / thu nhỏ; giữ chuột kéo để di chuyển (tự hít vào giữa khung và tâm / mép nhân vật, giữ Alt để kéo tự do);
       phím mũi tên để dời từng chút, Delete để xoá, Ctrl+D để nhân bản; bấm đúp vào chữ để sửa nội dung.</p>`;
     return;
   }
