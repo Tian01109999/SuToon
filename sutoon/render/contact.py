@@ -27,7 +27,9 @@ _SELF = (r"(?:lấy\s+)?(?:cái\s+|chiếc\s+)?(?:bụng|đầu|mặt|ngực|g�
 STRONG = re.compile(
     rf"(?<!\w)(?:ôm(?!\s+{_SELF})(?: chầm| chặt| lấy)?|ghì|đỡ|lay|vỗ vai|vỗ về|"
     r"nắm(?: lấy| chặt)? (?:bàn )?tay(?! thành)|kéo tay|níu|xốc|bế|cõng|áp tai|áp má|bắt mạch|kiểm tra hơi thở|"
-    r"lau nước mắt cho|tát|bóp cổ|siết cổ|túm|giằng|kéo .{0,12}sang)(?!\w)", re.I)
+    r"lau nước mắt cho|tát|bóp cổ|siết cổ|túm|giằng|"
+    # "kéo cô ấy sang một bên" (cần người ở giữa) — không bắt "quân Thanh kéo sang" (kéo quân đi đánh)
+    r"kéo (?!quân|binh|sang)\S+(?: \S+){0,2} sang (?:một )?(?:bên|góc|chỗ|phía))(?!\w)", re.I)
 # từ cần tên người kia đứng ngay sau (≤ 3 từ)
 NEAR_WORDS = (r"(?:sát bên|bên cạnh|cạnh|bên|sát|vuốt|xoa|chạm|sờ|hôn|đẩy|tựa vào|dựa vào|nắm|"
               r"(?:cúi|nghiêng|đổ|ngả)(?: người)? về phía)")
@@ -96,7 +98,7 @@ def pairs(shot: Shot, sb: Storyboard) -> dict[str, tuple[str, bool]]:
     out: dict[str, tuple[str, bool]] = {}
     taken: set[str] = set()
     for c in chars:
-        if c.action in FIXED_ACTIONS or c.pose == "over_shoulder":
+        if c.action in FIXED_ACTIONS or c.pose == "over_shoulder" or c.pos:   # đặt bằng chuột: giữ chỗ người dùng
             continue
         text = _own_text(shot, c.id, _names(sb, c.id))
         if not text:
