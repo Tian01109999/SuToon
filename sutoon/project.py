@@ -21,6 +21,7 @@ from .config import get
 from .paths import ACTIONS, CHARACTERS, LOCATIONS, PROJECTS, PROPS
 from .schema import CharacterDef, CharacterInShot, LocationDef, Storyboard
 
+log = logging.getLogger("sutoon.project")
 RENDER_VERSION = "sutoon-1"
 _BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
@@ -77,6 +78,126 @@ def create(name: str, script: str = "") -> Path:
     _write_json(d / "project.json", {"title": name, "created": time.strftime("%Y-%m-%d %H:%M"), "language": "vi"})
     (d / "script.txt").write_text(script, encoding="utf-8")
     return d
+
+
+_AI_REF = re.compile(r"(?<![a-z0-9_])ai_[a-z0-9_]+")
+
+
+def _ai_refs(d: Path) -> set[str]:
+    """Mã tài nguyên AI (ai_*) mà dữ liệu một dự án / sổ bộ phim nhắc tới: storyboard, phân tích, lịch sử AI, thumbnail…
+    (đọc mọi tệp .json, trừ thư mục shots/ — chỉ là kết quả dựng)."""
+    out: set[str] = set()
+    files = [d] if d.is_file() else [f for f in d.rglob("*.json") if "shots" not in f.relative_to(d).parts]
+    for f in files:
+        try:
+            out |= set(_AI_REF.findall(f.read_text(encoding="utf-8", errors="replace")))
+        except OSError:
+            pass
+    return out
+
+
+def _check_deletable(name: str) -> Path:
+    d = pdir(name)
+    if not name or _BAD.search(name) or name.startswith("_") or not (d / "project.json").exists():
+        raise ValueError("Không có dự án này")
+    return d
+
+
+def _asset_kind(aid: str) -> tuple[str, str] | None:
+    """(loại cho giao diện, loại để xoá) của một mã ai_*; None = không còn trong kho."""
+    from .paths import ASSETS
+    if (CHARACTERS / aid / "character.json").exists():
+        return "character", "character"
+    if (LOCATIONS / aid).is_dir():
+        return "location", "location"
+    if (PROPS / f"{aid}.json").exists() or (PROPS / f"{aid}.png").exists():
+        return "prop", "prop"
+    if (ASSETS / "sfx" / f"{aid}.json").exists():
+        return "sound", str(_read(ASSETS / "sfx" / f"{aid}.json").get("kind") or "sfx")
+    if (ASSETS / "music" / f"{aid}.json").exists():
+        return "sound", "music"
+    return None
+
+
+def delete_plan(name: str) -> dict:
+    """Tài nguyên AI sẽ bị xoá cùng dự án: những mã dự án này nhắc tới mà KHÔNG dự án khác / sổ bộ phim (còn tập khác)
+    nào dùng. {"delete": {loại: [{id, label}]}, "kept": số mã giữ lại vì còn dùng chung}."""
+    from . import series
+    d = _check_deletable(name)
+    mine = _ai_refs(d)
+    sname = _read(d / "project.json").get("series")
+    lone = None   # sổ bộ phim chỉ còn tập này -> sẽ bị bỏ cùng dự án, không tính là "đang dùng"
+    if sname:
+        try:
+            if not [e for e in series.load(sname).get("episodes", []) if e != name and (pdir(e) / "project.json").exists()]:
+                lone = series._file(sname).resolve()
+                mine |= _ai_refs(lone)   # tài nguyên dùng chung của bộ phim: tập cuối cùng mang theo
+        except (OSError, ValueError):
+            pass
+    used: set[str] = set()
+    for other in PROJECTS.iterdir():
+        if other.name == name:
+            continue
+        if other.is_dir() and other.name == "_series":
+            for f in other.glob("*.json"):
+                if lone is None or f.resolve() != lone:
+                    used |= _ai_refs(f)
+        elif other.is_dir():
+            used |= _ai_refs(other)
+    cat = {}
+    try:
+        c = lib.catalog()
+        cat = {x["id"]: x.get("label", x["id"]) for k in ("characters", "locations", "props") for x in c.get(k, [])}
+    except Exception:  # noqa: BLE001
+        pass
+    out: dict[str, list[dict]] = {"character": [], "location": [], "prop": [], "sound": []}
+    kept = 0
+    for aid in sorted(mine):
+        k = _asset_kind(aid)
+        if k is None:
+            continue
+        if aid in used:   # dự án khác / sổ bộ phim còn dùng (trang phục giai đoạn ai_x__y là bộ ảnh riêng, xét riêng)
+            kept += 1
+            continue
+        out[k[0]].append({"id": aid, "kind": k[1], "label": cat.get(aid, aid)})
+    return {"delete": out, "kept": kept, "series": sname or "", "series_gone": lone is not None}
+
+
+def delete_project(name: str, assets: bool = True) -> dict:
+    """Xoá hẳn một dự án (kịch bản, storyboard, shot đã dựng, phim, thumbnail…). assets=True: xoá luôn tài nguyên AI
+    chỉ dự án này dùng (nhân vật + trang phục giai đoạn, bối cảnh, đạo cụ, âm thanh do AI tạo — delete_plan); tài nguyên
+    dự án khác / sổ bộ phim còn dùng thì giữ. Tài nguyên dựng sẵn của app (mã không bắt đầu bằng ai_) không bị xoá."""
+    import shutil
+    from . import ai_assets, ai_sound, series
+    d = _check_deletable(name)
+    if _job_state(name) == "running":
+        raise RuntimeError("Dự án đang dựng phim — dừng dựng rồi mới xoá được.")
+    plan = delete_plan(name) if assets else {"delete": {}, "kept": 0}
+    sname = _read(d / "project.json").get("series")
+    if sname:   # bộ phim: bỏ tập khỏi sổ; tập cuối cùng -> bỏ luôn sổ
+        try:
+            sd = series.load(sname)
+            sd["episodes"] = [e for e in sd.get("episodes", []) if e != name]
+            if [e for e in sd["episodes"] if (pdir(e) / "project.json").exists()]:
+                series.save(sd)
+            else:
+                series._file(sname).unlink(missing_ok=True)
+        except (OSError, ValueError) as e:
+            log.warning("xoá dự án %s: sổ bộ phim %s: %s", name, sname, e)
+    shutil.rmtree(d)
+    n = {"character": 0, "location": 0, "prop": 0, "sound": 0, "kept": plan.get("kept", 0)}
+    for group, items in plan["delete"].items():
+        for it in items:
+            try:
+                if group == "sound":
+                    ai_sound.delete(it["kind"], it["id"])
+                else:
+                    ai_assets.delete(group, it["id"])
+                n[group] += 1
+            except (OSError, ValueError) as e:
+                log.warning("xoá tài nguyên %s: %s", it["id"], e)
+    log.info("Đã xoá dự án %s: %s", name, n)
+    return n
 
 
 def load_sb(name: str) -> Storyboard | None:
@@ -208,11 +329,14 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
     idx = next(i for i, s in enumerate(sb.shots) if s.id == sid)
     sh = sb.shots[idx]
     cids = {c.id for c in sh.characters}
-    chars = [c.model_dump(mode="json", exclude={"asset_manual"}) for c in sb.characters if c.id in cids]
+    chars = [c.model_dump(mode="json", exclude={"asset_manual", "stages"}) for c in sb.characters if c.id in cids]
     assets = {}
     for c in sb.characters:
         if c.id in cids:
             assets[c.id] = _mtime_tree(CHARACTERS / (c.asset_id or c.id))
+            st = sb.stage_of(c.id, sh)   # giai đoạn trang phục: bộ ảnh khác bộ gốc -> đổi thì dựng lại
+            if st is not None:
+                assets["stage:" + c.id] = [st.asset_id, _mtime_tree(CHARACTERS / st.asset_id)]
     ld = sb.location(sh.location)
     loc = ld.model_dump(mode="json") if ld else None
     assets["loc"] = _mtime_tree(LOCATIONS / ((ld.asset_id or sh.location) if ld else sh.location))
@@ -234,7 +358,7 @@ def shot_hash(sb: Storyboard, sid: str) -> str:
         if shot_d.get(k) == 1.0:
             shot_d.pop(k)
     for c in shot_d.get("characters") or []:   # trường mới để trống -> giữ nguyên hash các shot đã dựng
-        for k in ("mount", "pos", "crowd_n", "crowd_pos", "interact", "partner"):
+        for k in ("mount", "pos", "crowd_n", "crowd_pos", "interact", "partner", "stage"):
             if c.get(k) is None:
                 c.pop(k, None)
     for c in shot_d.get("characters") or []:
@@ -307,8 +431,10 @@ def summary(name: str) -> dict:
             chars = []
             for ci in sh.characters:
                 cd = sb.character(ci.id)
-                aid = cd.asset_id if cd else ci.id
-                chars.append({"id": ci.id, "name": cd.name if cd else ci.id, "asset": aid, "desc": cd.description if cd else "",
+                aid = sb.asset_of(ci.id, sh) if cd else ci.id
+                cst = sb.stage_of(ci.id, sh)
+                chars.append({"stage": ci.stage or "", "stage_now": cst.name if cst else "",
+                              "stages": [{"id": x.id, "name": x.name} for x in (cd.stages if cd and "@" not in ci.id else [])],"id": ci.id, "name": cd.name if cd else ci.id, "asset": aid, "desc": cd.description if cd else "",
                               "role": cd.role if cd else "", "gender": cd.gender if cd else "male",
                               "age": cd.age if cd else "adult",
                               "label": clab.get(aid, {}).get("label", aid), "thumb": clab.get(aid, {}).get("thumb"),
@@ -860,6 +986,11 @@ def edit_shot(name: str, sid: str, changes: dict) -> Storyboard:
                     else:
                         cur[str(int(k))] = p[:2]
                 ci.crowd_pos = cur or None
+        if "stage" in ch:          # trang phục / giai đoạn: "" = tự theo giai đoạn, "base" = gốc, id giai đoạn
+            v = ch["stage"] or None
+            cdef = sb.character(ci.id)
+            if v in (None, "base") or (cdef is not None and any(x.id == v for x in cdef.stages)):
+                ci.stage = v
         if "mount" in ch:          # thú cưỡi: "" = đi bộ
             from .render import mounts
             ci.mount = mounts.resolve(ch["mount"])

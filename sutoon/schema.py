@@ -59,6 +59,9 @@ class CharacterInShot(BaseModel):
     # Người kia (partner) dính theo người này: đặt vị trí / đi cùng nhau; cỡ người kia vẫn chỉnh riêng (pos[2] của họ)
     interact: str | None = None
     partner: str | None = None
+    # trang phục (giai đoạn) của nhân vật trong shot này: None = tự theo giai đoạn (CharacterDef.stages, theo shot
+    # bắt đầu), "base" = trang phục gốc, hoặc id một giai đoạn
+    stage: str | None = None
 
 
 class Line(BaseModel):
@@ -115,6 +118,22 @@ class Shot(BaseModel):
                                                        # theo tỉ lệ ảnh nền; None = máy tự bám theo nhân vật
 
 
+class CharacterStage(BaseModel):
+    """Một giai đoạn của nhân vật (khởi binh, lên ngôi...): cùng mặt / tóc, chỉ thay trang phục."""
+    id: str
+    name: str                                          # "Lên ngôi"
+    asset_id: str                                      # bộ ảnh trang phục giai đoạn này (costumes.make_variant)
+    from_shot: str | None = None                       # áp dụng từ shot này trở đi (tới giai đoạn kế); None = chỉ
+                                                       # dùng ở shot chọn riêng (CharacterInShot.stage)
+    costume: str = ""                                  # mẫu trang phục (costumes.PRESETS) hoặc mô tả cho AI
+
+
+def _alive(stages: list[CharacterStage]) -> list[CharacterStage]:
+    """Giai đoạn còn bộ ảnh trong kho (xoá bộ ảnh ở tab Kho -> nhân vật về trang phục gốc thay vì lỗi khi dựng)."""
+    from .paths import CHARACTERS
+    return [x for x in stages if (CHARACTERS / x.asset_id / "character.json").is_file()]
+
+
 class CharacterDef(BaseModel):
     id: str
     name: str
@@ -127,6 +146,7 @@ class CharacterDef(BaseModel):
     asset_manual: bool = False                         # người dùng tự chọn asset ở tab Kho assets: giữ nguyên
     tags: list[str] = Field(default_factory=list)      # đặc điểm: glasses, cap, uniform, ghost, pale, long_hair...
     archetype: str | None = None                       # id trong assets/catalog/archetypes.json
+    stages: list[CharacterStage] = Field(default_factory=list)   # các giai đoạn trang phục (theo thứ tự shot)
 
 
 class LocationDef(BaseModel):
@@ -164,3 +184,35 @@ class Storyboard(BaseModel):
 
     def location(self, lid: str) -> LocationDef | None:
         return next((l for l in self.locations if l.id == lid), None)
+
+    def stage_of(self, cid: str, shot: "Shot | None") -> CharacterStage | None:
+        """Giai đoạn trang phục của nhân vật `cid` trong shot: shot chọn riêng (CharacterInShot.stage) hoặc giai đoạn
+        có shot bắt đầu gần nhất (không sau shot này). None = trang phục gốc. Bản sao theo shot (`cid@shot`) đã có
+        tài nguyên riêng -> không theo giai đoạn."""
+        cd = self.character(cid)
+        if cd is None or not cd.stages or shot is None or "@" in cid:
+            return None
+        ci = next((c for c in shot.characters if c.id == cid), None)
+        want = ci.stage if ci else None
+        if want == "base":
+            return None
+        if want:
+            st = next((x for x in _alive(cd.stages) if x.id == want), None)
+            if st is not None:
+                return st
+        order = {s.id: i for i, s in enumerate(self.shots)}
+        here = order.get(shot.id, -1)
+        best: tuple[int, CharacterStage] | None = None
+        for st in _alive(cd.stages):
+            k = order.get(st.from_shot or "")
+            if k is not None and k <= here and (best is None or k >= best[0]):
+                best = (k, st)
+        return best[1] if best else None
+
+    def asset_of(self, cid: str, shot: "Shot | None" = None) -> str:
+        """Bộ ảnh nhân vật dùng trong shot (theo giai đoạn trang phục)."""
+        st = self.stage_of(cid, shot)
+        if st is not None:
+            return st.asset_id
+        cd = self.character(cid)
+        return (cd.asset_id or cid) if cd else cid

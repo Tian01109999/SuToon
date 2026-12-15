@@ -13,6 +13,7 @@
   <button id="btnNew" class="ghost">+ Dự án mới</button>
   <button id="btnEpisode" class="ghost" title="Tạo tập tiếp theo — dùng chung nhân vật (ngoại hình, giọng) và bối cảnh với các tập trước">+ Tập mới</button>
   <button id="btnSeries" class="ghost" hidden>📚 Bộ phim</button>
+  <button id="btnDelProj" class="ghost danger" title="Xoá hẳn dự án đang mở (kịch bản, shot, phim đã dựng, thumbnail) và các tài nguyên AI chỉ dự án này dùng">🗑 Xoá dự án</button>
   <nav>
     <button data-tab="script" class="tab on">Kịch bản</button>
     <button data-tab="shots" class="tab">Shot</button>
@@ -99,7 +100,9 @@
       <div class="card-box">
         <h3>Người kể (lời dẫn)</h3>
         <div class="vrow"><select id="vNarrator" class="voice-sel"></select><button class="play" data-for="vNarrator">▶ Nghe thử</button></div>
-        <h3 style="margin-top:18px">Nhân vật trong phim</h3>
+        <div class="row" style="margin-top:18px"><h3 style="margin:0">Nhân vật trong phim</h3><span class="spacer"></span>
+          <span id="castMsg" class="muted small"></span>
+          <button id="castSuggest" class="ghost" title="Đọc lời kể tìm chỗ nhân vật khởi binh, lên ngôi, cầm quân, xuất gia, bị bắt… rồi gợi ý thay trang phục từ shot đó (mặt, tóc giữ nguyên)">👘 Gợi ý giai đoạn trang phục</button></div>
         <div id="castList"></div>
       </div>
     </div>

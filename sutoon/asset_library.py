@@ -94,7 +94,7 @@ def validate(sb: Storyboard) -> None:
             missing.append(f"{sh.id}: bối cảnh '{(ld.name if ld else '') or lid}'")
         for ci in sh.characters:
             cd = sb.character(ci.id)
-            aid = (cd.asset_id or "") if cd else ci.id
+            aid = sb.asset_of(ci.id, sh) if cd and cd.asset_id else ("" if cd else ci.id)
             if aid not in chars:
                 missing.append(f"{sh.id}: nhân vật '{(cd.name if cd else '') or aid}'")
     if missing:

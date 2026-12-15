@@ -569,3 +569,24 @@ body.locked{overflow:hidden}
 .th-sug .nm{font-size:12px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .th-sug .ct{font-size:10px;color:var(--muted);white-space:nowrap}
 .th-bar select[data-align]{max-width:190px}
+
+/* giai đoạn trang phục (tab Lồng tiếng) */
+.cast{flex-wrap:wrap}
+.cast .stages{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed #4a3e33}
+.stages .st-lbl{font-size:12px;color:var(--muted);cursor:help}
+.stages .stage{display:inline-flex;align-items:center;gap:5px;background:#2a231e;border:1px solid #4a3e33;border-radius:8px;padding:2px 6px 2px 2px;font-size:12px}
+.stages .stage img{width:30px;height:36px;object-fit:contain;background:#3a3029;border-radius:6px}
+.stages .stage select{font-size:11px;max-width:170px;padding:1px 4px}
+.stages .stage .st-del{padding:0 6px;font-size:11px;line-height:18px}
+.stages .st-add{font-size:12px;padding:3px 10px}
+.dlg-form{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
+.dlg-f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.dlg-f input,.dlg-f select,.dlg-form textarea{font-size:14px}
+.dlg-form textarea{width:100%;box-sizing:border-box;resize:vertical}
+.st-sug{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.st-sug label{display:block;font-size:13px;cursor:pointer}
+
+/* xoá dự án */
+.dlg-chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.del-plan{max-height:30vh;overflow-y:auto;font-size:13px;display:flex;flex-direction:column;gap:4px;padding:6px 8px;
+  background:#211b17;border:1px solid #4a3e33;border-radius:8px}

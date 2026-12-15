@@ -82,7 +82,7 @@ const ICONS = {
   render: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m10 9.2 5 2.8-5 2.8z" fill="currentColor"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
 };
-function dialog({title, message = "", icon = "question", ok = "Đồng ý", cancel = "Huỷ", tone = "primary", input = null}) {
+function dialog({title, message = "", icon = "question", ok = "Đồng ý", cancel = "Huỷ", tone = "primary", input = null, form = null}) {
   return new Promise(resolve => {
     const prev = document.activeElement;
     const wrap = document.createElement("div");
@@ -92,6 +92,7 @@ function dialog({title, message = "", icon = "question", ok = "Đồng ý", canc
       ${message ? `<div class="dlg-msg">${esc(message).replace(/\n/g, "<br>")}</div>` : ""}
       ${input ? `<input class="dlg-input" value="${esc(input.value || "")}" placeholder="${esc(input.placeholder || "")}">
                  <div class="dlg-err"></div>` : ""}
+      ${form ? `<div class="dlg-form">${form.html}</div><div class="dlg-err"></div>` : ""}
       <div class="dlg-foot">
         ${cancel ? `<button class="ghost dlg-cancel">${esc(cancel)}</button>` : ""}
         <button class="${tone === "danger" ? "danger-solid" : "primary"} dlg-ok">${esc(ok)}</button>
@@ -99,7 +100,7 @@ function dialog({title, message = "", icon = "question", ok = "Đồng ý", canc
     document.body.appendChild(wrap);
     requestAnimationFrame(() => wrap.classList.add("show"));
     const field = $(".dlg-input", wrap);
-    const dismissed = field ? null : false;
+    const dismissed = field || form ? null : false;
     const close = val => {
       wrap.classList.remove("show");
       document.removeEventListener("keydown", key, true);
@@ -108,6 +109,11 @@ function dialog({title, message = "", icon = "question", ok = "Đồng ý", canc
       resolve(val);
     };
     const accept = () => {
+      if (form) {   // biểu mẫu: collect() trả về giá trị, hoặc chuỗi = lỗi cần sửa
+        const v = form.collect(wrap);
+        if (typeof v === "string") { $(".dlg-err", wrap).textContent = v; return; }
+        return close(v);
+      }
       if (!field) return close(true);
       const v = field.value.trim();
       const err = v ? (input.validate?.(v) || "") : "Hãy nhập nội dung.";
@@ -116,9 +122,9 @@ function dialog({title, message = "", icon = "question", ok = "Đồng ý", canc
     };
     const key = e => {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(dismissed); }
-      else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); accept(); }
+      else if (e.key === "Enter" && !e.shiftKey && e.target.tagName !== "TEXTAREA") { e.preventDefault(); e.stopPropagation(); accept(); }
       else if (e.key === "Tab") {   // giữ tiêu điểm trong hộp thoại
-        const f = $$("button, input", wrap);
+        const f = $$("button, input, select, textarea", wrap);
         const i = f.indexOf(document.activeElement);
         e.preventDefault();
         f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
@@ -128,7 +134,8 @@ function dialog({title, message = "", icon = "question", ok = "Đồng ý", canc
     $(".dlg-ok", wrap).onclick = accept;
     if (cancel) $(".dlg-cancel", wrap).onclick = () => close(dismissed);
     wrap.onmousedown = e => { if (e.target === wrap && cancel) close(dismissed); };
-    (field || $(".dlg-ok", wrap)).focus();
+    if (form?.init) form.init(wrap);
+    (field || (form && $("input, select, textarea", wrap)) || $(".dlg-ok", wrap)).focus();
     if (field) field.select();
   });
 }
@@ -170,6 +177,37 @@ $("#btnNew").onclick = async () => {
     await api("/api/projects", {name, script: ""});
     await loadProjects(name);
     showTab("script");
+  } catch (e) { uiError(e.message); }
+};
+
+$("#btnDelProj").onclick = async () => {
+  const name = S.proj;
+  if (!name) return uiAlert("Chưa mở dự án", "Chọn dự án cần xoá ở ô chọn dự án trước.");
+  let plan;
+  try { plan = await api(P("/delete-plan")); } catch (e) { return uiError(e.message); }
+  const VI = {character: "nhân vật / trang phục", location: "bối cảnh", prop: "đạo cụ", sound: "âm thanh AI"};
+  const groups = Object.entries(plan.delete).filter(([, v]) => v.length);
+  const total = groups.reduce((n, [, v]) => n + v.length, 0);
+  const list = groups.map(([k, v]) => `<div><b>${v.length} ${VI[k]}</b>: <span class="muted">${v.slice(0, 12).map(x => esc(x.label.split(" (")[0])).join(", ")}${v.length > 12 ? ", …" : ""}</span></div>`).join("");
+  const ok = await dialog({title: `Xoá dự án “${name}”?`, icon: "warn", tone: "danger", ok: "Xoá vĩnh viễn",
+    message: "Xoá kịch bản, storyboard, mọi shot và phim đã dựng, thumbnail của dự án. Không hoàn tác được."
+      + (plan.series ? `\nDự án là một tập của bộ “${plan.series}”: tập này được gỡ khỏi bộ phim${plan.series_gone ? " (tập cuối cùng — bỏ luôn sổ bộ phim)" : ""}.` : ""),
+    form: {html: `<label class="dlg-chk"><input type="checkbox" class="f-assets" ${total ? "checked" : "disabled"}>
+        Xoá cả tài nguyên AI chỉ dự án này dùng${total ? ` (${total})` : " — không có"}</label>
+      ${total ? `<div class="del-plan">${list}</div>` : ""}
+      ${plan.kept ? `<div class="muted small">Giữ lại ${plan.kept} tài nguyên đang dùng chung với dự án / bộ phim khác.</div>` : ""}
+      <div class="muted small">Tài nguyên dựng sẵn của app (bộ Tam Quốc, kho âm thanh) không bị xoá.</div>
+      <label class="dlg-f">Gõ tên dự án để xác nhận<input class="f-name" placeholder="${esc(name)}" autocomplete="off"></label>`,
+      collect: w => $(".f-name", w).value.trim() !== name ? "Tên dự án chưa đúng." : {assets: $(".f-assets", w).checked}}});
+  if (!ok) return;
+  try {
+    const r = await api(P("/delete"), ok);
+    const d = r.deleted, n = d.character + d.location + d.prop + d.sound;
+    localStorage.removeItem("sutoon.proj");
+    if (!r.projects.length) return location.reload();
+    S.proj = null;
+    await loadProjects(abc(r.projects)[0].name);
+    uiAlert("Đã xoá dự án", `Đã xoá “${name}”` + (n ? ` và ${n} tài nguyên AI (${d.character} nhân vật / trang phục, ${d.location} bối cảnh, ${d.prop} đạo cụ, ${d.sound} âm thanh)` : "") + ".");
   } catch (e) { uiError(e.message); }
 };
 
@@ -485,6 +523,9 @@ function renderDetail() {
           <label>Biểu cảm<select data-f="expression">${opts(abc(L.expressions, v => EXPR_VI[v] || v), c.expression, EXPR_VI)}</select></label>
           <label>Hướng<select data-f="facing">${opts(["left", "right"], c.facing, {left: "← trái", right: "phải →"})}</select></label>
           <label>Vị trí<button class="pos-btn" data-posed="${esc(c.id)}" title="Mở khung như video, kéo nhân vật đến chỗ muốn đặt">📍 ${c.pos ? "đặt bằng chuột" : esc(SLOT_VI[c.slot] || c.slot)}</button></label>
+          ${(c.stages || []).length ? `<label title="Giai đoạn trang phục (cùng mặt, tóc — chỉ thay đồ). Tự động = theo shot bắt đầu của từng giai đoạn, đặt ở tab Lồng tiếng">Trang phục<select data-f="stage">${opts([
+            {id: "", label: "Tự động" + (c.stage ? "" : ` (${c.stage_now || "gốc"})`)},
+            {id: "base", label: "Trang phục gốc"}, ...c.stages.map(x => ({id: x.id, label: x.name}))], c.stage || "")}</select></label>` : ""}
           <label title="Ngồi trên lưng thú. Động tác “đi” / “chạy” thì con thú bước đi, người giữ động tác thân trên">Cưỡi<select data-f="mount">${opts([{id: "", label: "(đi bộ)"}, ...abc(L.mounts)], c.mount || "")}</select></label>
           ${s.characters.length > 1 ? `<label title="Nhân vật này bế / cõng / ôm… người được chọn. Hai người dính vào nhau: đặt vị trí (kéo ai cũng được) thì cả hai cùng dời, đi thì cùng đi; cỡ từng người vẫn chỉnh riêng">Tương tác<select data-f="interact">${opts(interOpts, c.interact || "")}</select></label>
           <label class="inter-with" ${c.interact ? "" : "hidden"}>với<select data-f="partner">${opts(s.characters.filter(o => o.id !== c.id).map(o => ({id: o.id, label: o.name})), c.partner || "")}</select></label>` : ""}
@@ -1451,8 +1492,19 @@ function renderCast() {
       <div class="info"><div class="n">${esc(c.name)}</div>
         <div class="sub">${esc(a.label || c.asset_id || "")} · ${c.gender === "female" ? "nữ" : "nam"} · ${count(c.id)} shot, ${lines(c.id)} câu thoại</div></div>
       <div class="vrow"><select class="voice-sel">${voiceOptions(c.voice, c.gender)}</select>
-        <button class="play">▶ Nghe thử</button></div></div>`;
+        <button class="play">▶ Nghe thử</button></div>
+      ${c.asset_id ? stageStrip(c, a) : ""}</div>`;
   }).join("");
+  $$(".st-add", box).forEach(b => b.onclick = () => stageAddDialog(b.closest(".cast").dataset.cid));
+  $$(".stage[data-st]", box).forEach(el => {
+    const cid = el.closest(".cast").dataset.cid, st = el.dataset.st;
+    $(".st-from", el).onchange = e => stageCall(cid, st, {from_shot: e.target.value});
+    $(".st-del", el).onclick = async () => {
+      if (await uiConfirm({title: "Bỏ giai đoạn này?", icon: "warn", tone: "danger", ok: "Bỏ",
+        message: "Nhân vật quay về trang phục của giai đoạn trước ở các shot này. Bộ ảnh trang phục vẫn ở Kho (xoá ở tab Kho nếu muốn)."}))
+        stageCall(cid, st, {remove: true});
+    };
+  });
   $$(".cast", box).forEach(row => {
     const sel = $("select", row);
     $("button.play", row).dataset.voice = sel.value;
@@ -1463,6 +1515,87 @@ function renderCast() {
     };
   });
 }
+// ------------------------------------------------------------------ giai đoạn trang phục (cùng mặt / tóc, thay đồ)
+const shotNo = sid => (S.data.shots || []).findIndex(s => s.id === sid) + 1;
+function shotOptions(sel, none) {
+  return (none ? `<option value="">${esc(none)}</option>` : "") + (S.data.shots || []).map((s, i) =>
+    `<option value="${esc(s.id)}" ${s.id === sel ? "selected" : ""}>Shot ${i + 1}${s.text ? " — " + esc(s.text.slice(0, 48)) : ""}</option>`).join("");
+}
+function stageStrip(c, a) {
+  const th = id => (S.lib.characters.find(x => x.id === id) || {}).thumb || "";
+  const st = [...(c.stages || [])].sort((x, y) => (shotNo(x.from_shot) || 1e9) - (shotNo(y.from_shot) || 1e9));
+  return `<div class="stages"><span class="st-lbl" title="Cùng một người qua nhiều thời kỳ: mặt, tóc giữ nguyên, chỉ thay trang phục. Mỗi giai đoạn áp dụng từ shot bắt đầu tới giai đoạn kế tiếp; từng shot vẫn chọn riêng được ở ô Trang phục">👘 Giai đoạn:</span>
+    <span class="stage"><img src="${a.thumb || ""}" alt=""><b>Gốc</b></span>
+    ${st.map(x => `<span class="stage" data-st="${esc(x.id)}"><img src="${th(x.asset_id)}" alt=""><b>${esc(x.name)}</b>
+      <select class="st-from" title="Áp dụng từ shot này trở đi">${shotOptions(x.from_shot, "chỉ shot chọn riêng")}</select>
+      <button class="ghost st-del" title="Bỏ giai đoạn">✕</button></span>`).join("")}
+    <button class="ghost st-add">+ Giai đoạn</button></div>`;
+}
+async function stageCall(cid, st, body) {
+  try { apply(await api(P(`/characters/${enc(cid)}/stages/${enc(st)}`), body)); renderCast(); }
+  catch (e) { uiError(e.message); }
+}
+let COSTUMES = null;
+async function stageAddDialog(cid, pre = {}) {
+  const c = S.data.characters.find(x => x.id === cid);
+  if (!c) return;
+  try { COSTUMES = (await api("/api/costumes?gender=" + c.gender)).presets; } catch (e) { return uiError(e.message); }
+  const v = await dialog({title: `Thêm giai đoạn cho ${c.name}`, icon: "edit", ok: "Vẽ trang phục",
+    message: "Mặt, tóc, râu giữ nguyên — chỉ thay mũ, áo / giáp, đồ mang theo.",
+    form: {
+      html: `<label class="dlg-f">Tên giai đoạn<input class="f-name" placeholder="VD: Khởi binh, Lên ngôi" value="${esc(pre.name || "")}"></label>
+        <label class="dlg-f">Bắt đầu từ<select class="f-from">${shotOptions(pre.from_shot || "", "chỉ dùng ở shot chọn riêng")}</select></label>
+        <label class="dlg-f">Trang phục<select class="f-preset">${COSTUMES.map(p => `<option value="${esc(p.id)}" ${p.id === pre.preset ? "selected" : ""}>${esc(p.label)}</option>`).join("")}
+          <option value="__ai">✨ ${AIN()} thiết kế theo mô tả…</option></select></label>
+        <textarea class="f-desc" rows="3" hidden placeholder="Mô tả trang phục, VD: áo bào đỏ thêu rồng, mũ cánh chuồn, cầm hốt ngà"></textarea>`,
+      init: w => {
+        const sel = $(".f-preset", w), name = $(".f-name", w);
+        const sync = () => {
+          $(".f-desc", w).hidden = sel.value !== "__ai";
+          if (!name.dataset.touched && sel.value !== "__ai") name.value = pre.name || sel.selectedOptions[0].text.split(" (")[0];
+        };
+        name.oninput = () => name.dataset.touched = "1";
+        sel.onchange = sync;
+        sync();
+      },
+      collect: w => {
+        const ai = $(".f-preset", w).value === "__ai", desc = $(".f-desc", w).value.trim();
+        if (ai && !desc) return "Hãy mô tả trang phục cho AI vẽ.";
+        return {name: $(".f-name", w).value.trim(), from_shot: $(".f-from", w).value,
+                preset: ai ? "" : $(".f-preset", w).value, desc: ai ? desc : ""};
+      }}});
+  if (v) await stageRun(cid, v);
+}
+async function stageRun(cid, body) {
+  try {
+    let j = await api(P(`/characters/${enc(cid)}/stages`), body);
+    $("#castMsg").textContent = "⏳ " + (j.message || "Đang vẽ trang phục…");
+    while (j.state === "running") {
+      await new Promise(r => setTimeout(r, 1500));
+      j = await api("/api/costumes/job");
+    }
+    $("#castMsg").textContent = j.state === "done" ? "✓ " + j.message : "";
+    if (j.state === "error") uiError(j.message);
+    S.lib = sortLib(await api("/api/library"));
+    apply(await api("/api/projects/" + enc(S.proj)));
+    renderCast();
+    return j.state === "done";
+  } catch (e) { $("#castMsg").textContent = ""; uiError(e.message); return false; }
+}
+$("#castSuggest").onclick = async () => {
+  let items;
+  try { items = (await api(P("/stages/suggest"))).items; } catch (e) { return uiError(e.message); }
+  if (!items.length) return uiAlert("Chưa thấy chuyển giai đoạn", "Không tìm thấy shot nào kể nhân vật khởi binh, lên ngôi, cầm quân, xuất gia, bị bắt… Bạn vẫn thêm giai đoạn bằng nút “+ Giai đoạn” ở từng nhân vật.");
+  const v = await dialog({title: "Gợi ý giai đoạn trang phục", icon: "info", ok: "Vẽ các giai đoạn đã chọn",
+    message: "Tìm theo lời kể (lên ngôi, khởi binh, cầm quân, xuất gia, bị bắt…). Bỏ chọn mục không đúng; đổi shot bắt đầu sau được.",
+    form: {html: `<div class="st-sug">${items.map((x, i) => `<label><input type="checkbox" data-i="${i}" checked>
+        <b>${esc(x.name)}</b> — ${esc(x.stage)} <span class="muted">(${esc(x.preset_label)}) từ shot ${x.shot_no}</span>
+        <div class="muted small">“${esc(x.quote)}”</div></label>`).join("")}</div>`,
+      collect: w => $$("input[data-i]", w).filter(x => x.checked).map(x => items[+x.dataset.i])}});
+  for (const x of v || []) {
+    if (!(await stageRun(x.cid, {name: x.stage, from_shot: x.from_shot, preset: x.preset}))) break;
+  }
+};
 $("#vNarrator").onchange = async e => { await saveSettings({tts: {narrator: e.target.value}}); };
 $("#vEnabled").onchange = async e => { await saveSettings({tts: {enabled: e.target.checked}}); };
 async function saveSettings(patch) {

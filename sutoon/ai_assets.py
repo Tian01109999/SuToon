@@ -842,6 +842,8 @@ def delete_all(unassign: bool = True) -> dict:
             for c in sb.characters if sb else []:
                 if (c.asset_id or "").startswith(PREFIX):
                     c.asset_id, c.asset_manual, hit = None, False, True
+                if c.stages:   # giai đoạn trang phục (bộ ảnh ai_*__*) mất theo
+                    c.stages, hit = [], True
             for l in sb.locations if sb else []:
                 if (l.asset_id or "").startswith(PREFIX):
                     l.asset_id, hit = None, True

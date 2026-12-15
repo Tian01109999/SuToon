@@ -262,6 +262,84 @@ def set_character(name: str, cid: str, body: dict = Body(...)):
     return _summary(name)
 
 
+# ------------------------------------------------------------------ xoá dự án (kèm tài nguyên AI chỉ dự án này dùng)
+@app.get("/api/projects/{name}/delete-plan")
+def project_delete_plan(name: str):
+    try:
+        return P.delete_plan(name)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.post("/api/projects/{name}/delete")
+def project_delete(name: str, body: dict = Body(...)):
+    from . import gpt_script
+    try:
+        if (gpt_script.job(name) or {}).get("state") == "running":
+            raise RuntimeError("AI đang chuyển thể kịch bản của dự án này — đợi xong rồi mới xoá được.")
+        res = P.delete_project(name, bool(body.get("assets", True)))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return {"deleted": res, "projects": P.list_projects()}
+
+
+# ------------------------------------------------------------------ giai đoạn trang phục (cùng mặt / tóc, thay đồ)
+@app.get("/api/costumes")
+def costume_presets(gender: str = ""):
+    from . import costumes
+    return {"presets": costumes.presets_view(gender), "job": costumes.job()}
+
+
+@app.get("/api/costumes/job")
+def costume_job():
+    from . import costumes
+    return costumes.job()
+
+
+@app.post("/api/projects/{name}/characters/{cid}/stages")
+def stage_add(name: str, cid: str, body: dict = Body(...)):
+    """Thêm giai đoạn (chạy nền): {name, from_shot, preset | desc}."""
+    from . import costumes
+    try:
+        return costumes.start_add(name, cid, str(body.get("name") or ""), body.get("from_shot") or None,
+                                  str(body.get("preset") or ""), str(body.get("desc") or ""))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
+@app.post("/api/projects/{name}/characters/{cid}/stages/{stage_id}")
+def stage_update(name: str, cid: str, stage_id: str, body: dict = Body(...)):
+    from . import costumes
+    try:
+        if body.get("remove"):
+            costumes.remove_stage(name, cid, stage_id)
+        else:
+            costumes.update_stage(name, cid, stage_id, body)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _summary(name)
+
+
+@app.post("/api/projects/{name}/shots/{sid}/stage")
+def shot_stage(name: str, sid: str, body: dict = Body(...)):
+    """Trang phục của một nhân vật trong shot: {cid, stage: "" (tự động) | "base" | id giai đoạn}."""
+    from . import costumes
+    try:
+        costumes.set_shot_stage(name, sid, str(body.get("cid") or ""), body.get("stage") or None)
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    return _summary(name)
+
+
+@app.get("/api/projects/{name}/stages/suggest")
+def stage_suggest(name: str):
+    from . import costumes
+    try:
+        return {"items": costumes.suggest(name)}
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+
+
 @app.post("/api/import")
 def import_script(body: dict = Body(...)):
     import base64

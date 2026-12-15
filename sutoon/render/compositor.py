@@ -502,7 +502,7 @@ class ShotRenderer:
     def _build_actor(self, cis: CharacterInShot, used: dict[str, int], fixed: Slot | None = None) -> Actor:
         """Dựng 1 nhân vật tại slot của nó (`used` đếm người cùng slot để xếp lệch) hoặc tại vị trí `fixed`."""
         definition = self.sb.character(cis.id)
-        rig = Rig.load(definition.asset_id if definition and definition.asset_id else cis.id)
+        rig = Rig.load(self.sb.asset_of(cis.id, self.shot))   # theo giai đoạn trang phục (khởi binh, lên ngôi...)
         if rig is None:
             raise FileNotFoundError(f"Shot {self.shot.id}: không đọc được asset nhân vật {cis.id}")
         slot = fixed or self.loc.slot(cis.slot)
@@ -555,7 +555,7 @@ class ShotRenderer:
         else:
             subj = Subject(cis.id, slot.x, slot.y, slot.x + (hx - rx) * k * flip, slot.y + (hy - ry) * k,
                            slot.y + (rig.head_top() - ry) * k, rig.height * k, int(flip))
-        hair = _hair_color(definition.asset_id if definition and definition.asset_id else cis.id) \
+        hair = _hair_color(self.sb.asset_of(cis.id, self.shot)) \
             if cis.view == "back" else None
         actor = Actor(cis, rig, anim, slot, k, flip, subj, hair=hair,
                       seat=_seat_for(cis, anim, slot, cis.slot in self.loc.slots), bed=bed)

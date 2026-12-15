@@ -90,6 +90,10 @@ def shot_hash(shot: Shot, sb: Storyboard, project_dir: Path, width: int, height:
     loc = shot.location
     # cả thư mục (ảnh bộ phận, nền, biển hiệu…): thay 1 file PNG mà không sửa .json cũng phải render lại
     assets = {cid: _tree_mtime(CHARACTERS / ((sb.character(cid).asset_id or cid) if sb.character(cid) else cid)) for cid in sorted(cids)}
+    for cid in sorted(cids):   # giai đoạn trang phục (khởi binh, lên ngôi...): bộ ảnh khác bộ gốc
+        st = sb.stage_of(cid, shot)
+        if st is not None:
+            assets[f"stage:{cid}"] = [st.asset_id, _tree_mtime(CHARACTERS / st.asset_id)]
     definition = sb.location(loc)
     asset_id = (definition.asset_id or loc) if definition else loc
     assets[loc] = _tree_mtime(LOCATIONS / asset_id)
@@ -107,13 +111,16 @@ def shot_hash(shot: Shot, sb: Storyboard, project_dir: Path, width: int, height:
                 d = sb.location(lid)
                 assets[f"cell:{lid}"] = _tree_mtime(LOCATIONS / ((d.asset_id or lid) if d else lid))
     shot_data = shot.model_dump(mode="json")
+    for c in shot_data.get("characters") or []:   # trường mới để trống -> giữ hash các shot đã dựng
+        if c.get("stage") is None:
+            c.pop("stage", None)
     if not shot_data.get("props"):
         shot_data.pop("props", None)      # shot không có đạo cụ: hash giữ như trước khi có trường props
     else:
         assets["furniture"] = _mtime(Path(__file__).with_name("furniture.py"))
     payload = {
         "v": RENDER_VERSION, "shot": shot_data, "title": sb.title, "next_transition": next_tr,
-        "chars": [c.model_dump(mode="json", exclude={"asset_manual"}) for c in sb.characters if c.id in cids],
+        "chars": [c.model_dump(mode="json", exclude={"asset_manual", "stages"}) for c in sb.characters if c.id in cids],
         "loc": (sb.location(loc).model_dump(mode="json") if sb.location(loc) else None),
         "assets": assets, "size": [width, height, fps, n], "enc": encoder,
         "wm": _lang.watermark(sb.language or "vi"),
