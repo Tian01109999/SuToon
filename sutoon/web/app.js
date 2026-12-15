@@ -492,6 +492,7 @@ function renderDetail() {
         <div class="sub">🎙 Giọng: ${esc(voiceName(base(c.id)?.voice))} — đổi ở tab Lồng tiếng</div></div>
       <div class="btns"><button data-pick="character" data-target="${esc(c.id)}">Đổi</button>
         <button class="ai-btn" data-ai="character|${esc(c.id)}" title="${AIN()} tạo nhân vật mới cho shot này — mỗi lần một phương án khác">✨ Tạo lại</button>
+        <button data-dupchar="${esc(c.id)}" title="Thêm nhanh 1 người tương tự (cùng hình, cùng động tác) đứng cạnh">＋1</button>
         <button class="ghost" data-unchar="${esc(c.id)}" title="Bỏ nhân vật này khỏi shot">✕ Bỏ</button></div></div>`).join("");
   const inShot = new Set(s.characters.map(c => c.id.split("@")[0]));
   const others = S.data.characters.filter(c => !inShot.has(c.id));
@@ -534,6 +535,7 @@ function renderDetail() {
           ${p.table && p.items.length < 6 ? `<label>Đặt lên bàn<select data-spf="put"><option value="">— chọn đồ —</option>${opts(onTable, "")}</select></label>` : ""}</div></div>
       <div class="btns">
         <button class="ai-btn" data-ai="sprop|${p.i}" title="${AIN()} vẽ lại món này cho riêng shot này — món khác giữ nguyên">✨ Tạo lại</button>
+        <button data-dupsp="${p.i}" title="Thêm nhanh 1 món y hệt đặt cạnh">＋1</button>
         <button class="ghost" data-unsp="${p.i}" title="Bỏ khỏi bối cảnh">✕ Bỏ</button></div></div>`).join("");
   const spGroups = [["table", "Bàn"], ["item", "Đồ vật (đặt bàn hoặc sàn)"], ["floor", "Đồ lớn đặt sàn"], ["ai", "AI đã vẽ"]];
   const spSel = `<select id="dSpWhat">${spGroups.map(([g, t]) => {
@@ -597,12 +599,20 @@ function renderDetail() {
     if (w) w.hidden = !x.value;
   }));
   $$("[data-unchar]", box).forEach(b => b.onclick = () => shotCall("remove-character", {target: b.dataset.unchar}));
+  $$("[data-dupchar]", box).forEach(b => b.onclick = () => shotCall("duplicate-character", {target: b.dataset.dupchar}));
   $$("[data-unprop]", box).forEach(b => b.onclick = () => shotCall("edit", {characters: {[b.dataset.unprop]: {prop: ""}}}));
   if ($("#dAddCharGo", box)) $("#dAddCharGo", box).onclick = () => shotCall("add-character", {character: $("#dAddChar", box).value});
   // đồ vật trong bối cảnh: mọi thay đổi gửi cả danh sách, lưu + dựng lại ngay
   const spList = () => (s.scene_props || []).map(p => ({kind: p.kind, slot: p.slot || null, pos: p.pos || null, size: p.size || 1, rot: p.rot || 0, motion: p.motion || "", layer: p.layer || 0, items: p.items.map(x => x.kind)}));
   const spSave = list => shotCall("edit", {scene_props: list});
   $$("[data-unsp]", box).forEach(b => b.onclick = () => spSave(spList().filter((_, i) => i !== +b.dataset.unsp)));
+  $$("[data-dupsp]", box).forEach(b => b.onclick = () => {   // ＋1: bản sao đặt lệch sang bên cạnh
+    const l = spList(), i = +b.dataset.dupsp, c = structuredClone(l[i]);
+    if (c.pos) c.pos[0] = c.pos[0] <= 0.82 ? c.pos[0] + 0.1 : c.pos[0] - 0.1;
+    else c.slot = null;
+    l.splice(i + 1, 0, c);
+    spSave(l);
+  });
   $$("[data-unitem]", box).forEach(b => b.onclick = () => {
     const [i, j] = b.dataset.unitem.split("|").map(Number), l = spList();
     l[i].items.splice(j, 1);

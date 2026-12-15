@@ -810,6 +810,18 @@ def add_character(name: str, sid: str, body: dict = Body(...)):
     return _summary(name)
 
 
+@app.post("/api/projects/{name}/shots/{sid}/duplicate-character")
+def duplicate_character(name: str, sid: str, body: dict = Body(...)):
+    """+1: thêm một người tương tự nhân vật {target} vào shot (cùng hình, đứng cạnh)."""
+    try:
+        P.duplicate_character(name, sid, str(body.get("target") or ""))
+    except Exception as e:  # noqa: BLE001
+        raise _err(e)
+    if body.get("rerender", True):
+        _start_soon(name, [sid])
+    return _summary(name)
+
+
 @app.post("/api/projects/{name}/shots/{sid}/remove-character")
 def remove_character(name: str, sid: str, body: dict = Body(...)):
     try:

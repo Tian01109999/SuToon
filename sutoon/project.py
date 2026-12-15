@@ -614,6 +614,58 @@ def add_character(name: str, sid: str, cid: str | None = None, asset: str | None
     return cd.id
 
 
+def duplicate_character(name: str, sid: str, target: str) -> str:
+    """+1: thêm vào shot một người TƯƠNG TỰ nhân vật `target` — cùng hình (asset), cùng động tác / biểu cảm / hướng /
+    thú cưỡi / đồ cầm, đứng cạnh. Là nhân vật riêng của phim ("<tên> 2", "<tên> 3"...); phim đã có bản sao cùng hình
+    chưa xuất hiện trong shot thì dùng lại bản đó (giữ đồng bộ giữa các shot)."""
+    sb = load_sb(name)
+    sh = next((s for s in sb.shots if s.id == sid), None) if sb else None
+    if sh is None:
+        raise ValueError(f"Không có shot {sid}")
+    ci = next((c for c in sh.characters if c.id == target), None)
+    if ci is None:
+        raise ValueError(f"Shot {sid} không có nhân vật {target}")
+    if len(sh.characters) >= 6:
+        raise ValueError("Shot đã có 6 nhân vật — bỏ bớt trước khi thêm")
+    src = sb.character(ci.id) or sb.character(ci.id.split("@")[0])
+    base = sb.character(ci.id.split("@")[0]) or src
+    if src is None or not src.asset_id:
+        raise ValueError("Nhân vật này chưa có hình trong kho — chọn hình trước rồi mới nhân bản được")
+    in_shot = {c.id.split("@")[0] for c in sh.characters}
+    root = re.sub(r"\s+\d+$", "", base.name).strip() or base.name
+    cd = next((c for c in sb.characters if "@" not in c.id and c.asset_id == src.asset_id and c.id not in in_shot
+               and re.sub(r"\s+\d+$", "", c.name).strip() == root), None)
+    if cd is None:
+        bid = re.sub(r"_\d+$", "", base.id)
+        nid, i = f"{bid}_2", 3
+        while sb.character(nid) is not None:
+            nid, i = f"{bid}_{i}", i + 1
+        names = {c.name for c in sb.characters}
+        k = 2
+        while f"{root} {k}" in names:
+            k += 1
+        cd = CharacterDef(id=nid, name=f"{root} {k}"[:60], role=base.role, description=base.description,
+                          gender=src.gender, age=src.age, asset_id=src.asset_id, asset_manual=True,
+                          tags=list(base.tags), archetype=base.archetype)
+        sb.characters.append(cd)
+    new = ci.model_copy(deep=True, update={"id": cd.id, "interact": None, "partner": None, "crowd_pos": None})
+    if ci.pos:   # đứng cạnh: thử lần lượt phải / trái xa dần, chọn chỗ chưa có ai đứng
+        p = list(ci.pos)
+        taken = [c.pos[0] for c in sh.characters if c.pos]
+        cands = [p[0] + k * d for k in (1, 2, 3, 4) for d in (0.12, -0.12)]
+        p[0] = next((x for x in cands if 0.05 <= x <= 0.95 and all(abs(x - t) > 0.06 for t in taken)),
+                    min(0.95, p[0] + 0.06))
+        new.pos = p
+    else:
+        used = {c.slot for c in sh.characters}
+        new.slot = next((x for x in _GENERIC_SLOTS if x not in used), ci.slot)
+    sh.characters.insert(sh.characters.index(ci) + 1, new)
+    from . import nametags
+    nametags.refresh(sb)
+    save_sb(name, sb)
+    return cd.id
+
+
 def remove_character(name: str, sid: str, target: str) -> Storyboard:
     """Bỏ 1 nhân vật khỏi shot (nhân vật đang nói thoại trong shot thì không bỏ được)."""
     sb = load_sb(name)
