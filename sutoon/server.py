@@ -207,6 +207,14 @@ def get_project(name: str):
         raise HTTPException(404, "Không có dự án")
     _refresh_job(name)
     _migrate_nametags(name)
+    from . import ai_assets, costumes, gpt_script
+    busy = gpt_script.job(name).get("state") == "running" or (
+        ai_assets.job().get("state") == "running" and ai_assets.job().get("project") == name)
+    try:   # nhân vật chính: AI đọc diễn biến chia giai đoạn (khởi binh, lên ngôi…) -> tự vẽ trang phục, áp vào shot
+        if not busy:   # đợi chuyển thể / tạo tài nguyên xong (shot, bộ ảnh nhân vật đã đủ)
+            costumes.ensure_auto(name)
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("Tự lập giai đoạn trang phục lỗi")
     return _summary(name)
 
 
@@ -225,7 +233,10 @@ def _migrate_nametags(name: str) -> None:
 
 def _summary(name: str) -> dict:
     from . import gpt_script
-    return {**P.summary(name), "analyze": gpt_script.job(name)}
+    from . import costumes
+    j = costumes.job()
+    return {**P.summary(name), "analyze": gpt_script.job(name),
+            "stages_job": j if j.get("auto") and j.get("project") == name else None}
 
 
 @app.post("/api/projects/{name}/analyze")
@@ -302,7 +313,7 @@ def stage_add(name: str, cid: str, body: dict = Body(...)):
     from . import costumes
     try:
         return costumes.start_add(name, cid, str(body.get("name") or ""), body.get("from_shot") or None,
-                                  str(body.get("preset") or ""), str(body.get("desc") or ""))
+                                  str(body.get("preset") or ""), str(body.get("desc") or ""), body.get("costume"))
     except Exception as e:  # noqa: BLE001
         raise _err(e)
 
@@ -674,9 +685,11 @@ def shot_ai(name: str, sid: str, body: dict = Body(...)):
     desc_in = str(body.get("desc", ""))[:2000]
     desc_gen = desc_in
     if scene is not None:
-        desc_gen = ("Đồ vật ĐẶT TRONG BỐI CẢNH (đứng trên sàn hoặc đặt trên bàn), KHÔNG phải đồ cầm tay: vẽ dựng thẳng, "
-                    "angle 0, grounded false; size = kích thước đồ vật so với người cao 1 (bàn thờ ~0.9, chum ~0.5, "
-                    "bát hương ~0.15). " + desc_in)
+        desc_gen = ai_assets.SCENE_PREFIX + desc_in
+    if kind == "character" and target and not add:
+        from . import distinct
+        if distinct.is_main(name, target.split("@")[0]):
+            desc_gen = distinct.MAIN_NOTE + desc_gen
     current = str(body.get("current") or "")
     avoid = list(dict.fromkeys(_ai_hist(name).get(key, []) + ([current] if current else [])))
 

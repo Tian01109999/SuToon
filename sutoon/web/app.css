@@ -264,7 +264,7 @@ button.danger-solid:hover{background:#c94c38;border-color:#c94c38}
 .plan-it .pbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .plan-it textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;resize:vertical;color:var(--text);font-size:13px}
 .plan-it .kind{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;background:#4a3d30}
-.plan-it .k-character{background:#3d5a7a}.plan-it .k-location{background:#3d6a4a}.plan-it .k-insert{background:#7a4a3d}
+.plan-it .k-character{background:#3d5a7a}.plan-it .k-location{background:#3d6a4a}.plan-it .k-insert{background:#7a4a3d}.plan-it .k-scene{background:#6a5a2a}
 .plan-it .ok{color:#8fcf86;font-size:12px}.plan-it .err{color:#e8826e;font-size:12px}
 .plan-it .ai-state{display:inline;font-size:12px}
 .small{font-size:12px}
@@ -590,3 +590,5 @@ body.locked{overflow:hidden}
 .dlg-chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
 .del-plan{max-height:30vh;overflow-y:auto;font-size:13px;display:flex;flex-direction:column;gap:4px;padding:6px 8px;
   background:#211b17;border:1px solid #4a3e33;border-radius:8px}
+
+.main-star{color:#e0b43c;font-weight:700}

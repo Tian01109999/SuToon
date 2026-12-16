@@ -29,7 +29,13 @@ from .render.skutil import color, fill, oval, poly, rrect, save_png, shade, smoo
 log = logging.getLogger("sutoon.ai_assets")
 PREFIX = "ai_"
 KINDS = {"character": "nhân vật", "location": "bối cảnh", "prop": "đạo cụ"}
-PLAN_KINDS = ("character", "location", "prop")   # rà dự án: tài nguyên thiếu / trùng (đạo cụ = đồ cầm tay thiếu)
+PLAN_KINDS = ("character", "location", "prop", "scene")   # rà dự án: tài nguyên thiếu / trùng (prop = đồ cầm tay thiếu,
+                                                          # scene = đồ vật trong cảnh lời kể nhắc mà shot chưa có)
+PLAN_NAMES = {**KINDS, "scene": "đồ vật trong cảnh"}
+SCENE_PREFIX = ("Đồ vật ĐẶT TRONG BỐI CẢNH (đứng trên sàn hoặc đặt trên bàn), KHÔNG phải đồ cầm tay: vẽ dựng thẳng, "
+                "angle 0, grounded false; size = kích thước đồ vật so với người cao 1 (bàn thờ ~0.9, chum ~0.5, "
+                "bát hương ~0.15). ")
+SCENE_MAX = 12
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # ------------------------------------------------------------------ từ vựng cho phép (khớp bộ vẽ hiện có)
@@ -43,7 +49,14 @@ CH_BROWS = {"none": "không vẽ mày", "thin": "mảnh", "fierce": "xếch dữ
 CH_MOUTH = {"none": "không vẽ miệng", "line": "mím", "smile": "mỉm cười", "shout": "há quát"}
 CH_BEARD = {"none": "không râu (nữ luôn none)", "mustache": "ria", "goatee": "chòm cằm", "mustache_goatee": "ria + chòm",
             "long": "râu dài nhọn", "full": "râu quai nón", "flowing": "râu dài óng tới bụng",
-            "thin3": "râu mảnh ba chòm (nho sĩ)", "tiger": "râu hùm tua tủa"}
+            "thin3": "râu mảnh ba chòm (nho sĩ)", "tiger": "râu hùm tua tủa",
+            "stubble": "râu lún phún quanh cằm (lính, dân, giang hồ, người lam lũ)",
+            "sideburns": "tóc mai rậm chạy dài xuống quai hàm (võ quan, hảo hán)",
+            "fork": "râu cằm chẻ đôi hai mũi (tướng già, quân sư, lão trượng)",
+            "walrus": "ria rậm rủ trùm miệng (lão tướng, phú ông, tướng phương Bắc)",
+            "curled": "ria vểnh xoắn hai đầu (tướng kiêu, kẻ gian hùng, sứ giả ngoại bang)",
+            "braided": "râu dài tết bím buộc đầu (tướng phương Bắc, tù trưởng, dị nhân)",
+            "trimmed": "râu quai hàm tỉa gọn + ria (đàn ông hiện đại, doanh nhân, bác sĩ)"}
 CH_HAIR = {"slick": "chải ngược gọn", "fringe": "mái lọn nhọn", "topknot": "búi tó trên đỉnh", "long_slick": "dài xoã sau lưng",
            "long_fringe": "dài có mái", "bun_f": "búi lệch có trâm (nữ)", "bald": "trọc",
            "wild": "bờm xờm dựng tua tủa (mãnh tướng, giặc cướp, người rừng)",
@@ -61,7 +74,21 @@ CH_HAIR = {"slick": "chải ngược gọn", "fringe": "mái lọn nhọn", "top
            "ribbon_bun": "búi tó buộc dải lụa dài bay (hiệp khách, tướng trẻ, nghĩa sĩ)",
            "loops": "song hoàn: hai vòng tóc cao trên đỉnh (thiếu nữ, cung nữ)",
            "coiled": "tóc vấn trần quấn vòng quanh đầu (phụ nữ Việt)",
-           "balding": "hói đỉnh, còn tóc hai bên (ông già, thầy đồ, lão quan)"}
+           "balding": "hói đỉnh, còn tóc hai bên (ông già, thầy đồ, lão quan)",
+           "spiky": "tóc ngắn dựng nhọn tua tủa (tướng trẻ, thiếu niên, lính xung kích)",
+           "crop": "húi ngắn sát, chân tóc vuông (lính, phu, võ sĩ, tù binh)",
+           "side_locks": "búi tó + hai lọn mai dài rủ trước tai (tướng trẻ, công tử, hiệp sĩ)",
+           "messy_bun": "búi to lệch rối, lọn tóc rơi, trâm gỗ (ẩn sĩ, lãng tử, thầy thuốc, người lao động)",
+           "high_forehead": "trán cao hói trước, tóc dài buộc sau gáy (lão tướng, quân sư già, trưởng lão)",
+           "side_braid": "một bím to vắt lệch trước vai (nữ, người dân tộc, nữ hiệp)",
+           "long_waves": "dài gợn sóng buông sau lưng, mái rẽ lệch (mỹ nhân, công chúa, tiên nữ)",
+           "buzz": "HIỆN ĐẠI: đầu đinh cạo sát (bộ đội, công an, vận động viên, thanh niên)",
+           "undercut": "HIỆN ĐẠI: cạo hai bên, mảng tóc trên vuốt hất lệch (thanh niên, sinh viên, ca sĩ)",
+           "quiff": "HIỆN ĐẠI: mái vuốt dựng cao phía trước (công tử, ca sĩ, chàng trai thời thượng)",
+           "side_part": "HIỆN ĐẠI: rẽ ngôi 7/3 chải gọn (nhân viên văn phòng, thầy giáo, cán bộ, doanh nhân)",
+           "pixie": "HIỆN ĐẠI: tóc tém ngắn mái lệch (nữ cá tính, nữ sinh, nữ phóng viên)",
+           "lob": "HIỆN ĐẠI: ngang vai rẽ ngôi giữa (nữ văn phòng, cô giáo, mẹ trẻ)",
+           "hime": "HIỆN ĐẠI: dài thẳng mái bằng, hai bên cắt ngang má (nữ sinh, thiếu nữ)"}
 CH_HATS = {"none": "đầu trần", "crown": "mũ vua có vương miện vàng", "official": "mũ cánh chuồn / ô sa (quan)",
            "helmet": "mũ trụ có tua (tướng, lính)", "general": "mũ tướng có sừng + chùm lông đỏ", "headband": "khăn buộc trán (hạn chế)",
            "conical": "nón lá / nón dấu", "turban": "khăn xếp / khăn vấn (HẠN CHẾ: che mất tóc)", "mongol": "mũ lông (giặc phương Bắc)",
@@ -352,6 +379,11 @@ def build_prompt(kind: str, desc: str, era: str = "", feedback: str = "", avoid:
                  *[f"- {t}" for t in tried[-8:]],
                  f"Hướng biến tấu cho lần này: {hint}. Mã ngẫu nhiên: {random.randrange(10**6)}."]
     base += ["", "Kho đang có (đừng làm trùng — tạo cái khác, nhưng giữ cùng phong cách):", _library_hint(kind), ""]
+    if kind == "character" and project:
+        from . import distinct
+        hint = distinct.prompt_hint(project)
+        if hint:
+            base += [hint, ""]
     if kind == "character":
         base += [
             "Nhân vật chibi kiểu búp bê gỗ: đầu tròn rất to, thân trụ ngắn, KHÔNG tay chân. Nét riêng của nhân vật",
@@ -367,7 +399,7 @@ def build_prompt(kind: str, desc: str, era: str = "", feedback: str = "", avoid:
             "KHÔNG dùng turban / scarf / headband / hood / kerchief cho nhân vật chính — quấn khăn làm mất kiểu tóc đặc trưng;",
             "chỉ dùng cho dân thường, lính, đám đông.",
             "NHÂN VẬT CHÍNH / QUAN TRỌNG: mỗi người một kiểu tóc KHÁC NHAU (chọn trong danh sách hair_style ở trên, ưu tiên",
-            "các kiểu có hình dáng rõ: ponytail, half_up, ribbon_bun, side_swept, long_wild, wild, low_tail, curly, braids, loops,",
+            "các kiểu có hình dáng rõ: ponytail, half_up, ribbon_bun, side_swept, side_locks, messy_bun, spiky, crop, high_forehead, long_wild, wild, low_tail, curly, braids, side_braid, long_waves, loops,",
             "high_bun, coiled, balding...), cộng trang phục + màu riêng, KHÔNG trùng tổ hợp với nhân vật nào khác của phim;",
             "thêm adorn (sẹo, bịt mắt, hoa tai, trâm) để tách những người cùng tầng lớp.",
             "- skin: một trong " + ", ".join(f"{k} ({v})" for k, v in CH_SKINS.items()) + " — hoặc #rrggbb.",
@@ -992,7 +1024,7 @@ def plan_schema() -> dict:
     arr = {"type": "array", "items": s}
     return {"type": "object", "properties": {
         "items": {"type": "array", "items": {"type": "object", "properties": {
-            "kind": {"type": "string", "enum": list(PLAN_KINDS)}, "targets": arr,
+            "kind": {"type": "string", "enum": ["character", "location", "prop"]}, "targets": arr,
             "action": {"type": "string", "enum": ["create", "reuse"]}, "reuse_id": s, "name": s,
             "era": {"type": "string", "enum": ["viet", "trung", "chung"]}, "desc": s, "reason": s}}},
         "keep": {"type": "array", "items": {"type": "object", "properties": {
@@ -1211,7 +1243,7 @@ def plan(project: str, eng: str | None = None) -> list[dict]:
          [l for l in a["locs"] if l["missing"]])) else {}
     for it in (r.get("items") or [])[:PLAN_MAX]:
         kind = it.get("kind")
-        if kind not in PLAN_KINDS:
+        if kind not in ("character", "location", "prop"):
             continue
         reuse = str(it.get("reuse_id") or "").strip() if it.get("action") == "reuse" else ""
         add(kind, [str(t).strip() for t in it.get("targets") or []], str(it.get("name") or ""),
@@ -1259,6 +1291,96 @@ def plan(project: str, eng: str | None = None) -> list[dict]:
         return sum(ents[x["kind"]].get(t, {}).get("n", 1) for t in x["targets"])
     out.sort(key=lambda x: (x["reuse"] == "", not any(ents[x["kind"]][t].get("missing") for t in x["targets"]),
                             {"character": 0, "location": 1, "prop": 3}[x["kind"]], -n_of(x)))
+    # 5) đồ vật trong cảnh: AI đọc lời kể từng shot, tìm đồ vật cần có mà shot chưa có (lỗi thì bỏ qua phần này)
+    try:
+        out += scene_scan(project, eng)
+    except Exception:  # noqa: BLE001
+        log.exception("Rà đồ vật trong cảnh lỗi")
+    return out
+
+
+def _scene_schema() -> dict:
+    s = {"type": "string"}
+    return {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {
+        "name": s, "desc": s, "shots": {"type": "array", "items": {"type": "integer"}}, "reuse_id": s, "reason": s},
+        "required": ["name", "shots"]}}}, "required": ["items"]}
+
+
+def scene_scan(project: str, eng: str | None = None) -> list[dict]:
+    """Rà từng shot: đồ vật lời kể / hành động cần có trong cảnh (bàn thờ khi tế lễ, cọc gỗ khi đóng cọc, trống trận,
+    chum rượu...) mà shot chưa có -> mục kind="scene" (tạo mới bằng AI hoặc dùng lại đồ có sẵn), gắn vào các shot đó."""
+    from . import asset_library as lib
+    from . import project as P
+    from . import series as S
+    from .render import furniture as F
+    sb = P.load_sb(project)
+    if sb is None or not sb.shots:
+        return []
+    cat = lib.catalog()
+    plab = {x["id"]: x for x in cat["props"]}
+    ser = S.series_of(project)
+    owners = (set(S.episodes(ser)) | {project}) if ser else {project}
+    names = {c.id: c.name for c in sb.characters}
+    locs = {l.id: l.name for l in sb.locations}
+
+    def lab(k: str) -> str:
+        r = F.resolve(k) or k
+        return plab.get(r, {}).get("label", r) if F.is_ai(r) else F.NAMES_VI.get(r, r)
+
+    rows = []
+    for k, sh in enumerate(sb.shots):
+        txt = re.sub(r"\s+", " ", " ".join(x.text for x in sh.lines if x.text) or (sh.subtitle or "")).strip()[:160]
+        have = [lab(p.kind) for p in sh.props] + [lab(i) for p in sh.props for i in p.items]
+        held = [c.prop for c in sh.characters if c.prop]
+        who = sorted({names.get(c.id.split("@")[0], c.id) for c in sh.characters})
+        rows.append(f"{k + 1} | {locs.get(sh.location, sh.location)} | người: {', '.join(who) or '-'}"
+                    + (f" | trong cảnh: {', '.join(have)}" if have else "") + (f" | cầm: {', '.join(held)}" if held else "")
+                    + f" | {txt}")
+    mine = [x for x in cat["props"] if x.get("project") in owners]
+    reuse = [f"- {x['id']}: {x['label']}" for x in mine] + [f"- {k}: {v}" for k, v in F.NAMES_VI.items()]
+    prompt = "\n".join([
+        f"Bạn là hoạ sĩ dựng cảnh của phim hoạt hình lịch sử \"{sb.title}\" làm bằng app SửToon. Đọc từng shot (lời kể,",
+        "nơi, người có mặt, đồ vật đang có) và tìm ĐỒ VẬT ĐẶT TRONG CẢNH mà câu chuyện cần nhưng shot CHƯA có. Chỉ trả về",
+        "JSON đúng schema.", "", project_context(project), "",
+        "SHOT (số | nơi | người | đồ trong cảnh đang có | đồ cầm tay | lời kể):", *rows, "",
+        "ĐỒ CÓ SẴN (dùng lại bằng reuse_id nếu đúng món, đúng thời đại):", *reuse, "",
+        "QUY TẮC:",
+        "- Chỉ đồ vật lời kể nhắc rõ hoặc hành động trong shot không thể thiếu: bàn thờ / bát hương khi tế lễ, cọc gỗ khi",
+        "  đóng cọc, trống trận khi thúc quân, chum rượu / mâm cỗ khi khao quân, án thư khi viết chiếu, ngai vàng khi thiết",
+        "  triều, kiệu, lều trại, cũi giam, con vật (ngựa, trâu)... Đồ đặt trên mặt đất / mặt bàn, cỡ từ bát hương tới",
+        "  con ngựa. KHÔNG: đồ cầm tay (gươm, giáo, cờ cầm tay), công trình / cảnh vật lớn thuộc bối cảnh (thành, sông,",
+        "  thuyền lớn, núi), người, đồ vật thời hiện đại.",
+        "- Một món dùng cho nhiều shot: gom vào một item, shots = các số shot cần đặt món đó (bỏ shot đã có món đó).",
+        "- reuse_id: mã đồ có sẵn đúng món đó, không có thì rỗng (sẽ vẽ mới). desc: mô tả hình dáng, chất liệu, màu đúng",
+        "  thời đại để hoạ sĩ vẽ. name: tên ngắn tiếng Việt. reason: 1 câu, trích ý lời kể.",
+        f"- Tối đa {SCENE_MAX} món quan trọng nhất; không có gì thiếu thì items = [].",
+    ])
+    r = _generate(prompt, _scene_schema(), eng)
+    out = []
+    for it in (r.get("items") or [])[:SCENE_MAX]:
+        rid = str(it.get("reuse_id") or "").strip()
+        rid = (F.resolve(rid) or "") if rid else ""
+        sids = []
+        for n in it.get("shots") or []:
+            try:
+                sh = sb.shots[int(n) - 1]
+            except (TypeError, ValueError, IndexError):
+                continue
+            if len(sh.props) >= 8 or (rid and any(p.kind == rid or rid in p.items for p in sh.props)):
+                continue
+            if sh.id not in sids:
+                sids.append(sh.id)
+        name = str(it.get("name") or "").strip()[:80]
+        desc = str(it.get("desc") or "").strip()[:800]
+        if not sids or not name or not (rid or desc):
+            continue
+        rthumb = (plab.get(rid, {}).get("thumb", "") if F.is_ai(rid) else f"/api/scene-prop-thumb/{rid}.png") if rid else ""
+        no = {s.id: k + 1 for k, s in enumerate(sb.shots)}
+        out.append({"kind": "scene", "target": sids[0], "targets": sids[:40],
+                    "who": "shot " + ", ".join(str(no[x]) for x in sids[:40]),
+                    "name": name, "era": "", "desc": desc or f"Dùng lại {lab(rid)}",
+                    "reason": str(it.get("reason") or "")[:300], "current": "", "current_thumb": "",
+                    "reuse": rid, "reuse_thumb": rthumb, "auto": False})
     return out
 
 
@@ -1288,6 +1410,11 @@ def apply_to_project(project: str, item: dict, aid: str) -> str:
             best = next((l["id"] for l in variants if l["time_of_day"] == want), None) or \
                 next((l["id"] for l in variants if l["time_of_day"] == {"indoor": "day", "day": "indoor"}.get(want)), aid)
             P.replace(project, sh.id, "location", best, None, "all")
+        elif kind == "scene":   # đặt thêm đồ vật vào cảnh (shot đã có món đó / đủ 8 món: bỏ qua)
+            sh = next((s for s in sb.shots if s.id == t), None)
+            if sh is None or len(sh.props) >= 8 or any(p.kind == aid or aid in p.items for p in sh.props):
+                continue
+            P.replace(project, t, "sprop", aid, "+", "shot")
         elif kind == "prop":
             sid, _, cid = t.partition("|")
             if not any(s.id == sid for s in sb.shots):
@@ -1296,7 +1423,7 @@ def apply_to_project(project: str, item: dict, aid: str) -> str:
         done += 1
     if not done:
         return "đã thêm vào kho"
-    return f"đã gắn cho {done} {'shot' if kind == 'prop' else KINDS[kind]}"
+    return f"đã gắn cho {done} {'shot' if kind in ('prop', 'scene') else KINDS[kind]}"
 
 
 # ------------------------------------------------------------------ chạy nền (một việc một lúc)
@@ -1432,7 +1559,7 @@ def start_batch(project: str, items: list[dict], on_done=None) -> dict:
         raise ValueError("Chưa chọn tài nguyên nào để tạo.")
     eng = engine()
     check_engine(eng)
-    rows = [{"kind": i["kind"], "name": i.get("name") or KINDS[i["kind"]], "state": "wait"} for i in items]
+    rows = [{"kind": i["kind"], "name": i.get("name") or PLAN_NAMES[i["kind"]], "state": "wait"} for i in items]
     _begin({"type": "batch", "project": project, "engine": eng, "items": rows, "done": 0, "total": len(items),
             "message": f"{ENGINE_NAMES[eng]} đang tạo 1/{len(items)}…"})
 
@@ -1442,12 +1569,22 @@ def start_batch(project: str, items: list[dict], on_done=None) -> dict:
             rows[k]["state"] = "running"
             _set(items=[dict(r) for r in rows], message=f"{ENGINE_NAMES[eng]} đang tạo {k + 1}/{len(items)}: {rows[k]['name']}…")
             try:
-                if it.get("reuse") and _exists(it["kind"], it["reuse"]):   # tài nguyên có sẵn của bộ phim
-                    res = {"kind": it["kind"], "id": it["reuse"], "label": it.get("name") or it["reuse"],
-                           "thumb": thumb(it["kind"], it["reuse"])}
+                if it["kind"] == "scene" and it.get("reuse") and not it["reuse"].startswith(PREFIX):   # đồ vẽ sẵn
+                    from .render import furniture as F
+                    if not F.resolve(it["reuse"]):
+                        raise ValueError(f"Không có đồ vật {it['reuse']}")
+                    res = {"kind": "prop", "id": F.resolve(it["reuse"]), "label": it.get("name") or it["reuse"],
+                           "thumb": f"/api/scene-prop-thumb/{F.resolve(it['reuse'])}.png"}
+                elif it.get("reuse") and _exists("prop" if it["kind"] == "scene" else it["kind"], it["reuse"]):   # tài nguyên có sẵn của bộ phim
+                    k = "prop" if it["kind"] == "scene" else it["kind"]
+                    res = {"kind": k, "id": it["reuse"], "label": it.get("name") or it["reuse"], "thumb": thumb(k, it["reuse"])}
                 else:
                     avoid = [it["current"]] if it.get("current") else []   # khác hình đang dùng chung với vai / nơi khác
                     desc = it["desc"] if not it.get("name") else f"{it['name']} — {it['desc']}"
+                    if it["kind"] == "character":
+                        from . import distinct
+                        if any(distinct.is_main(project, t) for t in it.get("targets") or [it.get("target")] if t):
+                            desc = distinct.MAIN_NOTE + desc
                     tod = ""
                     if it["kind"] == "location":   # đủ biến thể thời điểm cho mọi nơi dùng bối cảnh mới
                         from . import project as P
@@ -1455,7 +1592,10 @@ def start_batch(project: str, items: list[dict], on_done=None) -> dict:
                         tods = [ld.time_of_day for t in (it.get("targets") or [it.get("target")]) if t
                                 for ld in [sb.location(t)] if ld]
                         tod = ",".join(dict.fromkeys(tods))
-                    res = create(it["kind"], desc, it.get("era", ""), "", avoid, project, tod, eng)
+                    if it["kind"] == "scene":
+                        res = create("prop", SCENE_PREFIX + desc, it.get("era", ""), "", avoid, project, "", eng)
+                    else:
+                        res = create(it["kind"], desc, it.get("era", ""), "", avoid, project, tod, eng)
                 note = apply_to_project(project, it, res["id"])
                 rows[k].update(state="done", result=res, note=note)
                 ok += 1

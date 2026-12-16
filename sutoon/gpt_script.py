@@ -767,6 +767,7 @@ def start(name: str, script: str) -> None:
             P.save_sb(name, sb)
             meta = P._read(d / "project.json")
             meta["title"] = sb.title
+            meta.pop("stages_auto", None)   # phim chuyển thể lại: nhân vật chính được AI chia giai đoạn trang phục lại
             P._write_json(d / "project.json", meta)
             _asave(name, {"style": style, "ctx": ctx, "started": time.time(), "head": head, "keep": keep,
                           "keep_locs": keep_locs,

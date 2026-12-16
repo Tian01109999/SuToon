@@ -277,17 +277,19 @@ def face_cx(rc):
     return rc.get("look", 0.0) * .26
 
 
-LONG_HAIR = ("long_slick", "long_fringe", "half_up", "long_center", "long_wild")
-MED_HAIR = ("side_swept", "bob", "curly")                          # tóc sau gáy dài ngang vai
+LONG_HAIR = ("long_slick", "long_fringe", "half_up", "long_center", "long_wild", "hime")
+MED_HAIR = ("side_swept", "bob", "curly", "lob")
+SHAVED = ("buzz", "undercut")                                       # tóc cạo sát: phủ màu da pha tóc                          # tóc sau gáy dài ngang vai
 SLICK_LINE = ("slick", "topknot", "bun_f", "long_slick", "ponytail", "half_up", "high_bun", "braids", "low_tail", "side_bun",
-              "ribbon_bun", "loops", "coiled", "curly")
-FRINGE_LINE = ("fringe", "long_fringe", "wild", "twin_buns", "long_wild")
+              "ribbon_bun", "loops", "coiled", "curly", "side_locks", "messy_bun", "side_braid", "quiff", "side_part")
+FRINGE_LINE = ("fringe", "long_fringe", "wild", "twin_buns", "long_wild", "spiky")
 BALDISH = ("bald", "tuft", "khitan", "balding")
 TOP_OK = ("none", "headband", "phoenix", "feathers")          # mũ không che đỉnh đầu -> búi / đuôi tóc vẫn lộ
 
 
 def hairline(style, cx, part):
     """Đường chân tóc trái -> phải (x, y, nhọn?). Vùng mặt = phía dưới đường này."""
+    style = {"pixie": "side_swept", "hime": "bob", "lob": "long_center", "buzz": "crop", "undercut": "crop"}.get(style, style)
     if style == "long_center":           # rẽ ngôi giữa, hai mảng tóc ôm trán
         return [(-1.3, .4, True), (-.9, .4, True), (-.88, .05, False), (cx - .62, -.3, False), (cx - .22, -.5, False),
                 (cx, -.64, True), (cx + .22, -.5, False), (cx + .62, -.3, False), (.88, .05, False), (.9, .4, True),
@@ -296,6 +298,16 @@ def hairline(style, cx, part):
         return [(-1.3, .45, True), (-.92, .45, True), (-.9, .02, False), (cx - .66, -.12, False), (cx - .4, -.1, True),
                 (cx - .22, -.22, False), (cx + .12, -.42, False), (cx + .5, -.44, False), (.78, -.12, False), (.86, .35, True),
                 (1.3, .35, True)]
+    if style == "crop":                 # húi ngắn: chân tóc vuông góc cạnh
+        return [(-1.3, .3, True), (-.86, .3, True), (-.84, -.06, True), (-.7, -.4, True), (cx - .2, -.47, False),
+                (cx + .3, -.47, False), (.7, -.4, True), (.84, -.06, True), (.86, .3, True), (1.3, .3, True)]
+    if style == "high_forehead":        # trán cao hói trước (lão tướng, quân sư già)
+        return [(-1.3, .3, True), (-.92, .3, True), (-.92, -.2, False), (-.72, -.64, False), (cx, -.84, False),
+                (.72, -.64, False), (.92, -.2, False), (.92, .3, True), (1.3, .3, True)]
+    if style == "long_waves":           # rẽ ngôi lệch, mái lượn sóng ôm trán
+        return [(-1.3, .4, True), (-.9, .4, True), (-.9, .02, False), (cx - .7, -.2, False), (cx - .36, -.44, False),
+                (cx - .1, -.6, True), (cx + .16, -.36, False), (cx + .5, -.3, False), (cx + .76, -.1, False), (.9, .1, False),
+                (.92, .4, True), (1.3, .4, True)]
     if style == "bob":                  # mái bằng, hai bên ngang cằm
         return [(-1.3, .72, True), (-.8, .72, True), (-.8, .1, False), (-.78, -.22, True), (cx * .5, -.26, False),
                 (.78, -.22, True), (.8, .1, False), (.8, .72, True), (1.3, .72, True)]
@@ -355,6 +367,24 @@ def _head_base(c, rc, back):
         sh = spath([(-.96, -.2, False), (-1.05, .4, False), (-1.04, .86, False), (-.9, 1.06, True), (-.72, .92, False),
                     (.72, .92, False), (.9, 1.06, True), (1.04, .86, False), (1.05, .4, False), (.96, -.2, False), (0, -1.0, False)])
         fill(back, sh, dk(hcol, .12), OUT * .85)
+    if hs == "long_waves":                     # tóc dài gợn sóng buông sau lưng
+        pts = [(-.96, -.2, False)]
+        for i in range(7):
+            y = .1 + i * .26
+            pts.append((-1.06 - (.1 if i % 2 else 0), y, False))
+        pts += [(-.95, 1.95, True), (-.7, 1.72, False), (-.5, 1.98, True), (-.3, 1.7, False), (.3, 1.7, False), (.5, 1.98, True),
+                (.7, 1.72, False), (.95, 1.95, True)]
+        for i in reversed(range(7)):
+            y = .1 + i * .26
+            pts.append((1.06 + (.1 if i % 2 else 0), y, False))
+        pts += [(.96, -.2, False), (0, -1.0, False)]
+        fill(back, spath(pts), dk(hcol, .12), OUT * .85)
+        for sx in (-1, 1):
+            ln(back, [(sx * .9, .5), (sx * 1.0, .9), (sx * .9, 1.3), (sx * .98, 1.7)], DET * .8)
+    if hs == "high_forehead":                  # tóc dài buộc sau gáy, đuôi buông sau vai
+        tp, _, _ = ribbon([(-.5, .5), (-.84, .9), (-.96, 1.5), (-.9, 2.05)], .4, .1, .36)
+        fill(back, tp, hcol, OUT * .85)
+        fill(back, oval(-.62, .68, .14, .1, -35), hacc, DET)
     if hs == "low_tail":                       # buộc thấp sau gáy, đuôi buông sau vai
         tp, _, _ = ribbon([(-.55, .55), (-.86, .95), (-.98, 1.45), (-.94, 1.95)], .36, .08, .32)
         fill(back, tp, hcol, OUT * .85)
@@ -413,6 +443,12 @@ def _head_base(c, rc, back):
         ln(c, [(cx * .2 - .75, -1.16), (cx * .2 + .7, -1.4)], DET * 1.1, INK, False)
         ln(c, [(cx * .2 - .75, -1.16), (cx * .2 + .7, -1.4)], DET * .55, hacc, False)
         fill(c, circle(cx * .2 + .72, -1.4, .07), hacc, DET * .7)
+    if hs == "side_braid":                      # một bím to vắt lệch trước vai phải
+        for i in range(7):
+            t_ = i / 6
+            fill(c, oval(.72 + .1 * t_, .35 + i * .22, .17 - .03 * t_, .15), hcol, DET * .8)
+        fill(c, rect(.74, 1.72, .98, 1.82, .03), hacc, DET * .7)
+        fill(c, spath([(.78, 1.82, True), (.86, 2.06, True), (.94, 1.82, True)]), hcol, DET * .7)
     if hs == "braids":                          # hai bím tóc buông trước vai
         for s in (-1, 1):
             for i in range(6):
@@ -442,6 +478,18 @@ def _head_base(c, rc, back):
         fill(c, circle(cx * .2, -1.12, .3), hcol, OUT * .85)
         ln(c, [(cx * .2 - .18, -1.25), (cx * .2, -1.33), (cx * .2 + .16, -1.24)], DET * .8)
         fill(c, rect(cx * .2 - .3, -.98, cx * .2 + .3, -.86, .05), hair.get("band", "#8c2f2f"), DET)
+    if hs == "side_locks" and hat in ("none", "headband"):   # búi tó + hai lọn mai dài trước tai
+        fill(c, circle(cx * .2, -1.12, .28), hcol, OUT * .85)
+        ln(c, [(cx * .2 - .16, -1.24), (cx * .2, -1.31), (cx * .2 + .15, -1.23)], DET * .8)
+        fill(c, rect(cx * .2 - .28, -.98, cx * .2 + .28, -.87, .05), hair.get("band", "#8c2f2f"), DET)
+    if hs == "messy_bun" and hat in TOP_OK:    # búi to lệch, rối, vài lọn tóc thò ra
+        bx_ = cx * .2 + .22
+        fill(c, op(circle(bx_, -1.1, .36), circle(bx_ + .26, -1.28, .16), UNION), hcol, OUT * .85)
+        for a, b in (((bx_ - .3, -1.3), (bx_ - .52, -1.5)), ((bx_ + .3, -.98), (bx_ + .58, -1.02)), ((bx_, -1.44), (bx_ + .1, -1.66))):
+            ln(c, [a, b], DET * 1.3)
+            ln(c, [a, b], DET * .55, hcol)
+        ln(c, [(bx_ - .62, -.6), (bx_ + .7, -1.6)], DET * 1.1, INK, False)       # trâm gỗ
+        ln(c, [(bx_ - .62, -.6), (bx_ + .7, -1.6)], DET * .55, hacc, False)
     if hs == "bun_f" and hat in ("none", "headband", "phoenix"):
         fill(c, circle(-.42 + cx * .2, -1.0, .38), hcol, OUT * .85)
         ln(c, [(-.66 + cx * .2, -1.1), (-.46 + cx * .2, -1.26), (-.22 + cx * .2, -1.2)], DET * .8)
@@ -482,6 +530,17 @@ def _head_over(c, rc):
             for i in range(9):
                 a = math.pi + math.pi * (i + .5) / 9
                 vol = op(vol, circle(cx * .1 + math.cos(a) * .98, -.1 + math.sin(a) * .98, .25), UNION)
+        elif hs == "buzz":                     # đầu đinh: sát da đầu
+            vol = oval(cx * .1, -.03, 1.0, 1.0)
+        elif hs == "spiky":                    # tóc ngắn dựng nhọn
+            n = 17
+            pts = [(-1.0, .2, True)]
+            for i in range(n):
+                a = math.pi + math.pi * (i + .5) / n
+                r_ = 1.2 if i % 2 else 1.0
+                pts.append((cx * .1 + math.cos(a) * r_, -.12 + math.sin(a) * r_, True))
+            pts.append((1.0, .2, True))
+            vol = spath(pts)
         elif hs in ("wild", "long_wild"):      # tóc bờm xờm dựng tua tủa
             n = 13
             pts = [(-1.0, .3, True)]
@@ -494,12 +553,46 @@ def _head_over(c, rc):
         else:
             vol = oval(cx * .1, -.08, 1.05, 1.05)
         cap = op(op(vol, head, UNION), face, DIFF)
-        fill(c, cap, hcol, 0)
+        fill(c, cap, mix(hcol, skin, .45) if hs in SHAVED else hcol, 0)
         clip(c, cap)
         for pts in hair_lines(hs, cx, part):
             ln(c, pts, DET)
         c.restore()
         c.drawPath(cap, pen(OUT * .88))
+        if hs == "buzz":                       # chấm chân tóc ngắn
+            for i in range(-4, 5):
+                for j in range(3):
+                    x = i * .17 + (j % 2) * .08
+                    y = -.62 - j * .14 - .2 * (1 - abs(x))
+                    if x * x + y * y < .9:
+                        c.drawPath(circle(cx * .1 + x, y, .022), paint(dk(hcol, .1), .7))
+        if hs == "undercut":                   # hai bên cạo, mảng tóc trên vuốt hất sang một bên
+            top = spath([(-.84, -.42, True), (-.7, -.86, False), (-.2, -1.16, False), (.4, -1.16, False), (.9, -.9, False),
+                         (1.12, -.62, True), (.84, -.66, False), (.56, -.52, True), (.1, -.5, False), (-.4, -.46, False)])
+            fill(c, top, hcol, OUT * .85)
+            clip(c, top)
+            for x in (-.4, 0, .4):
+                ln(c, [(x - .2, -.6), (x + .2, -.95), (x + .55, -1.0)], DET * .7, lt(hcol, .2))
+            c.restore()
+        if hs == "quiff":                      # mái vuốt dựng cao phía trước
+            qf = spath([(cx - .7, -.6, True), (cx - .62, -1.05, False), (cx - .28, -1.4, False), (cx + .3, -1.46, False),
+                        (cx + .72, -1.2, False), (cx + .8, -.86, True), (cx + .5, -.95, False), (cx, -.9, False)])
+            fill(c, qf, hcol, OUT * .85)
+            for k in (-.3, .05, .38):
+                ln(c, [(cx + k - .1, -.95), (cx + k + .05, -1.25), (cx + k + .3, -1.35)], DET * .7, lt(hcol, .2))
+        if hs == "side_part":                  # rẽ ngôi 7/3 gọn gàng
+            ln(c, [(cx - .36, -.5), (cx - .38, -.78), (cx - .32, -1.0)], DET * .9, lt(skin, .0))
+            for k in (0, .3, .6):
+                ln(c, [(cx - .2 + k, -.55), (cx + k, -.82), (cx + .2 + k, -.92)], DET * .7)
+        if hs == "side_locks":
+            for sx in (-1, 1):
+                lk, _, _ = ribbon([(sx * .8, -.3), (sx * .92, .12), (sx * .86, .6), (sx * .94, 1.02)], .2, .06, .18)
+                fill(c, lk, hcol, OUT * .8)
+        if hs == "messy_bun":
+            for sx in (-1, 1):   # lọn tóc rơi ở thái dương
+                pts_ = [(sx * .74, -.3), (sx * .8, .05), (sx * .72, .38)]
+                ln(c, pts_, DET * 1.5)
+                ln(c, pts_, DET * .65, hcol)
         if hs == "coiled":                     # tóc vấn trần: lọn tóc to quấn vòng quanh đầu (phụ nữ Việt)
             band = spath([(-1.06, -.3, True), (-.8, -.72, False), (0, -.9, False), (.8, -.72, False), (1.06, -.3, True),
                           (1.0, -.08, True), (.7, -.44, False), (0, -.6, False), (-.7, -.44, False), (-1.0, -.08, True)])
@@ -542,7 +635,25 @@ def hair_lines(hs, cx, part):
                 [(.86, .1), (.88, .4)]]
     if hs == "bob":
         return [[(x, -.3), (x, -.6)] for x in (-.5, -.2, .1, .4)] + [[(-.86, .1), (-.86, .55)], [(.86, .1), (.86, .55)]]
-    if hs in ("wild", "long_wild"):
+    if hs in ("buzz", "side_part", "quiff"):
+        return [[(-.86, -.1), (-.86, -.4)], [(.86, -.1), (.86, -.4)]]
+    if hs == "undercut":
+        return [[(sx * .88, -.3), (sx * .9, .05)] for sx in (-1, 1)]
+    if hs == "pixie":
+        return [[(cx - .3, .0), (cx - .1, -.3), (cx + .3, -.6)], [(cx + .1, -.4), (cx + .4, -.62)]]
+    if hs == "hime":
+        return [[(x, -.3), (x, -.6)] for x in (-.5, -.2, .1, .4)] + [[(-.86, .1), (-.86, .6)], [(.86, .1), (.86, .6)]]
+    if hs == "lob":
+        return [[(cx, -.66), (cx - .05, -.85), (cx - .02, -1.02)], [(cx - .3, -.5), (cx - .6, -.62), (cx - .76, -.4)],
+                [(cx + .3, -.5), (cx + .6, -.62), (cx + .76, -.4)]]
+    if hs == "crop":
+        return [[(x, -.5 - .25 * (1 - abs(x))), (x + .05, -.62 - .25 * (1 - abs(x)))] for x in (-.6, -.3, 0, .3, .6)]
+    if hs == "high_forehead":
+        return [[(-.86, -.3), (-.9, 0)], [(.86, -.3), (.9, 0)], [(cx - .4, -.9), (cx, -.98), (cx + .4, -.9)]]
+    if hs == "long_waves":
+        return [[(cx - .1, -.62), (cx - .4, -.8), (cx - .7, -.62)], [(cx + .2, -.5), (cx + .5, -.62), (cx + .74, -.4)],
+                [(-.86, -.1), (-.9, .2)], [(.86, -.1), (.9, .2)]]
+    if hs in ("wild", "long_wild", "spiky"):
         return [[(cx - .5, -.5), (cx - .7, -.85)], [(cx - .1, -.55), (cx - .12, -.95)], [(cx + .3, -.52), (cx + .45, -.9)],
                 [(-.85, -.2), (-.98, -.5)], [(.85, -.2), (.98, -.5)]]
     if hs in SLICK_LINE:
@@ -760,6 +871,32 @@ def draw_beard(c, rc, cx, skin, phase):
         for x, y in spikes[1:-1:2]:
             ln(c, [(cx + x * .55, y * .7 + .2), (cx + x * .85, y * .95 + .02)], DET * .7, lt(bc, .25))
         c.restore()
+    if phase == "under" and bd == "trimmed":       # râu quai hàm tỉa gọn (hiện đại)
+        b = spath([(cx - .93, .05, True), (cx - .9, .55, False), (cx - .58, .98, False), (cx, 1.14, False), (cx + .58, .98, False),
+                   (cx + .9, .55, False), (cx + .93, .05, True), (cx + .7, .08, True), (cx + .6, .42, False), (cx + .34, .64, False),
+                   (cx, .7, False), (cx - .34, .64, False), (cx - .6, .42, False), (cx - .7, .08, True)])
+        fill(c, b, bc, OUT * .75)
+        clip(c, b)
+        for x in (-.7, -.4, 0, .4, .7):
+            ln(c, [(cx + x * .95, .62 + .25 * (1 - abs(x))), (cx + x, .78 + .25 * (1 - abs(x)))], DET * .55, lt(bc, .3))
+        c.restore()
+    if phase == "under" and bd == "sideburns":     # tóc mai rậm chạy xuống quai hàm
+        for sx in (-1, 1):
+            sb_ = spath([(sx * .95, -.2, True), (sx * .98, .3, False), (sx * .84, .74, False), (sx * .56, .96, True),
+                         (sx * .52, .8, False), (sx * .68, .5, False), (sx * .74, -.2, True)])
+            fill(c, sb_, bc, OUT * .8)
+    if phase == "under" and bd == "fork":          # râu cằm chẻ đôi hai mũi
+        b = spath([(cx - .36, .46, True), (cx - .4, .9, False), (cx - .3, 1.3, False), (cx - .2, 1.58, True), (cx - .08, 1.2, False),
+                   (cx, 1.06, True), (cx + .08, 1.2, False), (cx + .2, 1.58, True), (cx + .3, 1.3, False), (cx + .4, .9, False),
+                   (cx + .36, .46, True), (cx, .62, False)])
+        fill(c, b, bc, OUT * .85)
+        for sx in (-1, 1):
+            ln(c, [(cx + sx * .14, .8), (cx + sx * .2, 1.3)], DET * .7, lt(bc, .25))
+    if phase == "under" and bd == "braided":       # râu dài tết thành bím, buộc đầu
+        for i in range(6):
+            fill(c, oval(cx, .66 + i * .2, .2 - .015 * i, .13), bc, DET * .8)
+        fill(c, rect(cx - .12, 1.74, cx + .12, 1.84, .03), rc.get("hair", {}).get("pin", "#c8323a"), DET * .7)
+        fill(c, spath([(cx - .08, 1.84, True), (cx, 2.02, True), (cx + .08, 1.84, True)]), bc, DET * .7)
     if phase == "under" and bd in ("long", "full"):
         if bd == "long":
             b = spath([(cx - .34, .46, True), (cx - .28, .8, False), (cx - .16, 1.2, False), (cx, 1.62, True), (cx + .16, 1.2, False),
@@ -794,8 +931,28 @@ def draw_beard(c, rc, cx, skin, phase):
             ln(c, [(cx + s * .03, .45), (cx + s * .14, .46), (cx + s * .22, .56), (cx + s * .24, .72)], .05 * R, bc)
         g = spath([(cx - .06, .6, True), (cx - .05, .9, False), (cx, 1.18, True), (cx + .05, .9, False), (cx + .06, .6, True)])
         fill(c, g, bc, DET * .8)
+    if phase == "over" and bd == "stubble":         # râu lún phún quanh cằm, mép
+        for i in range(26):
+            a = math.pi * (.12 + .76 * i / 25)
+            for rr in (.74, .86):
+                x, y = cx + math.cos(a) * rr * .9, .25 + math.sin(a) * rr * .82
+                if y > .5:
+                    c.drawPath(circle(x, y, .025), paint(bc, .6))
+        for sx in (-1, 1):
+            for k in range(3):
+                c.drawPath(circle(cx + sx * (.12 + k * .08), .45 + k * .015, .022), paint(bc, .6))
+    if phase == "over" and bd == "walrus":          # ria rậm rủ trùm miệng
+        b = spath([(cx - .44, .66, True), (cx - .36, .44, False), (cx - .12, .36, False), (cx, .4, True), (cx + .12, .36, False),
+                   (cx + .36, .44, False), (cx + .44, .66, True), (cx + .24, .58, False), (cx, .62, False), (cx - .24, .58, False)])
+        fill(c, b, bc, OUT * .8)
+        for x in (-.24, -.1, .1, .24):
+            ln(c, [(cx + x, .44), (cx + x * 1.15, .56)], DET * .55, lt(bc, .25))
+    if phase == "over" and bd == "curled":          # ria vểnh xoắn hai đầu
+        for sx in (-1, 1):
+            ln(c, [(cx + sx * .03, .45), (cx + sx * .2, .47), (cx + sx * .36, .42), (cx + sx * .42, .32), (cx + sx * .36, .26),
+                   (cx + sx * .3, .3)], .08 * R, bc)
     if phase == "over":
-        if bd in ("mustache", "mustache_goatee", "long", "full", "flowing", "tiger"):
+        if bd in ("mustache", "mustache_goatee", "long", "full", "flowing", "tiger", "fork", "braided", "trimmed"):
             for s in (-1, 1):
                 ln(c, [(cx + s * .03, .44), (cx + s * .17, .43), (cx + s * .3, .52)], .1 * R, bc)
                 ln(c, [(cx + s * .03, .44), (cx + s * .17, .43), (cx + s * .3, .52)], .1 * R, INK) if bc == INK else None
@@ -1715,10 +1872,13 @@ VOCAB = {
     "eyes": ["dash", "serif", "fierce", "closed", "round", "soft", "phoenix", "glare", "old"],
     "brows": ["none", "thin", "fierce", "sad", "thick", "silkworm", "wild", "white"],
     "mouth": ["none", "line", "smile", "shout"],
-    "beard": ["none", "mustache", "goatee", "mustache_goatee", "long", "full", "flowing", "thin3", "tiger"],
+    "beard": ["none", "mustache", "goatee", "mustache_goatee", "long", "full", "flowing", "thin3", "tiger", "stubble",
+              "sideburns", "fork", "walrus", "curled", "braided", "trimmed"],
     "hair.style": ["slick", "fringe", "topknot", "long_slick", "long_fringe", "bun_f", "bald", "wild", "ponytail", "half_up",
                    "long_center", "twin_buns", "high_bun", "braids", "tuft", "khitan", "side_swept", "bob", "curly", "long_wild",
-                   "low_tail", "side_bun", "ribbon_bun", "loops", "coiled", "balding"],
+                   "low_tail", "side_bun", "ribbon_bun", "loops", "coiled", "balding", "spiky", "crop", "side_locks",
+                   "messy_bun", "high_forehead", "side_braid", "long_waves", "buzz", "undercut", "quiff", "side_part",
+                   "pixie", "lob", "hime"],
     "hat.style": ["none", "crown", "official", "helmet", "general", "headband", "conical", "turban", "mongol", "pheasant",
                   "scarf", "luan", "phoenix", "guan", "lotus", "futou", "scholar", "wide_hat", "veil_hat", "feathers",
                   "winged_helmet", "kerchief", "mian", "hood"],
@@ -1737,9 +1897,10 @@ def random_recipe(rng):
     outfit = rng.choice(["armor", "robe", "robe", "peasant"] + (["dress", "ruqun", "tu_than"] if female else
                                                                 ["monk", "plate", "court", "taoist", "fur"]))
     hair = rng.choice(["bun_f", "long_fringe", "long_slick", "long_center", "high_bun", "braids", "twin_buns", "bob", "loops",
-                       "coiled", "side_bun", "low_tail"] if female else
+                       "coiled", "side_bun", "low_tail", "side_braid", "long_waves"] if female else
                       ["slick", "fringe", "topknot", "long_slick", "bald", "wild", "ponytail", "half_up", "side_swept", "curly",
-                       "long_wild", "low_tail", "ribbon_bun", "balding"])
+                       "long_wild", "low_tail", "ribbon_bun", "balding", "spiky", "crop", "side_locks", "messy_bun",
+                       "high_forehead"])
     if outfit == "monk":
         hair = "bald"
     hat = rng.choice({"armor": ["helmet", "general", "headband", "winged_helmet", "none"], "plate": ["helmet", "winged_helmet", "guan"],
@@ -1756,7 +1917,8 @@ def random_recipe(rng):
         "look": rng.choice([0, .2, .35]),
         "eyes": rng.choice(["soft", "dash", "round"] if female else VOCAB["eyes"][:7]),
         "brows": "thin" if female else rng.choice(["none", "thin", "fierce", "sad", "thick"]),
-        "beard": "none" if female else rng.choice(["none", "mustache", "goatee", "mustache_goatee", "long", "full"]),
+        "beard": "none" if female else rng.choice(["none", "mustache", "goatee", "mustache_goatee", "long", "full", "stubble",
+                                                   "sideburns", "fork", "walrus", "curled", "braided"]),
         "blush": female,
         "hair": {"style": hair, "color": rng.choice(HAIR_COLORS), "part": rng.choice([-.25, .18, .3])},
         "hat": {"style": hat, "color": rng.choice(["#22222c", "#3a3a48", "#6c6f7c", "#c9a55a", "#7c2433"]), "trim": rng.choice(TRIMS)},

@@ -239,6 +239,25 @@ function apply(d) {
     $("#btnFolder").hidden = false;
   } else { f.hidden = !d.final; if (d.final) f.href = d.final; }
   renderCounts(d);
+  watchStages(d);
+}
+// Tự vẽ trang phục theo giai đoạn cho nhân vật chính (chạy nền khi mở dự án) -> xong thì nạp lại thư viện + dự án
+let stPoll = null;
+function watchStages(d) {
+  if (stPoll || d.stages_job?.state !== "running") return;
+  const proj = S.proj, msg = () => $("#castMsg");
+  msg().textContent = "⏳ " + d.stages_job.message;
+  stPoll = setInterval(async () => {
+    let j;
+    try { j = await api("/api/costumes/job"); } catch { return; }
+    if (j.state === "running") return;
+    clearInterval(stPoll); stPoll = null;
+    msg().textContent = j.state === "done" ? "✓ " + j.message : "";
+    if (j.state === "error") uiError(j.message);
+    if (S.proj !== proj) return;
+    S.lib = sortLib(await api("/api/library"));
+    apply(await api("/api/projects/" + enc(S.proj)));
+  }, 2000);
 }
 function renderCounts(d) {
   $("#motionSw").hidden = !d.shots.length;
@@ -1489,7 +1508,7 @@ function renderCast() {
     const a = S.lib.characters.find(x => x.id === c.asset_id) || {};
     return `<div class="cast" data-cid="${esc(c.id)}">
       <img src="${a.thumb || ""}" alt="">
-      <div class="info"><div class="n">${esc(c.name)}</div>
+      <div class="info"><div class="n">${(c.tags || []).includes("main") ? `<span class="main-star" title="Nhân vật chính: tạo hình được giữ khác biệt rõ với mọi nhân vật khác (tóc, mắt mày, nét riêng, đồ kèm)">★</span> ` : ""}${esc(c.name)}</div>
         <div class="sub">${esc(a.label || c.asset_id || "")} · ${c.gender === "female" ? "nữ" : "nam"} · ${count(c.id)} shot, ${lines(c.id)} câu thoại</div></div>
       <div class="vrow"><select class="voice-sel">${voiceOptions(c.voice, c.gender)}</select>
         <button class="play">▶ Nghe thử</button></div>
@@ -1584,16 +1603,19 @@ async function stageRun(cid, body) {
 }
 $("#castSuggest").onclick = async () => {
   let items;
+  const b = $("#castSuggest"), was = b.textContent;
+  b.disabled = true; b.textContent = "⏳ AI đang đọc diễn biến…";
   try { items = (await api(P("/stages/suggest"))).items; } catch (e) { return uiError(e.message); }
+  finally { b.disabled = false; b.textContent = was; }
   if (!items.length) return uiAlert("Chưa thấy chuyển giai đoạn", "Không tìm thấy shot nào kể nhân vật khởi binh, lên ngôi, cầm quân, xuất gia, bị bắt… Bạn vẫn thêm giai đoạn bằng nút “+ Giai đoạn” ở từng nhân vật.");
   const v = await dialog({title: "Gợi ý giai đoạn trang phục", icon: "info", ok: "Vẽ các giai đoạn đã chọn",
-    message: "Tìm theo lời kể (lên ngôi, khởi binh, cầm quân, xuất gia, bị bắt…). Bỏ chọn mục không đúng; đổi shot bắt đầu sau được.",
+    message: "AI đọc diễn biến cả phim để chia giai đoạn (lên ngôi, khởi binh, cầm quân, bị bắt, cải trang…). Bỏ chọn mục không đúng; đổi shot bắt đầu sau được.",
     form: {html: `<div class="st-sug">${items.map((x, i) => `<label><input type="checkbox" data-i="${i}" checked>
         <b>${esc(x.name)}</b> — ${esc(x.stage)} <span class="muted">(${esc(x.preset_label)}) từ shot ${x.shot_no}</span>
         <div class="muted small">“${esc(x.quote)}”</div></label>`).join("")}</div>`,
       collect: w => $$("input[data-i]", w).filter(x => x.checked).map(x => items[+x.dataset.i])}});
   for (const x of v || []) {
-    if (!(await stageRun(x.cid, {name: x.stage, from_shot: x.from_shot, preset: x.preset}))) break;
+    if (!(await stageRun(x.cid, {name: x.stage, from_shot: x.from_shot, preset: x.preset, costume: x.costume}))) break;
   }
 };
 $("#vNarrator").onchange = async e => { await saveSettings({tts: {narrator: e.target.value}}); };
@@ -2412,7 +2434,7 @@ $$(".tab").forEach(b => { if (b.dataset.tab === "settings") b.addEventListener("
 
 // ------------------------------------------------------------------ tài nguyên riêng cho dự án (Claude đề xuất -> tạo hàng loạt)
 const PLAN = {items: [], sel: [], rows: null, poll: null, proj: null};
-const KIND_VI = {character: "Nhân vật", location: "Bối cảnh", prop: "Đồ cầm tay"};
+const KIND_VI = {character: "Nhân vật", location: "Bối cảnh", prop: "Đồ cầm tay", scene: "Đồ trong cảnh"};
 $("#btnSound").onclick = () => {
   if (!S.data?.shots.length) return uiAlert("Chưa có shot", "Hãy chuyển thể kịch bản thành shot trước.");
   if (!S.snd?.tracks?.length) return uiAlert("Chưa có kho âm thanh", "Thiếu assets/sfx và assets/music.");
